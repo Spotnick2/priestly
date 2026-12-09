@@ -670,7 +670,12 @@ evtFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
     elseif event == "UNIT_AURA" then
         if AuraEventIsRelevant(arg1, arg2) then
             if not ui:IsVisible() and ShadowDetects() then
-                if InCombatLockdown() then auraVisibilityPending = true
+                -- The policy first: after a manual close, or on a non-priest,
+                -- it refuses anyway, and the read would walk the unit's
+                -- auras for nothing on every change (PR #152 Codex review).
+                if not vis:WantsOpen() then
+                    -- nothing to reopen
+                elseif InCombatLockdown() then auraVisibilityPending = true
                 elseif ShadowAuraOn(arg1) then vis:ContentChanged() end
             else
                 ui:ScheduleRefresh()

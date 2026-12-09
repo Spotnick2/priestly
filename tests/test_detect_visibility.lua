@@ -55,9 +55,19 @@ H.eq(T.ui:IsVisible(), true, "reopens when Shadow Protection appears")
 
 T.CloseUI(true)
 settle()
+-- And asks the policy before reading anything: a closed window the player
+-- shut cannot reopen, so the unit's auras are not walked for it.
+local reads = 0
+T.engine.ReadAura = function(self, ...)
+    reads = reads + 1
+    return getmetatable(self).__index.ReadAura(self, ...)
+end
 WoW.dispatch("UNIT_AURA", "player")
+WoW.dispatch("UNIT_AURA", "player", { removedAuraInstanceIDs = { 9 } })
 settle()
+T.engine.ReadAura = nil
 H.eq(T.ui:IsVisible(), false, "a detected aura respects the player's close")
+H.eq(reads, 0, "and reads no aura for a window the player closed")
 
 ------------------------------------------------------------
 -- An aura added in combat reopens the window once combat ends
