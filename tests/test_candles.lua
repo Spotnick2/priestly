@@ -93,4 +93,29 @@ local said = table.concat(WoW.messages, " ", before + 1, #WoW.messages)
 H.check(said:find("candles your other Prayers burn still are", 1, true),
     "/priestly help says the other candles are still counted: " .. said)
 
+-- With Fortitude untracked its rank picks nothing, so an unreadable one is
+-- not worth the once-a-session warning, and must not spend it: turning
+-- Fortitude on later is when it matters (PR #152 Codex review).
+setup({ FORT_GROUP = "Rang zwei" }, { trackFort = false })
+T.ResetWarnings()
+WoW.SetUnit("player", { name = "Karuzo Elegia", guid = "P0", class = "PRIEST" })
+before = #WoW.messages
+WoW.dispatch("PLAYER_LOGIN")
+said = table.concat(WoW.messages, " ", before + 1, #WoW.messages)
+H.check(not said:find("which candle it burns", 1, true),
+    "no rank warning at login while Fortitude is untracked: " .. said)
+
+before = #WoW.messages
+Priestly_PrintSpellReport()
+said = table.concat(WoW.messages, " ", before + 1, #WoW.messages)
+H.check(said:find("rank unreadable", 1, true), "/priestly help still names the rank: " .. said)
+H.check(said:find("turned off, so its candle is not counted anyway", 1, true),
+    "and says the candle would not be counted anyway: " .. said)
+
+before = #WoW.messages
+Priestly_SetConfig("trackFort", true)
+said = table.concat(WoW.messages, " ", before + 1, #WoW.messages)
+H.check(said:find("which candle it burns", 1, true),
+    "turning Fortitude on is when the warning comes: " .. said)
+
 H.done("test_candles")

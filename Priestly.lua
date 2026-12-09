@@ -250,10 +250,16 @@ function Priestly_PrintSpellReport()
                 .. "which carries no number Priestly can read",
                 tostring(r.name), tostring(r.subtext)))
         end
-        DEFAULT_CHAT_FRAME:AddMessage("  Rank decides which candle a Prayer "
-            .. "burns, so its candle is not counted rather than counting "
-            .. "the wrong one; candles your other Prayers burn still are. "
-            .. "Please report this with the line above.")
+        if Priestly_IsBuffEnabled and not Priestly_IsBuffEnabled("fort") then
+            DEFAULT_CHAT_FRAME:AddMessage("  Prayer of Fortitude is turned off, "
+                .. "so its candle is not counted anyway. Please report this "
+                .. "with the line above.")
+        else
+            DEFAULT_CHAT_FRAME:AddMessage("  Rank decides which candle a Prayer "
+                .. "burns, so its candle is not counted rather than counting "
+                .. "the wrong one; candles your other Prayers burn still are. "
+                .. "Please report this with the line above.")
+        end
     end
     if (report.unresolved or 0) > 0 then
         DEFAULT_CHAT_FRAME:AddMessage("  |cffff6666" .. report.unresolved
@@ -284,6 +290,10 @@ local g_WarnedRank = false
 local function WarnIfRankUnreadable()
     if g_WarnedRank or not DEFAULT_CHAT_FRAME then return end
     if not g_IsPriest then return end
+    -- Fortitude's is the only rank that picks a candle, and an untracked
+    -- Fortitude counts none whatever its rank. Not spent here, so turning it
+    -- on later (Priestly_OnConfigChanged) still warns.
+    if Priestly_IsBuffEnabled and not Priestly_IsBuffEnabled("fort") then return end
     -- Asked for here: whether a rank could be read is recorded as a side
     -- effect of reading one, and the only thing that reads one is the reagent
     -- footer, which is not drawn while the window is shut.
@@ -601,9 +611,21 @@ Priestly.RegisterEvents(evtFrame,
 -- waits for PLAYER_REGEN_ENABLED, after the library's own combat-end work.
 -- Only in detect mode: in the other two an aura cannot add a row, and each
 -- one would rebuild a window that closes again (Codex, plan review).
+-- Out of combat, only when the unit that changed now has Shadow Protection:
+-- the engine's filter passes every removal and update (they arrive as
+-- instance IDs), and each reopen request rebuilds a window that closes again
+-- after scanning the whole roster (PR #152 Codex review). A refused read asks
+-- anyway. In combat nothing can be read, so any relevant aura latches, and
+-- combat's end asks once.
 local auraVisibilityPending = false
 local function ShadowDetects()
     return (PriestlyAccountDB and PriestlyAccountDB.shadowMode or "detect") == "detect"
+end
+local function ShadowAuraOn(unit)
+    local names = Priestly.shadowAuraNames
+    if not names then return false end
+    local status = engine:ReadAura(unit, names)
+    return status == "HAS" or status == "BLOCKED"
 end
 
 evtFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
@@ -649,7 +671,7 @@ evtFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
         if AuraEventIsRelevant(arg1, arg2) then
             if not ui:IsVisible() and ShadowDetects() then
                 if InCombatLockdown() then auraVisibilityPending = true
-                else vis:ContentChanged() end
+                elseif ShadowAuraOn(arg1) then vis:ContentChanged() end
             else
                 ui:ScheduleRefresh()
             end

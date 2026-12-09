@@ -91,6 +91,27 @@ settle()
 H.eq(T.ui:IsVisible(), false, "a spent latch reopens nothing")
 
 ------------------------------------------------------------
+-- An unrelated aura change asks nothing either
+--
+-- The engine's filter passes every removal and update, which arrive as
+-- instance IDs. Each reopen request rebuilds the window and scans the roster
+-- before it closes again, so only a unit that now has Shadow Protection asks
+-- (PR #152 Codex review).
+------------------------------------------------------------
+
+setup()
+H.eq(T.ui:IsVisible(), false, "hidden, and eligible to reopen")
+local asked = 0
+local realOpen0 = T.ui.Open
+T.ui.Open = function(...) asked = asked + 1; return realOpen0(...) end
+WoW.dispatch("UNIT_AURA", "player", { removedAuraInstanceIDs = { 7 } })
+WoW.dispatch("UNIT_AURA", "player", { updatedAuraInstanceIDs = { 8 } })
+settle()
+T.ui.Open = realOpen0
+H.eq(asked, 0, "an unrelated aura removed or updated does not rebuild the window")
+H.eq(T.ui:IsVisible(), false, "and the window stays hidden")
+
+------------------------------------------------------------
 -- Outside detect mode an aura cannot add a row, so it asks nothing
 ------------------------------------------------------------
 
