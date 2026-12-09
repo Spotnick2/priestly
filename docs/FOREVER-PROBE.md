@@ -432,14 +432,13 @@ Test the cast at 56 when it is reachable; do not assume either number is wrong u
 What this changes, **from level 48** - the first learnable rank, which the tooltips say is already
 raid-wide - not from 60:
 
-- **The reagent footer would show the wrong candle, silently** (issue #49). `GetCandleInfo`
-  derives the candle
-  from `GetPrayerRank()`, which reads the rank of **Prayer of Fortitude only**. A priest at 56-59
-  knows the Shadow Prayer (Sacred Candle) while Fortitude is still rank 1 (Holy Candle), so the
-  footer counts Holy Candles, labels them "used by the group Prayers", plural, and says nothing
-  about the Sacred Candles the Shadow Prayer is burning. Running out mid-raid with a full stack of
-  the other candle on screen is the failure. The footer needs to be driven by the reagents of every
-  Prayer the priest knows, not by one def's rank.
+- **The reagent footer showed the wrong candle, silently** (issue #49, fixed in code, not yet
+  checked in game). `GetCandleInfo` derived the candle from `GetPrayerRank()`, which reads the
+  rank of **Prayer of Fortitude only**. A priest at 56-59 knows the Shadow Prayer (Sacred Candle)
+  while Fortitude is still rank 1 (Holy Candle), so the footer counted Holy Candles and said
+  nothing about the Sacred Candles the Shadow Prayer was burning. `CandleItems()` now lists one
+  candle per Prayer known: Holy for tracked Fortitude rank 1, Sacred for tracked Fortitude rank 2+,
+  tracked Spirit or the Shadow Prayer. The check in game is at 56, where both should show.
 - **Per-subgroup rows would offer the same cast eight times, at a candle each** (issue #50). Rows
   are built per
   subgroup per buff, and each one's left click casts the Prayer. If a Prayer covers the whole raid,
