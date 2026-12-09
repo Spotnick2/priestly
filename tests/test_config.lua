@@ -117,8 +117,17 @@ H.check(true, "a nil spell name is ignored rather than erroring")
 
 WoW.build = "70000"
 Priestly_EnsureDefaults()       -- a build change means a restart means a login
+H.eq(Priestly_GetLearnedDuration("Power Word: Fortitude"), 1800,
+    "a new build keeps the table (#146)")
+local realGetBuildInfo = GetBuildInfo
+GetBuildInfo = function()
+    local version, build, date = realGetBuildInfo()
+    return version, build, date, 16002
+end
+Priestly_EnsureDefaults()
 H.check(Priestly_GetLearnedDuration("Power Word: Fortitude") == nil,
-    "a new build resets the table")
+    "a new Interface resets it")
+GetBuildInfo = realGetBuildInfo
 Priestly_LearnDuration("Power Word: Fortitude", 900)
 H.eq(Priestly_GetLearnedDuration("Power Word: Fortitude"), 900, "and starts learning again")
 

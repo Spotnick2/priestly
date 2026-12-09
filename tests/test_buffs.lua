@@ -172,12 +172,22 @@ H.eq(T.DurationFor(fort, nil, PRAYER), 3600,
     "and a bar scales against the spell that member actually has")
 H.eq(T.DurationFor(fort, nil, SINGLE), 1800, "...not against the other one")
 
--- A new client build throws the whole table away. A build can only change
--- across a client restart, so a fresh login (EnsureDefaults) is what notices.
+-- A new client build keeps the table: builds come twice a week and durations
+-- don't move with them (#146). A new Interface throws it away. Either can only
+-- change across a client restart, so a fresh login (EnsureDefaults) is what
+-- notices.
 WoW.build = "70000"
 Priestly_EnsureDefaults()
+H.eq(Priestly_GetLearnedDuration(SINGLE), 1800, "what was learned is kept on a new build")
+local realGetBuildInfo = GetBuildInfo
+GetBuildInfo = function()
+    local version, build, date = realGetBuildInfo()
+    return version, build, date, 16002
+end
+Priestly_EnsureDefaults()
 H.check(Priestly_GetLearnedDuration(SINGLE) == nil,
-    "what was learned on an older build is discarded")
+    "and discarded on a new Interface")
+GetBuildInfo = realGetBuildInfo
 
 ------------------------------------------------------------
 -- GroupStat

@@ -30,7 +30,7 @@ local DEFAULTS = {
 -- backfill below would never see them. Each is initialised by hand in
 -- Priestly_EnsureDefaults:
 --   shadowInstances   -- [instanceName] = tracked
---   learnedDurations  -- [spellName] = seconds, scoped to a client build
+--   learnedDurations  -- [spellName] = seconds, scoped to the client's Interface
 --   flavor            -- migration marker
 --
 -- And one that must NEVER be in DEFAULTS, or it stops working:
@@ -48,10 +48,9 @@ local DEFAULTS = {
 -- fix needs - a migration, a validation pass, a different store - lands in one
 -- place instead of in each handler.
 --
--- The setter, the check that notices the fix and the check that notices a new
--- client build are shared by every addon on LibGroupBuffs-1.0 (Settings.lua,
--- issue #3). Priestly supplies what is its own: the saved tables, the builds
--- it was measured on, and how it speaks in chat.
+-- The setter and the check that notices the fix are shared by every addon on
+-- LibGroupBuffs-1.0 (Settings.lua, issue #3). Priestly supplies what is its
+-- own: the saved tables, and how it speaks in chat.
 --
 -- Priestly_OnConfigChanged is empty on purpose. It fires once per instance
 -- during Select All, so whatever fills it later must be cheap, or debounce.
@@ -62,48 +61,21 @@ local DEFAULTS = {
 -- runs migrations and keeps the learned-duration cache. Everything else calls
 -- one of the setters below.
 
--- Which build Priestly's notes on this beta were measured on, and the build
--- where SavedVariables are measured broken. In the SOURCE, because it is the
--- one thing that survives a restart here. Bump MEASURED_ON_BUILD after
--- re-measuring (AGENTS.md); until then a development copy says so once per new
--- client build, and a release keeps quiet (see Priestly.reportFilters.newBuild).
+-- No build constant (#146, the root CLAUDE.md's rule). A new client build with
+-- the same Interface is a diff, checked centrally: Priestly gets an issue only
+-- when it uses a name the diff removed or changed. Only an Interface bump is a
+-- full re-measure (AGENTS.md, "At an Interface bump"). So nothing here names
+-- the build Priestly was checked on, and nothing announces a new one: the
+-- client already flags an out-of-date Interface. The builds that were checked,
+-- and how, stay in docs/FOREVER-PROBE.md as dated findings.
 --
--- These two are INDEPENDENT. The installed client is 71091 (built Nov 20
--- 2026). MEASURED_ON_BUILD is 71091 as of 2026-11-25 (#143): 71091's API dump
--- documents the same surface as 71037's, and the owner played Priestly on
--- 71091 with no problem (docs/FOREVER-PROBE.md, "71091 against 71037").
--- Before that, 71037 (2026-11-22, #139): 71037's API dump against 70959's
--- only grew (C_BattleNet.IsGameAccountOnSameRealm and a
--- BNetGameAccountInfo field; nothing Priestly or its libraries call), and the
--- owner played Priestly on 71037 for three days with no problem
--- (docs/FOREVER-PROBE.md, "71037 against 70959"). Before that, 70959
--- (2026-11-18, #131) was 70959's API dump against 70338's - nothing
--- Priestly, LibGroupBuffs r34 or LibGlass r13 calls was removed or changed
--- signature (the changes are mail, title icons, transmog, game rules and
--- PLAYER_LEVEL_UP / PARTY_INVITE_REQUEST payloads; widget methods are
--- unchanged) - and the owner's /fp steps pp smoke on a priest: the window
--- opened, Priestly's ReadBuff saw Fortitude, and a row click cast it
--- (docs/FOREVER-PROBE.md, "70959 against 70338"; combat secrecy, click edges
--- and persistence across a full exit not re-run). The builds between were dumped and skipped over. Before that,
--- 70338 (2026-10-11) was a dump diff plus the owner in game, 70205 (2026-10-04, #85) was a dump diff plus Magely in game,
--- and the last full re-measure was 70009 (2026-09-25: /apidump, /pprobe
--- including aura secrecy in a real fight and secure click-casting on both
--- mouse edges, and the SavedVariables check). There is no companion constant for the
--- settings check any more: as of LibGroupBuffs r14 it works that out from the
--- marker's own recorded build, so nothing here has to be kept current for it.
---
--- What moving it took, since a dump comparison would not have done: 69913
--- and 69977 had identical documented sets, but 70009 adds, removes and
--- changes signatures (docs/FOREVER-PROBE.md, top). Nothing this addon calls
--- was removed - and matching declarations could never have shown that aura
--- secrecy in combat or secure click-casting still behave the same way. Those
--- were measured in game, which is the only thing that settles them.
---
--- When the client next patches, a development copy says so once, and the
--- notes stay stale until someone repeats all of it. Silencing it by bumping this constant without
--- re-measuring is the one thing not to do: it is the only reminder that the
--- notes describe a client nobody is running.
---
+-- LibGroupBuffs r39's Settings.New still REQUIRES a measuredOnBuild string, and
+-- its CheckBuild still reports kind "newBuild" at a real login on any other
+-- build. r40 retired both (LibGroupBuffs#101) and accepts the field unused.
+-- Until the pin moves past r39, Priestly passes this placeholder and its
+-- newBuild filter says nothing; both go with that bump.
+local LIB_R39_BUILD_PLACEHOLDER = "0"
+
 -- Saved settings were broken through 69977 and load again on 70009
 -- (docs/FOREVER-PROBE.md section 11). Priestly used to carry that build as
 -- SV_BROKEN_ON_BUILD and hand it to the library, which trusted a returning
@@ -117,10 +89,6 @@ local DEFAULTS = {
 -- itself, with nothing here to keep current. The constant is gone rather than
 -- left passed-and-ignored, because a dead build number invites exactly the
 -- bump that caused the bug.
---
--- The test pins this literally, so a build that moves on cannot pass by
--- agreeing with itself.
-local MEASURED_ON_BUILD = "71091"
 
 -- ─── Where settings live, and how they got there ──────────────────────────────
 --
@@ -203,56 +171,18 @@ local function CopyValue(value, seen)
     return out
 end
 
--- The client build a development copy last announced, account-wide, so the
--- notice speaks once per new build rather than at every login on every
--- character. See Priestly.reportFilters.newBuild below.
-local function AnnouncedBuild()
-    return PriestlyAccountDB and PriestlyAccountDB.seenBuild
-end
-
-local function RememberAnnouncedBuild(build)
-    AccountStore()
-    PriestlyAccountDB.seenBuild = build
-end
-
 -- config-owner: end
 
 function Priestly_OnConfigChanged(key)
 end
 
--- The build notice is for whoever has to re-measure, not for players: a
--- release that still runs on a newer client gains nothing from being told it
--- was tested on an older one, and what flags an addon out of date is the TOC's
--- Interface number, not this. So it speaks only in a development copy -
--- `dev` from Tools/deploy.ps1, or the raw packager token in an unpackaged
--- checkout. Read at call time, so a test can change the version.
---
--- The token is built from two pieces ON PURPOSE. The packager replaces it in
--- every file it ships, Lua included, so the whole literal here became
--- `version == "v2.0.12"` in the v2.0.11 and v2.0.12 releases - and every
--- player's copy counted as a development copy (#83). tests/test_manifest.lua
--- fails on the whole literal in any shipped Lua file.
-local UNPACKAGED_VERSION = "@" .. "project-version@"
-local function IsDevelopmentCopy()
-    local version = API.AddonVersion(ADDON_NAME)
-    return version == "dev" or version == UNPACKAGED_VERSION
-end
-
-
 -- What the settings checks say goes through Priestly's one reporter
 -- (PriestlyCompat.lua); the two kinds this file owns are reworded here. Read
 -- by the reporter when a message arrives.
 --
--- newBuild: once per new client build, in a development copy only - time to
--- re-measure, then bump MEASURED_ON_BUILD (which silences it for good).
-Priestly.reportFilters.newBuild = function()
-    if not IsDevelopmentCopy() then return nil end
-    local build = API.ClientBuild()
-    if build == AnnouncedBuild() then return nil end
-    RememberAnnouncedBuild(build)
-    return "new client build " .. tostring(build) .. " (measured on "
-        .. MEASURED_ON_BUILD .. "): re-measure, then bump MEASURED_ON_BUILD."
-end
+-- newBuild: never said (#146). Only LibGroupBuffs r39 sends it, at a real
+-- login on any build but the placeholder above; this goes with the pin bump.
+Priestly.reportFilters.newBuild = function() return nil end
 
 Priestly.reportFilters.settingsLoaded = function(text)
     return "|cff55ff55" .. text .. "|r"
@@ -267,7 +197,7 @@ local settings = Priestly.GB.Settings({
         { label = "account-wide",  get = AccountStore },
         { label = "per-character", get = LegacyStore },
     },
-    measuredOnBuild = MEASURED_ON_BUILD,
+    measuredOnBuild = LIB_R39_BUILD_PLACEHOLDER,
     -- Looked up at call time, not captured: the hook is Priestly's extension
     -- point, and whatever replaces it later (or a test) must be the one called.
     onChanged = function(key) Priestly_OnConfigChanged(key) end,
@@ -408,9 +338,16 @@ local INSTANCE_DB = {
 
 local FLAVOR = "forever"
 
--- Resolved once per session (see Priestly_EnsureDefaults) so that learning a
--- duration does not call GetBuildInfo for every member of every group.
-local g_Build
+-- The client's Interface (GetBuildInfo's 4th value), which scopes the learned
+-- durations. Resolved once per session (see Priestly_EnsureDefaults) so that
+-- learning a duration does not call GetBuildInfo for every member of every group.
+local g_Interface
+
+local function ClientInterface()
+    local ok, _, _, _, interface = pcall(GetBuildInfo)
+    if ok and interface ~= nil then return tostring(interface) end
+    return "?"
+end
 
 -- config-owner: begin
 -- Did a release configure this table? Any setting, the instance list or a
@@ -583,10 +520,10 @@ function Priestly_EnsureDefaults()
                      or "The shared ones are the ones already set up; ")
             .. "|cffffffff/priestly adopt|r uses this character's for everyone instead.")
     end
-    -- A client build can only change across a restart, which means a fresh
-    -- login, which means this runs again. Re-resolving here is what keeps the
-    -- cached build honest while keeping GetBuildInfo off the aura hot path.
-    g_Build = nil
+    -- The client can only change across a restart, which means a fresh login,
+    -- which means this runs again. Re-resolving here is what keeps the cached
+    -- Interface honest while keeping GetBuildInfo off the aura hot path.
+    g_Interface = nil
     for k, v in pairs(DEFAULTS) do
         if PriestlyAccountDB[k] == nil then
             PriestlyAccountDB[k] = v
@@ -633,15 +570,18 @@ end
 -- during the beta, so the values in DEFS are only seeds: whatever a live aura
 -- reports wins. Replacement goes in BOTH directions - pinning "the longest we
 -- ever saw" would survive a duration nerf and quietly mis-colour every bar -
--- and the whole table is discarded when the client build changes.
+-- and the whole table is discarded when the client's Interface changes. Not at
+-- every build (#146): builds come twice a week and durations don't move with
+-- them, and one that does is fixed by hand. A table from before this, keyed
+-- `build`, has no `interface` and is discarded once.
 
 -- config-owner: begin
 local function DurationStore()
     if not PriestlyAccountDB then return nil end
-    if not g_Build then g_Build = (API and API.ClientBuild()) or "?" end
+    if not g_Interface then g_Interface = ClientInterface() end
     local store = PriestlyAccountDB.learnedDurations
-    if not store or store.build ~= g_Build then
-        store = { build = g_Build }
+    if not store or store.interface ~= g_Interface then
+        store = { interface = g_Interface }
         PriestlyAccountDB.learnedDurations = store
         -- Replaced from inside a getter, so it reports here or not at all.
         settings:Changed("learnedDurations")
@@ -861,18 +801,14 @@ function Priestly_ShowSolo()
     return PriestlyAccountDB and PriestlyAccountDB.showSolo == true
 end
 
--- ─── Has Blizzard fixed it? Did the client update? ──────────────────────────
+-- ─── Has Blizzard fixed it? ─────────────────────────────────────────────────
 --
--- Both checks live in LibGroupBuffs-1.0's Settings.lua. The load check keeps a
+-- The check lives in LibGroupBuffs-1.0's Settings.lua. It keeps a
 -- `svLoadCheck` marker in each scope - written every session, never in
 -- DEFAULTS - and says so once when one comes back carrying a build OTHER than
--- the one running, which only a patched client can produce. The build check
--- speaks at a real login on a build other than MEASURED_ON_BUILD,
--- in a development copy only, once per new build (Priestly.reportFilters.newBuild).
-
-function Priestly_CheckClientBuild()
-    settings:CheckBuild()
-end
+-- the one running, which only a patched client can produce. There is no build
+-- check any more (#146): r39's still runs at a real login, and says nothing
+-- through Priestly.reportFilters.newBuild.
 
 -- PLAYER_LOGIN fires on /reload too and cannot tell the two apart.
 -- PLAYER_ENTERING_WORLD can: on 1.60.1.69913 it carries (isInitialLogin,
@@ -1601,7 +1537,6 @@ Priestly._testConfig = {
     DurationStore = DurationStore,
     CheckCurrentInstance = CheckCurrentInstance,
     inShadowInstance = function() return g_InShadowInstance end,
-    MEASURED_ON_BUILD = MEASURED_ON_BUILD,
     -- The key that records which character the shared settings came from.
     -- Exported so a test names it once rather than spelling it everywhere.
     SEED_MARKER = SEED_MARKER,

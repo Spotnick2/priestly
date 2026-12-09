@@ -1,6 +1,7 @@
 ------------------------------------------------------------
--- test_config_seam.lua - one write path for PriestlyAccountDB, and the two checks
--- that watch for the client being fixed or updated (issue #35).
+-- test_config_seam.lua - one write path for PriestlyAccountDB, and the check
+-- that watches for the client being fixed (issue #35). The build check is gone
+-- (#146): tests/test_build_silence.lua.
 --
 -- Nothing an addon wrote survived a real restart until build 70009 fixed it.
 -- Every settings change still goes through Priestly_SetConfig: players on
@@ -14,35 +15,23 @@ dofile("tests/wow_stubs.lua")
 local H = dofile("tests/harness.lua")
 local T, TC = H.loadAddon()
 
--- Pinned here as LITERALS, not read from the source: the checks below take
--- their builds from the constant, so a stale constant would satisfy all of
--- them while the addon warned at every real login on the build people are
--- actually running. Moving the client forward has to be a two-file edit, and
--- this is the file that says so.
+-- CLIENT is 70338 because that is what the stub at this repository's library
+-- pin (r39) models; it moves with the pin, when a LibGroupBuffs release
+-- catches the stub up.
 --
--- MEASURED and CLIENT part today. MEASURED is 71091, the installed client:
--- the 71091 API dump diff against 71037 (identical) and the owner's play on it
--- (2026-11-25, #143). CLIENT is still 70338 because that is what the
--- stub at this repository's library pin (r39) models; it moves with the pin, when a
--- LibGroupBuffs release catches the stub up. Two constants for that reason.
---
--- BROKEN is no longer a constant the addon declares. Since LibGroupBuffs r14
--- the settings check reads the marker's own recorded build rather than a
--- build the host names, so BROKEN here is a test fixture and means only "a
--- build older than the one running" - which is what makes a returning marker
--- news. Nothing below depends on WHICH build it is.
-local MEASURED = "71091"   -- dump diff (identical) + the owner in game, 2026-11-25 (#143)
+-- BROKEN is not a constant the addon declares. Since LibGroupBuffs r14 the
+-- settings check reads the marker's own recorded build rather than a build
+-- the host names, so BROKEN here is a test fixture and means only "a build
+-- older than the one running" - which is what makes a returning marker news.
+-- Nothing below depends on WHICH build it is.
 local BROKEN = "69977"
 local CLIENT = "70338"  -- what .build.info reports; what the stub must model
 local CLIENT_DATE = "Oct  9 2026"   -- what GetBuildInfo reports on it
-local FIXED = "70123"   -- any build other than the three above
+local FIXED = "70123"   -- any build other than the two above
 
-H.eq(TC.MEASURED_ON_BUILD, MEASURED,
-    "the source says Priestly was measured on the build these tests measure it on")
--- No constant for the settings check any more: r14 reads the marker's own
--- recorded build. BROKEN below is a test fixture, not something the addon
--- declares - it is just "a build older than the one running", which is what
--- makes a returning marker news.
+-- No build constant of any kind (#146): none for a build check, and none for
+-- the settings check, which r14 decides itself.
+H.eq(TC.MEASURED_ON_BUILD, nil, "the source names no build it was measured on")
 H.eq(TC.SV_BROKEN_ON_BUILD, nil,
     "and carries no build constant for the settings check, which r14 decides itself")
 
@@ -165,33 +154,6 @@ local function said(fromIndex)
     return table.concat(WoW.messages, " | ", fromIndex + 1, #WoW.messages)
 end
 
--- Everything except the build notice, which is the OTHER detector: it fires on
--- any build but MEASURED_ON_BUILD, which currently includes the broken one.
--- The checks below are about the settings announcement, so they say so.
-local function saidSettings(fromIndex)
-    local out = {}
-    for i = fromIndex + 1, #WoW.messages do
-        if not WoW.messages[i]:find("new client build", 1, true) then
-            out[#out + 1] = WoW.messages[i]
-        end
-    end
-    return table.concat(out, " | ")
-end
-
--- The build notice speaks only in a development copy; a release keeps quiet.
--- The stub reports a release-shaped version, so the checks that want to hear
--- the notice run as `dev`, what Tools/deploy.ps1 writes, and the release case
--- is checked on its own below.
-local releaseMetadata = C_AddOns.GetAddOnMetadata
-local function runAsVersion(version)
-    C_AddOns.GetAddOnMetadata = function(_, key)
-        if key == "Version" then return version end
-        return nil
-    end
-end
-local function runAsRelease() C_AddOns.GetAddOnMetadata = releaseMetadata end
-runAsVersion("dev")
-
 local function freshSession(build)
     WoW.reset()
     WoW.build = build
@@ -203,12 +165,7 @@ end
 freshSession(BROKEN)
 local before = #WoW.messages
 Priestly_HandleEnteringWorld(true, false)
-H.eq(saidSettings(before), "", "no marker at login, nothing announced - today's state")
--- The two detectors, on one login: the client is on a build nobody re-probed,
--- and on that same build saved settings are known not to come back. One speaks
--- and the other stays quiet.
-H.check(said(before):find("new client build", 1, true),
-    "the build notice still fires on the broken build, which is not the measured one")
+H.eq(said(before), "", "no marker at login, nothing announced - today's state")
 H.check(type(PriestlyAccountDB.svLoadCheck) == "table", "the per-character marker is written")
 H.check(type(PriestlyDB.svLoadCheck) == "table",
     "and the per-character one, so both mechanisms are watched")
@@ -218,10 +175,10 @@ H.eq(PriestlyAccountDB.svLoadCheck.build, BROKEN, "with the build it was written
 -- being served from the client's cache. Neither may announce.
 before = #WoW.messages
 Priestly_HandleEnteringWorld(true, false)
-H.eq(saidSettings(before), "",
+H.eq(said(before), "",
     "on the broken build a returning marker is the client's cache, not a fix")
 Priestly_HandleEnteringWorld(false, true)
-H.eq(saidSettings(before), "", "and a /reload never announces")
+H.eq(said(before), "", "and a /reload never announces")
 
 -- A zone change is neither, and must not touch the marker.
 local marker = PriestlyAccountDB.svLoadCheck
@@ -280,70 +237,6 @@ H.check(msg:find("per-character", 1, true) and not msg:find("account-wide", 1, t
 freshSession(BROKEN)
 WoW.dispatch("PLAYER_ENTERING_WORLD", true, false)
 H.check(type(PriestlyAccountDB.svLoadCheck) == "table", "PLAYER_ENTERING_WORLD drives the check")
-
-------------------------------------------------------------
--- MEASURED_ON_BUILD: did the client update?
-------------------------------------------------------------
-
-freshSession(MEASURED)
-before = #WoW.messages
-Priestly_HandleEnteringWorld(true, false)
-H.eq(said(before), "", "the measured build is silent")
-
-freshSession(FIXED)
-before = #WoW.messages
-Priestly_HandleEnteringWorld(false, true)
-H.check(not said(before):find("new client build", 1, true), "a /reload never shows the build warning")
-before = #WoW.messages
-WoW.dispatch("PLAYER_LOGIN")
-H.check(not said(before):find("new client build", 1, true),
-    "nor does PLAYER_LOGIN, which fires on /reload too")
-
-before = #WoW.messages
-Priestly_HandleEnteringWorld(true, false)
-msg = said(before)
-H.check(msg:find(FIXED, 1, true) and msg:find(MEASURED, 1, true),
-    "a real login on a new build warns, naming both: " .. msg)
-H.check(msg:find("re-measure", 1, true) and msg:find("MEASURED_ON_BUILD", 1, true),
-    "worded for whoever re-measures, since only a development copy sees it: " .. msg)
-
--- Once per new build, not at every login: the announced build is remembered
--- account-wide, the next login on it keeps quiet, and the next build speaks
--- again. Bumping MEASURED_ON_BUILD after re-measuring silences it for good.
-H.eq(PriestlyAccountDB.seenBuild, FIXED, "the announced build is remembered")
-before = #WoW.messages
-Priestly_HandleEnteringWorld(true, false)
-H.check(not said(before):find("new client build", 1, true),
-    "the next real login on that build keeps quiet")
-WoW.build = "70300"
-before = #WoW.messages
-Priestly_HandleEnteringWorld(true, false)
-H.check(said(before):find("new client build", 1, true), "the next build speaks again")
-
--- An unpackaged checkout still carries the packager's token: also a
--- development copy.
-runAsVersion("@project-version@")
-freshSession(FIXED)
-before = #WoW.messages
-Priestly_HandleEnteringWorld(true, false)
-H.check(said(before):find("new client build", 1, true), "an unpackaged checkout warns too")
-
--- A release keeps quiet on any build. What flags an addon out of date is the
--- TOC's Interface number; this notice is for whoever re-measures.
-runAsRelease()
-H.check(Priestly.API.AddonVersion("Priestly") ~= "dev", "the stub reports a release version")
-freshSession(FIXED)
-before = #WoW.messages
-Priestly_HandleEnteringWorld(true, false)
-H.check(not said(before):find("new client build", 1, true),
-    "a release never shows the build notice: " .. said(before))
-H.eq(PriestlyAccountDB.seenBuild, nil, "and records nothing, so a later dev copy still hears it")
-freshSession(FIXED)
-PriestlyAccountDB = { svLoadCheck = { stamp = "then", build = BROKEN } }
-before = #WoW.messages
-Priestly_HandleEnteringWorld(true, false)
-H.check(said(before):find("came back", 1, true),
-    "while the settings announcement, which players do need, still speaks")
 
 ------------------------------------------------------------
 -- Settings moved back account-wide (#9), and what that owes players

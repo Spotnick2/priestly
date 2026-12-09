@@ -105,7 +105,7 @@ World of Warcraft/_forever_/Interface/AddOns/Priestly/
 ## Good to know
 
 Priestly uses single-target buffs until you learn the corresponding Prayer. It learns buff
-durations from live auras and relearns them when the client build changes. If an instance is
+durations from live auras and relearns them when the game's interface version changes. If an instance is
 missing from the Shadow Protection list, please report its in-game name.
 
 Forever can hide aura data during combat. When it does, Priestly uses its last observation and

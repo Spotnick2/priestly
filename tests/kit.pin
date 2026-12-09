@@ -1,7 +1,7 @@
 # WowTestKit for these tests: the commit, and the client build to test against.
-# build: the newest build Priestly is measured on (MEASURED_ON_BUILD, 71091 with
-# #143). The shared stub's WoW.build still models 70338; this picks only the
-# API lists the kit checks against, and the kit has no data for 70338.
-sha=fde7ec307c5fe1887e94f723c98edecb55044346
+# build: only the build whose API lists the kit checks against. It moves at an
+# Interface bump, or when verifying a name a build's diff changed needs that
+# build's data (root CLAUDE.md, #146). The shared stub's WoW.build models 70338.
+sha=39bfec4e01ca872f1ebcba4a47a7dff1b360de48
 build=71091
 api=2

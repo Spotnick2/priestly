@@ -35,10 +35,13 @@ resolve):
 **The tests need LibGroupBuffs-1.0 and LibGlass-1.0 checked out next to this
 repository** (`../LibGroupBuffs`, `../LibGlass`), because Priestly loads both
 before its own files: LibGlass first, then LibGroupBuffs, which draws with it.
-`run.ps1` takes `-Library <path>` and `-LibGlass <path>` instead, and prints
-which checkout and revision it used, warning when one is not at its `.pkgmeta`
-pin. A single test run by hand reads the `LIBGROUPBUFFS` and `LIBGLASS`
-environment variables, or the sibling checkouts. There is no vendored copy to
+`run.ps1` takes `-Library <path>` and `-LibGlass <path>` instead, or the
+`LIBGROUPBUFFS` and `LIBGLASS` environment variables (#155), and prints which
+copy and revision it used, warning when one is not at its `.pkgmeta` pin. At
+the pins: `Use-LibAt.ps1 -Repo . -Pin -Run 'pwsh -NoProfile -File tests/run.ps1'`
+(`C:\Projects\WoW\References\Tools`), which sets the variables to clean
+copies. A single test run by hand reads the same variables, or the sibling
+checkouts. There is no vendored copy to
 fall back to, on purpose; a missing checkout fails loudly.
 
 `test_probe.lua` also needs **ForeverProbe** (`../ForeverProbe`, or
@@ -99,15 +102,16 @@ exactly that.
 | `test_methods.lua` | Every widget method the exercise reaches (login, the window, every slash command, every options handler) exists on that widget type in the pinned build: `Kit.checkMethods`, with a floor on how many it records so the exercise cannot quietly shrink. |
 | `test_manifest.lua` | The kit's `Kit.checkToc` (interface, version token, every listed `.lua` file exists, none listed twice), then the TOC and `.pkgmeta`: load order (LibGlass, LibGroupBuffs, then Priestly's three files), both externals read by path and pinned, `NEEDS_MINOR` equal to the pinned MINOR, saved variables, and each library's dev files ignored from here. |
 | `test_availability.lua` | Which buffs get a row and what each click casts, per spell the priest actually knows — including the level-20 case where no group Prayer exists, and the Divine-Spirit-without-Prayer-of-Spirit case that used to show nothing. |
-| `test_buffs.lua` | `GroupStat` counts, offline handling, the GUID-keyed aura cache surviving a roster reshuffle, combat secrecy (count down from cache, `UNKNOWN` rather than a confident `MISS`), duration learning in both directions with a build reset, `PickTarget`, and `UNIT_AURA` filtering. |
+| `test_buffs.lua` | `GroupStat` counts, offline handling, the GUID-keyed aura cache surviving a roster reshuffle, combat secrecy (count down from cache, `UNKNOWN` rather than a confident `MISS`), duration learning in both directions, kept on a new build and reset on a new Interface, `PickTarget`, and `UNIT_AURA` filtering. |
 | `test_clicks.lua` | The secure attributes after a rebuild: what `spell1`/`unit1` are actually set to, that they clear rather than cast on a corpse, that `PreClick` re-aims out of combat and leaves things alone in it, and the popover rows. |
 | `test_roster.lua` | `GatherGroups` for solo / party / raid / pets, subgroup ordering, pets last, and two raiders sharing a first name. |
 | `test_frames.lua` | Executes every script handler and event rather than asserting behaviour — the popover hover poll, row and popover clicks, the ticker, reagent tooltips, close in and out of combat, every registered event, every slash command. Also the spell report: an English fallback and a name built by an older library (r34) counted apart, and `/priestly help` in combat writing nothing to the protected window (`WoW.combatTouches`). Strict globals only catch what runs. |
+| `test_build_silence.lua` | No build check (#146): a development copy on a new build says nothing about it and writes no build, read once from the chat of its whole load, login, zone change and `/reload`; LibGroupBuffs r39's `newBuild` report is dropped by Priestly's filter. Its own file, so the chat starts empty. |
 | `test_detect_visibility.lua` | A window that closed itself for want of rows reopens when a detect-mode Shadow Protection aura gives it one (#150): out of combat at once, in combat at `PLAYER_REGEN_ENABLED` with no secure writes, never over a manual close, not for an unrelated aura removed or updated (only a unit that now has it asks), and not outside detect mode. |
 | `test_candles.lua` | One candle per Prayer known (#49): Holy for tracked Fortitude rank 1, Sacred for tracked Fortitude rank 2+, tracked Spirit at any rank (an unreadable one too) and the Shadow Prayer in every mode; an unreadable Fortitude rank keeps the Shadow Prayer's candle, and warns only while Fortitude is tracked. |
 | `test_visibility.lua` | When the window opens itself and when it must not: a deliberate close surviving a reload and roster churn, joining a group reopening it, and a show asked for during combat happening once combat ends. |
 | `test_options.lua` | Builds the options panel and clicks everything in it — checkboxes, radios, the opacity slider, tabs, instance boxes and the three bulk buttons — plus the zero-height layout case. The panel builds lazily on OnShow, so until this existed the whole options UI sat outside the strict-global net. |
-| `test_config.lua` | SavedVariables: fresh defaults, the one-time migration off the TBC line (drops TBC instances, keeps the user's own settings), the per-build duration store, and the three Shadow Protection modes. |
+| `test_config.lua` | SavedVariables: fresh defaults, the one-time migration off the TBC line (drops TBC instances, keeps the user's own settings), the duration store (kept across builds, reset on a new Interface), and the three Shadow Protection modes. |
 
 ## The stub is an allowlist, and it must model absences
 
