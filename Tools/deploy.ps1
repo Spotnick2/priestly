@@ -139,6 +139,17 @@ function Resolve-Libraries {
     if ($need.Count -eq 0) { return $glass, $lib }
     $useLibAt = "C:\Projects\WoW\References\Tools\Use-LibAt.ps1"
     Write-Host "Libraries at their .pkgmeta pins (-SiblingLibs for the sibling checkouts):" -ForegroundColor Cyan
+    # A library given as a parameter is put in its variable for this call only,
+    # so -KeepSet keeps it instead of resolving a pin the deploy won't use: an
+    # unresolvable one (offline, not cached) must not refuse the other.
+    $given = @{}
+    if ($glass) { $given["LIBGLASS"] = $glass }
+    if ($lib) { $given["LIBGROUPBUFFS"] = $lib }
+    $saved = @{}
+    foreach ($k in $given.Keys) {
+        $saved[$k] = [Environment]::GetEnvironmentVariable($k)
+        Set-Item -Path "env:$k" -Value $given[$k]
+    }
     $libs = $null
     try {
         $global:LASTEXITCODE = 0
@@ -147,6 +158,11 @@ function Resolve-Libraries {
         if ($LASTEXITCODE -ne 0) { $libs = $null }
     } catch {
         Write-Host $_.Exception.Message -ForegroundColor Red
+    } finally {
+        foreach ($k in $saved.Keys) {
+            if ($null -eq $saved[$k]) { Remove-Item -Path "env:$k" -ErrorAction SilentlyContinue }
+            else { Set-Item -Path "env:$k" -Value $saved[$k] }
+        }
     }
     $missing = $need | Where-Object { -not ($libs -and $libs[$_]) }
     if ($missing) {
