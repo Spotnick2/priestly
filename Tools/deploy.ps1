@@ -2,10 +2,13 @@
     deploy.ps1 - Deploy Priestly (and optionally the throwaway API probe) into
     the WoW: Forever AddOns folder.
 
-    PriestlyProbe is a ForeverProbe module (## Dependencies: ForeverProbe), so
-    -Probe and -ProbeOnly deploy the ForeverProbe checkout first
-    ($env:FOREVERPROBE, else ..\ForeverProbe) by its own Tools\deploy.ps1, and
-    stop if it refuses; PriestlyProbe is then left untouched.
+    PriestlyProbe is a ForeverProbe module (## Dependencies: ForeverProbe).
+    -Probe and -ProbeOnly deploy it through the ForeverProbe checkout's own
+    Tools\deploy.ps1 -Module ($env:FOREVERPROBE, else ..\ForeverProbe; #147):
+    it deploys the host first, refuses a module that doesn't depend on it,
+    names a missing file or fails luac -p (copying nothing, the host
+    included), lints its globals, stamps the copied TOC with ## X-FP-Commit
+    and removes files the module no longer lists. A refusal stops the deploy.
 
     The repo keeps `## Version: @project-version@` because the CurseForge/BigWigs
     packager substitutes it at release time. The client would display that literal
@@ -14,19 +17,31 @@
 
     Priestly embeds two libraries side by side, which a release gets from
     .pkgmeta externals:
-      - LibGlass-1.0, the glass material. Deployed by the LibGlass checkout's
-        own Tools\deploy.ps1 ($env:LIBGLASS or -LibGlass, else ..\LibGlass),
-        which checks the checkout is complete and prints its commit. It runs
-        FIRST: a refusal there leaves the deployed Priestly untouched.
-      - LibGroupBuffs-1.0, copied from the checkout next to this repository
-        (../LibGroupBuffs, or -Library) into Priestly\Libs\LibGroupBuffs-1.0,
+      - LibGlass-1.0, the glass material. Deployed by the LibGlass copy's own
+        Tools\deploy.ps1, which checks the copy is complete and prints its
+        commit. It runs FIRST: a refusal there leaves the deployed Priestly
+        untouched.
+      - LibGroupBuffs-1.0, copied into Priestly\Libs\LibGroupBuffs-1.0,
         exactly the files its XML lists. Nothing is written until every one
         of them has been found, and every texture it draws is in LibGlass.
-    A checkout that is not at its .pkgmeta pin is a warning, not a refusal:
-    trying a library change in game before the pin moves is legitimate.
+
+    Which copies (#149, #155): each library at its .pkgmeta pin, what a
+    release ships. The shared Use-LibAt.ps1 -Pin -KeepSet makes clean cached
+    copies at the pins (References\Tools; wow-dev-tools#79, #131) and prints
+    each one's commit; with -PassThru it returns the paths and sets nothing in
+    the session. A variable already set wins ($env:LIBGLASS,
+    $env:LIBGROUPBUFFS), so Use-LibAt.ps1 -Lib LibGroupBuffs -PR <n> -Deploy
+    deploys that pull request, and -Library / -LibGlass win over both. If a
+    pin can't be resolved (no network for a pin not cached yet, an external
+    missing from .pkgmeta), nothing is deployed. -SiblingLibs skips the pins
+    to try local library work: each library is then its parameter, else its
+    variable, else the checkout next to this repository (..\LibGlass,
+    ..\LibGroupBuffs), on whatever branch it is. A copy that is not at its
+    .pkgmeta pin is then a warning, not a refusal.
 
     Usage:
-        pwsh Tools/deploy.ps1                # addon only
+        pwsh Tools/deploy.ps1                # addon only, libraries at the pins
+        pwsh Tools/deploy.ps1 -SiblingLibs   # ...with ..\LibGlass and ..\LibGroupBuffs as they are
         pwsh Tools/deploy.ps1 -Probe         # addon + ForeverProbe + PriestlyProbe
         pwsh Tools/deploy.ps1 -ProbeOnly     # just ForeverProbe + PriestlyProbe
         pwsh Tools/deploy.ps1 -AddOnsPath "D:\...\_forever_\Interface\AddOns"
@@ -37,6 +52,7 @@ param(
     [string]$AddOnsPath = "C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns",
     [switch]$Probe,
     [switch]$ProbeOnly,
+    [switch]$SiblingLibs,
     [string]$Library = "",
     [string]$LibGlass = "",
     [string]$Lua = "C:\Program Files (x86)\Lua\5.1\lua.exe"
@@ -105,21 +121,70 @@ function Test-Pin {
     return $s
 }
 
+# The two library copies, before any of their files is read (#149, #155).
+# -Library / -LibGlass win. Otherwise Use-LibAt.ps1 -PassThru returns the
+# pinned copies (a variable already set is kept and returned as it is) and sets
+# nothing, so the caller's session is untouched. Each library it is asked for
+# must come back, or the deploy stops here, never on a silent sibling (Codex on
+# GlassPanel#199). Only -SiblingLibs reads the sibling checkouts.
+function Resolve-Libraries {
+    $glass, $lib = $LibGlass, $Library
+    $sibling = Split-Path -Parent $RepoRoot
+    if ($SiblingLibs) {
+        if (-not $glass) { $glass = if ($env:LIBGLASS) { $env:LIBGLASS } else { Join-Path $sibling "LibGlass" } }
+        if (-not $lib) { $lib = if ($env:LIBGROUPBUFFS) { $env:LIBGROUPBUFFS } else { Join-Path $sibling "LibGroupBuffs" } }
+        return $glass, $lib
+    }
+    $need = @(if (-not $glass) { "LIBGLASS" }) + @(if (-not $lib) { "LIBGROUPBUFFS" })
+    if ($need.Count -eq 0) { return $glass, $lib }
+    $useLibAt = "C:\Projects\WoW\References\Tools\Use-LibAt.ps1"
+    Write-Host "Libraries at their .pkgmeta pins (-SiblingLibs for the sibling checkouts):" -ForegroundColor Cyan
+    # A library given as a parameter is put in its variable for this call only,
+    # so -KeepSet keeps it instead of resolving a pin the deploy won't use: an
+    # unresolvable one (offline, not cached) must not refuse the other.
+    $given = @{}
+    if ($glass) { $given["LIBGLASS"] = $glass }
+    if ($lib) { $given["LIBGROUPBUFFS"] = $lib }
+    $saved = @{}
+    foreach ($k in $given.Keys) {
+        $saved[$k] = [Environment]::GetEnvironmentVariable($k)
+        Set-Item -Path "env:$k" -Value $given[$k]
+    }
+    $libs = $null
+    try {
+        $global:LASTEXITCODE = 0
+        $libs = & $useLibAt -Repo $RepoRoot -Pin -KeepSet -PassThru |
+            Where-Object { $_ -is [Collections.IDictionary] } | Select-Object -Last 1
+        if ($LASTEXITCODE -ne 0) { $libs = $null }
+    } catch {
+        Write-Host $_.Exception.Message -ForegroundColor Red
+    } finally {
+        foreach ($k in $saved.Keys) {
+            if ($null -eq $saved[$k]) { Remove-Item -Path "env:$k" -ErrorAction SilentlyContinue }
+            else { Set-Item -Path "env:$k" -Value $saved[$k] }
+        }
+    }
+    $missing = $need | Where-Object { -not ($libs -and $libs[$_]) }
+    if ($missing) {
+        throw ("the libraries' pins could not be resolved by $useLibAt (no $($missing -join ', ')); " +
+            "nothing was deployed (-SiblingLibs deploys the sibling checkouts)")
+    }
+    if (-not $glass) { $glass = $libs["LIBGLASS"] }
+    if (-not $lib) { $lib = $libs["LIBGROUPBUFFS"] }
+    return $glass, $lib
+}
+
 function Deploy-Priestly {
     $dest = Join-Path $AddOnsPath "Priestly"
 
     # Preflight: find the whole library before touching the AddOns folder, so a
     # missing checkout cannot leave half a deploy behind.
-    $glassRoot = $LibGlass
-    if (-not $glassRoot) { $glassRoot = $env:LIBGLASS }
-    if (-not $glassRoot) { $glassRoot = Join-Path (Split-Path -Parent $RepoRoot) "LibGlass" }
+    $glassRoot, $libRoot = Resolve-Libraries
     if (-not (Test-Path -LiteralPath (Join-Path $glassRoot "Tools\deploy.ps1"))) {
         throw ("LibGlass checkout not found at $glassRoot. Clone https://github.com/Spotnick2/LibGlass " +
             "next to this repository, or set `$env:LIBGLASS / pass -LibGlass.")
     }
     $glassRoot = (Resolve-Path $glassRoot).Path
-    $libRoot = $Library
-    if (-not $libRoot) { $libRoot = Join-Path (Split-Path -Parent $RepoRoot) "LibGroupBuffs" }
     $libFiles = Get-LibraryFiles -Root $libRoot -GlassRoot $glassRoot
     $libRoot = (Resolve-Path $libRoot).Path
     $null = Test-Pin -Name "LibGlass" -Path "Libs/LibGlass-1.0" -Root $glassRoot
@@ -170,22 +235,23 @@ function Deploy-Probe {
         Write-Host "No Tools\PriestlyProbe - skipping" -ForegroundColor DarkYellow
         return
     }
-    # The host first: PriestlyProbe has ## Dependencies: ForeverProbe, so without
-    # it the client would leave the probe disabled.
-    if (-not (Test-Path -LiteralPath (Join-Path $ForeverProbe "Tools\deploy.ps1"))) {
+    # One call (#147): ForeverProbe's deploy.ps1 -Module deploys the host first
+    # (PriestlyProbe has ## Dependencies: ForeverProbe), then checks, lints,
+    # stamps and copies the module. A refused module stops here, untouched.
+    $hostDeploy = Join-Path $ForeverProbe "Tools\deploy.ps1"
+    if (-not (Test-Path -LiteralPath $hostDeploy)) {
         Write-Error "ForeverProbe checkout not found at $ForeverProbe (clone github.com/Spotnick2/ForeverProbe there, or set `$env:FOREVERPROBE)"
         exit 1
     }
-    & pwsh -NoProfile -File (Join-Path $ForeverProbe "Tools\deploy.ps1") -AddOnsPath $AddOnsPath
-    if ($LASTEXITCODE -ne 0) { Write-Error "ForeverProbe deploy refused; PriestlyProbe was not touched"; exit 1 }
-
-    $dest = Join-Path $AddOnsPath "PriestlyProbe"
-    Write-Host "Deploying PriestlyProbe -> $dest" -ForegroundColor Cyan
-    if (-not (Test-Path $dest)) { New-Item -ItemType Directory -Path $dest | Out-Null }
-    Get-ChildItem -LiteralPath $src -File | ForEach-Object {
-        Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $dest $_.Name) -Force
-        Write-Host "  $($_.Name)"
+    # A checkout from before ForeverProbe#47 has no -Module: PowerShell would put
+    # the argument in $args, deploy only the host and exit 0 (GlassPanel#191's
+    # review).
+    if (-not (Get-Command -Name $hostDeploy).Parameters.ContainsKey("Module")) {
+        Write-Error "ForeverProbe at $ForeverProbe has no deploy.ps1 -Module (ForeverProbe#47): update that checkout"
+        exit 1
     }
+    & pwsh -NoProfile -File $hostDeploy -AddOnsPath $AddOnsPath -Module $src -Lua $Lua
+    if ($LASTEXITCODE -ne 0) { Write-Error "probe deploy refused (PriestlyProbe)"; exit 1 }
 }
 
 if (-not $ProbeOnly) { Deploy-Priestly }

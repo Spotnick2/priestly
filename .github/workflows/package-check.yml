@@ -205,15 +205,25 @@ jobs:
           path: ${{ runner.temp }}/release-files/
           if-no-files-found: error
 
-  # A GitHub Release for every tag (#91): the zip `check` built and checked,
+  # A GitHub Release for every tag: the zip `check` built and checked,
   # release.json, and the tag's CHANGELOG.md section as the notes. The only job
   # allowed to write to the repository.
+  # One publisher per tag at a time: the tag's push and a manual retry, or two
+  # retries, share the group (the same key as TAG below). Two at once could
+  # both see a draft, and the second's --clobber would then delete a
+  # release.json the first had just published (Codex, #57). The one running
+  # always finishes. GitHub keeps one waiting job per group: it starts after
+  # the running one and finds the release done, and a newer run for the tag
+  # cancels it and waits in its place.
   release:
     needs: check
     if: >-
       (github.event_name == 'push' && github.ref_type == 'tag') ||
       (github.event_name == 'workflow_dispatch' && inputs.publish != 'wago')
     runs-on: ubuntu-latest
+    concurrency:
+      group: release-${{ inputs.tag || github.ref_name }}
+      cancel-in-progress: false
     permissions:
       contents: write
     env:
@@ -251,7 +261,15 @@ jobs:
       # any of them can fail after the others succeeded. The release stays a
       # draft until both assets are there, and a run again (workflow_dispatch)
       # completes whatever an earlier run left: it reuses the release, keeps a
-      # zip already uploaded, replaces release.json, then publishes.
+      # zip already uploaded only if it is the package `check` built, uploads
+      # release.json if it's missing, then publishes. A published zip that is
+      # another package stops the run (Codex, MidnightMinimap #3). A published
+      # release.json is never taken away: gh's
+      # --clobber deletes the old asset before uploading the new one, so a
+      # retry (a manual run defaults to `both`) that failed there would leave a
+      # live release without the file WowUp reads (Codex, GlassUI #211). One
+      # that matches is kept; one that differs stops the run for a repair by
+      # hand. Only a draft's is replaced.
       - name: Create the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -260,40 +278,160 @@ jobs:
           case "${TAG,,}" in *alpha*|*beta*) pre=true ;; esac
           title="$(jq -r '.releases[0].name' out/release.json) ${TAG#v}"
           repo=(--repo "$GITHUB_REPOSITORY")
+          mkdir -p gh
+          # The release's uploaded zips, one name a line. The filter is jq's,
+          # not a grep with `|| true`: no zip is an empty success, and a
+          # failed lookup fails the job (`run` is bash -e) instead of reading
+          # as "no zip" (Codex, MidnightMinimap #3).
+          stored_zip() {
+            gh release view "$TAG" "${repo[@]}" --json assets \
+              --jq '.assets[] | select(.state == "uploaded" and (.name | endswith("-forever.zip"))) | .name'
+          }
+          # The same package: the same file names, each with the same SHA-256
+          # of its decompressed bytes, and the same directory entries. Reading
+          # every entry also checks it extracts (its CRC included); one that
+          # doesn't is a mismatch. Entry timestamps differ between builds of
+          # one commit, so the zips' own bytes are not compared (Codex,
+          # MidnightMinimap #3). Each file must also be stored or deflated:
+          # Python reads LZMA and BZIP2 too, but WowUp's extractor (yauzl)
+          # takes only those two (Codex, #69). Directory entries count too: a
+          # stray `Core/Init.lua/` next to the file `Core/Init.lua` makes
+          # WowUp's install fail, and two builds of one commit have the same
+          # ones (Codex, PortalRoulette #61; #103). The file must also end where
+          # its end-of-central-directory record says: Python ignores bytes after
+          # the record's comment, but yauzl takes the last record and rejects
+          # the zip unless its comment ends the file (Codex, Priestly #156;
+          # wow-dev-tools #153).
+          same_zip() {
+            python3 - "$1" "$2" <<'PY'
+          import hashlib, sys, zipfile
+          def check_end(path):
+              with open(path, "rb") as f:
+                  data = f.read()
+              if len(data) < 22:
+                  raise ValueError("shorter than an end-of-central-directory record")
+              at = data.rfind(b"PK\x05\x06", max(0, len(data) - 22 - 0xFFFF), len(data) - 18)
+              if at < 0:
+                  raise ValueError("no end-of-central-directory record")
+              comment = int.from_bytes(data[at + 20:at + 22], "little")
+              if at + 22 + comment != len(data):
+                  raise ValueError(f"the end record's comment ends at {at + 22 + comment}, the file at {len(data)}")
+          def entries(path):
+              check_end(path)
+              found = []
+              with zipfile.ZipFile(path) as z:
+                  for i in z.infolist():
+                      if i.is_dir():
+                          found.append((i.filename, "directory"))
+                          continue
+                      if i.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+                          raise ValueError(f"{i.filename}: compression method {i.compress_type}, not stored or deflated")
+                      found.append((i.filename, hashlib.sha256(z.read(i)).hexdigest()))
+              return sorted(found)
+          try:
+              same = entries(sys.argv[1]) == entries(sys.argv[2])
+          except Exception as e:
+              print(f"unreadable zip: {e}")
+              same = False
+          sys.exit(0 if same else 1)
+          PY
+          }
+          # Every lookup a decision reads is a standalone assignment, which
+          # fails the job under `bash -e` when gh fails. Inside an `if`, a `[ ]`
+          # or a pipe, a failed lookup would read as "no such asset" or "not a
+          # draft" and the run would act on it (Codex, GlassMiniMap #73; #139).
+          # Not a function called from a condition either: bash ignores -e there.
+          asset=""
           if gh release view "$TAG" "${repo[@]}" > /dev/null 2>&1; then
             echo "$TAG already has a release: completing it"
+            # An upload that failed can leave an empty asset in "starter"
+            # state. It still holds its name, and gh refuses to upload over a
+            # name that exists, so a retry deletes every unfinished asset
+            # first, the zip's or release.json's. Finished assets are kept.
+            unfinished=$(gh release view "$TAG" "${repo[@]}" --json assets \
+              --jq '.assets[] | select(.state != "uploaded") | .apiUrl')
+            while read -r url; do
+              [ -n "$url" ] || continue
+              echo "deleting an unfinished asset: $url"
+              gh api -X DELETE "${url#https://api.github.com/}"
+            done <<< "$unfinished"
+            # A zip already there is kept only if it is the package `check`
+            # built and checked: an earlier run's, or one uploaded by hand
+            # that matches. Another one is replaced on a draft, and stops the
+            # run on a published release, before its title and notes change
+            # (Codex, MidnightMinimap #3).
+            stored=$(stored_zip)
+            if [ "$(printf '%s' "$stored" | grep -c .)" -gt 1 ]; then
+              echo "$TAG has more than one zip: $stored"
+              echo "Repair by hand: keep one, or delete the release and run again."
+              exit 1
+            fi
+            if [ -n "$stored" ]; then
+              gh release download "$TAG" "${repo[@]}" -p "$stored" -O gh/stored.zip --clobber
+              if same_zip gh/stored.zip "$ZIP"; then
+                echo "keeping $stored: it is the package check built"
+                asset="$stored"
+              else
+                # Looked up only on a mismatch, so a retry whose assets match
+                # needs no extra call (Codex on wow-dev-tools #140). A standalone
+                # assignment: a failed lookup stops the job.
+                draft=$(gh release view "$TAG" "${repo[@]}" --json isDraft --jq .isDraft)
+                if [ "$draft" = true ]; then
+                  echo "replacing the draft's $stored: not the package check built"
+                  gh release delete-asset "$TAG" "$stored" "${repo[@]}" --yes
+                else
+                  echo "$TAG is published with $stored, which is not the package check built."
+                  echo "Not replaced. Repair by hand (delete the asset and run again), or delete the release and run again."
+                  exit 1
+                fi
+              fi
+            fi
             gh release edit "$TAG" "${repo[@]}" --title "$title" --notes-file out/notes.md --prerelease="$pre"
           else
             gh release create "$TAG" "${repo[@]}" --verify-tag --draft \
               --title "$title" --notes-file out/notes.md --prerelease="$pre"
           fi
-          stored_zip() {
-            gh release view "$TAG" "${repo[@]}" --json assets \
-              --jq '.assets[] | select(.state == "uploaded") | .name' | grep -- '-forever\.zip$' | head -1
-          }
-          asset=$(stored_zip || true)
-          if [ -n "$asset" ]; then
-            echo "keeping the zip an earlier run uploaded"
-          else
-            # An upload that failed can leave an empty asset in "starter"
-            # state. It still holds its name, and gh refuses to upload over a
-            # name that exists, so a retry deletes every unfinished asset first
-            # (release.json is uploaded again below). A finished zip is kept.
-            gh release view "$TAG" "${repo[@]}" --json assets \
-              --jq '.assets[] | select(.state != "uploaded") | .apiUrl' |
-              while read -r url; do
-                echo "deleting an unfinished asset: $url"
-                gh api -X DELETE "${url#https://api.github.com/}"
-              done
+          # The zip release.json names: the stored one verified above, or the
+          # one uploaded now, never another lookup's unverified answer.
+          if [ -z "$asset" ]; then
             gh release upload "$TAG" "$ZIP" "${repo[@]}"
-            asset=$(stored_zip || true)
+            asset=$(stored_zip)
+            test "$(printf '%s' "$asset" | grep -c .)" = 1 ||
+              { echo "expected one -forever.zip on $TAG after the upload, found: ${asset:-none}"; exit 1; }
           fi
-          test -n "$asset" || { echo "the release has no -forever.zip asset"; exit 1; }
           echo "the zip is stored as $asset"
-          mkdir -p gh
           jq -c --arg f "$asset" '.releases[0].filename = $f' out/release.json > gh/release.json
           cat gh/release.json
-          gh release upload "$TAG" gh/release.json "${repo[@]}" --clobber
+          uploaded=$(gh release view "$TAG" "${repo[@]}" --json assets \
+            --jq '.assets[] | select(.state == "uploaded") | .name')
+          if grep -qx 'release\.json' <<< "$uploaded"; then
+            gh release download "$TAG" "${repo[@]}" -p release.json -O gh/stored.json --clobber
+            # The whole file, slurped: one JSON document equal to this run's.
+            # Without -s, jq -e answers for the last document only, so a file
+            # holding two (a repair that appended one) would pass, and WowUp
+            # can't parse it (Codex, Buffy #61). Invalid JSON fails the test too.
+            # jq is lenient, though: it reads 016001 as 16001 and skips a BOM.
+            # So the file must first pass JSON.parse, the strict parser WowUp
+            # reads it with (Codex, wow-dev-tools #71).
+            if node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' gh/stored.json 2> /dev/null &&
+               jq -es --slurpfile want gh/release.json 'length == 1 and . == $want' gh/stored.json > /dev/null; then
+              echo "keeping the release.json an earlier run uploaded: it is this one"
+            else
+              draft=$(gh release view "$TAG" "${repo[@]}" --json isDraft --jq .isDraft)   # on a mismatch only, as above
+              if [ "$draft" = true ]; then
+                echo "replacing the draft's release.json"
+                gh release upload "$TAG" gh/release.json "${repo[@]}" --clobber
+              else
+                echo "$TAG is published with another release.json:"
+                cat gh/stored.json
+                echo "Not replaced: a failed upload would leave the release without one."
+                echo "Repair by hand (delete the asset, upload gh/release.json), or delete the release and run again."
+                exit 1
+              fi
+            fi
+          else
+            gh release upload "$TAG" gh/release.json "${repo[@]}"
+          fi
           gh release edit "$TAG" "${repo[@]}" --draft=false
 
   # The same zip on Wago Addons, through its upload API - the request the

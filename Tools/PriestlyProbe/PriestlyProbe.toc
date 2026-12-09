@@ -7,5 +7,6 @@
 ## OptionalDeps: Priestly
 ## SavedVariables: PriestlyProbeDB, PriestlyProbePersist
 ## SavedVariablesPerCharacter: PriestlyProbeChar
+## X-FP-Globals: UnitBuff, GetSpellInfo, IsSpellInRange, GetNumSpellTabs, GetItemIcon, GetItemInfo, InterfaceOptions_AddCategory, MouseIsOver
 
 PriestlyProbe.lua

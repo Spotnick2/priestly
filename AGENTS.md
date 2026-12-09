@@ -12,7 +12,8 @@ Repository-specific additions:
 
 - Post every pull-request review and follow-up review on the PR, then link the posted review in the
   final response.
-- Match `MEASURED_ON_BUILD` in `PriestlyConfig.lua` to
+- A new client build is a diff, checked centrally; only an Interface bump is a full re-check
+  ("Changing patch compatibility" below). The API reference is the newest
   `C:/Projects/WoW/References/Forever/api/forever-api-<version>.<build>.md`. Runtime measurements live in
   `docs/FOREVER-PROBE.md`; addon-agnostic Forever findings live in
   `C:/Projects/WoW/References/Docs/PORTING-TBC-TO-FOREVER.md`.
@@ -63,11 +64,14 @@ There is no build system, compiler or package manager. The BigWigs packager hand
     what grew the copies. What stays Priestly's is whether a notification is worth making at all.
   A change to how buffs are read, targeted or drawn belongs in the library.
 - `tests/` — Lua 5.1 unit tests, no game client. See `tests/README.md`.
-- `Tools/deploy.ps1` — deploy to the local Forever AddOns folder, both libraries included.
+- `Tools/deploy.ps1` — deploy to the local Forever AddOns folder, both libraries included, at their
+  `.pkgmeta` pins (`-SiblingLibs` for the checkouts next to this repository).
 - `Tools/PriestlyProbe/` — throwaway in-game API probe, a **ForeverProbe module** (`/fp pp`; its
-  procedures are `/fp steps pp smoke|auras|secure|click|persist`; `smoke` is the priest check a
-  build bump rests on: Priestly's window, its buff read and a row click). Read `C:\Projects\WoW\References\Docs\PROBES.md`
-  before changing it. `Tools\deploy.ps1 -Probe` deploys `..\ForeverProbe` first. Its tests
+  procedures are `/fp steps pp smoke|auras|secure|click|persist`; `smoke` is the priest check an
+  Interface bump rests on: Priestly's window, its buff read and a row click). Read `C:\Projects\WoW\References\Docs\PROBES.md`
+  before changing it. `Tools\deploy.ps1 -Probe` deploys it through ForeverProbe's own
+  `Tools\deploy.ps1 -Module` (`..\ForeverProbe`, or `$env:FOREVERPROBE`), which deploys the host first,
+  checks and lints the module and stamps its TOC. Its tests
   (`tests/test_probe.lua`) load the host from that checkout, so CI skips them
   (`FOREVERPROBE_OPTIONAL=1`) and they run locally only. Delete once `docs/FOREVER-PROBE.md` is
   settled.
@@ -94,11 +98,16 @@ Neither is ever committed here — `Libs/` is git-ignored:
   it as part of the ref. **Never push a Priestly tag, alphas included, with a commit pin:**
   CurseForge's webhook silently builds no file from one (Buffy v0.1.1-alpha1/-alpha2). Get the
   library tagged first.
-- **Development:** check both out **next to this repository**, as `../LibGroupBuffs` and
-  `../LibGlass`. `tests/run.ps1` and `Tools/deploy.ps1` read them from there (or from `-Library` /
-  `-LibGlass`, and `$env:LIBGLASS`), print the revision they used, warn when a checkout is not at
-  its pin, and fail loudly if one is missing. There is no vendored fallback: a stale copy would
-  pass the suite against code that no longer ships.
+- **Development:** `Tools/deploy.ps1` ships each library **at its `.pkgmeta` pin** (#149): it asks
+  the shared `C:\Projects\WoW\References\Tools\Use-LibAt.ps1 -Pin -KeepSet -PassThru` for clean
+  cached copies, and stops without deploying if a pin can't be resolved. `-Library` / `-LibGlass`, or
+  `$env:LIBGROUPBUFFS` / `$env:LIBGLASS` already set (`Use-LibAt.ps1 -Lib <name> -PR <n> -Deploy`),
+  win over the pins; `-SiblingLibs` deploys the checkouts **next to this repository**
+  (`../LibGroupBuffs`, `../LibGlass`) as they are. `tests/run.ps1` reads `-Library` / `-LibGlass`,
+  else the variables (#155), else those checkouts: run it at the pins with
+  `Use-LibAt.ps1 -Repo . -Pin -Run 'pwsh -NoProfile -File tests/run.ps1'`. Both print the revision
+  they used, warn when a copy is not at its pin, and fail loudly if one is missing. There is no
+  vendored fallback: a stale copy would pass the suite against code that no longer ships.
 - **CI** fetches each pinned ref (`tests/fetch_external.sh`), not the libraries' `main`.
 
 `.pkgmeta`'s externals are read **by path**, through `tests/pkgmeta.lua` — run.ps1, deploy.ps1, CI
@@ -187,8 +196,8 @@ calls exists there):
 `Priestly_AdoptCharacterSettings`, `Priestly_ConfigPanelBuilt`, `Priestly_WindowVisible`,
 `Priestly_SetWindowVisible`, and the write path:
 `Priestly_SetConfig(key, value)`, `Priestly_SetShadowInstance(name, tracked)`,
-`Priestly_OnConfigChanged(key)`. Plus `Priestly_HandleEnteringWorld` and `Priestly_CheckClientBuild`,
-which the config's event frame calls.
+`Priestly_OnConfigChanged(key)`. Plus `Priestly_HandleEnteringWorld`, which the config's event
+frame calls.
 
 **Every write to `PriestlyAccountDB` goes through `Priestly_SetConfig` or
 `Priestly_SetShadowInstance`.**
@@ -204,10 +213,12 @@ cache. `tests/test_config_seam.lua` scans the source with LibGroupBuffs' `tests/
 owner regions so a new one has to be added on purpose. Owner code that writes through a local alias
 reports it with `settings:Changed(key)`: the scan cannot see an alias.
 
-The setters, the `svLoadCheck` load check and the build watch are LibGroupBuffs' `Settings` section
-(#3). `PriestlyConfig.lua` builds one settings object with `GB.Settings`, from Priestly's
-saved-table accessors and `MEASURED_ON_BUILD`; it reports through the instance's reporter, with
-this file's `newBuild` and `settingsLoaded` filters. The `Priestly_*`
+The setters and the `svLoadCheck` load check are LibGroupBuffs' `Settings` section (#3).
+`PriestlyConfig.lua` builds one settings object with `GB.Settings`, from Priestly's saved-table
+accessors; it reports through the instance's reporter, with this file's `settingsLoaded` filter.
+r39's build watch still needs a `measuredOnBuild` string and still reports `newBuild`: Priestly
+passes a placeholder and its `newBuild` filter drops the report, both until the pin moves past
+r39, which retired it (#146). The `Priestly_*`
 functions above are thin wrappers so the options panel and tests keep their names. A change to how
 the checks behave or what they say belongs in the library, not here. `Priestly_OnConfigChanged` is
 empty today; it is the one place the SavedVariables fix, or a migration, will land. The library
@@ -466,28 +477,22 @@ Adding a config option:
 Changing patch compatibility:
 
 - Update only `## Interface:` in `Priestly.toc` unless Lua API changes are required.
-- On a new client build, a **development copy** (version `dev` from `Tools/deploy.ps1`, or the raw
-  `@project-version@` of an unpackaged checkout) says so at a real login (never on `/reload`) -
-  **once per new client build**, recorded account-wide in `PriestlyAccountDB.seenBuild`, so it does
-  not repeat at every login; the next build speaks again, and bumping `MEASURED_ON_BUILD` silences
-  it for good. **A release never shows it** and records nothing: telling players a working release
-  was tested on an older build gains nothing, and what flags an addon out of date is the TOC's
-  `## Interface:`, not this. Both rules live in `Priestly.reportFilters.newBuild`
-  (`PriestlyConfig.lua`), the filter for the library's `newBuild` kind, which also rewords it for
-  the developer. The procedure lives here.
-  When the build changes, re-measure - `/apidump`, `/fp pp all` and `/fp steps pp auras` (in combat as well as out), and a **full-exit** check (`/fp steps pp persist`) of saved
-  settings - then bump `MEASURED_ON_BUILD` in `PriestlyConfig.lua`. Bumping without re-measuring
-  silences the only reminder that the notes are stale, so a dump comparison is not enough on its
-  own: identical declarations say nothing about runtime behaviour like aura secrecy or secure
-  click casting. **70205 (#85), 70338, 70959 (#131), 71037 (#139) and 71091 (#143) were
-  owner-approved bumps** on a dump diff plus an in-game run (Magely on 70205; the owner's own test
-  on 70338; the owner's `/fp steps pp smoke` on a priest on 70959; the owner's three days of play
-  on 71037; the owner's play on 71091), not the full procedure (`docs/FOREVER-PROBE.md`, "70338
-  against 70205", "70959 against 70338", "71037 against 70959" and "71091 against 71037").
-  `WoW.build`'s default in the shared stub (`../LibGroupBuffs/tests/wow_stubs.lua`) tracks the **client**, not this constant - it is
-  the default every other test runs under, and it should show them what a player sees, notice
-  included. The three builds are pinned as literals in `tests/test_config_seam.lua`; they are
-  equal in the ordinary case and diverge while a re-probe is outstanding.
+- **A new client build is a diff, not a re-measure** (the root `CLAUDE.md`, #146). Builds with the
+  same Interface come twice a week or more; each is dumped and diffed centrally, and Priestly gets
+  an issue only when it uses a name the diff removed or changed. Nothing in the addon names the
+  build it was checked on, announces a new one or writes one to SavedVariables
+  (`tests/test_build_silence.lua`): the client already flags an out-of-date `## Interface:`. The
+  learned durations are kept across builds and relearned only when the Interface changes.
+  `PriestlyAccountDB.seenBuild`, which only a development copy ever wrote, is ignored.
+- **At an Interface bump**, re-measure: `/apidump`, `/fp pp all` and `/fp steps pp auras` (in
+  combat as well as out), `/fp steps pp smoke` on a priest, and a **full-exit** check
+  (`/fp steps pp persist`) of saved settings. A dump comparison is not enough on its own: identical
+  declarations say nothing about runtime behaviour like aura secrecy or secure click casting.
+  Record what was measured in `docs/FOREVER-PROBE.md`, whose per-build sections up to 71091 are
+  the dated history of the old per-build bumps.
+- `WoW.build`'s default in the shared stub (`../LibGroupBuffs/tests/wow_stubs.lua`) tracks the
+  **client** - it is the default every other test runs under, and it should show them what a
+  player sees. `tests/test_config_seam.lua` pins it as a literal.
 - **There is no second constant to set for saved settings**, and there deliberately is not. As of
   LibGroupBuffs r14 the library decides that from the marker's own recorded build: a build changes
   only when the client is patched, a patch requires a full exit, so a marker returning under a
@@ -580,6 +585,7 @@ Offline, on every change:
 
 ```powershell
 pwsh tests\run.ps1        # luac -p + all unit tests; needs ../LibGroupBuffs and ../LibGlass
+pwsh C:\Projects\WoW\References\Tools\Use-LibAt.ps1 -Repo . -Pin -Run 'pwsh -NoProfile -File tests/run.ps1'   # the same at the .pkgmeta pins
 pwsh tests\run.ps1 -KitDev   # the same against the ..\WowTestKit working copy, not the pin
 bash tests/fetch_external.sh Libs/LibGlass-1.0 <dir>   # clone a library at its .pkgmeta pin (what CI does)
 ```
@@ -596,9 +602,12 @@ copies: never edit them here. A kit need is an issue on the kit, worked around i
 `tests\wow_stubs.lua` with a `-- WowTestKit #N:` comment meanwhile. `tests\run.ps1 -KitDev`
 runs against the `..\WowTestKit` working copy instead of the pin. LibGroupBuffs' shared stub
 (r35 on) loads the kit through **this** repository's `tests/kit.lua`, so Priestly picks its own
-kit commit and build. `kit.pin`'s `build` picks only the API lists the kit checks against (the
-newest measured build); the stub's `WoW.build` still models 70338, the client the shared stub
-pins. Assertions are the kit's globals (`check`, `eq`, `done`; `H.check` / `H.eq` / `H.done` are
+kit commit and build. `kit.pin`'s `build` picks only the API lists the kit checks against; it
+moves at an Interface bump, or when verifying a name a build's diff changed needs that build's
+data. The stub's `WoW.build` still models 70338, the client the shared stub pins. At a kit pin
+bump, copy the kit's three `bootstrap/` files first, then compare the two pins with
+`tests\kit.ps1 -Compare HEAD` (under `Use-LibAt.ps1 -Pin -Run`, plus `-Snapshot <script.lua>` for
+the load snapshot; WowTestKit's README, "Comparing two pins"). Assertions are the kit's globals (`check`, `eq`, `done`; `H.check` / `H.eq` / `H.done` are
 the same functions), and a file's last line is `<name>: N passed, M failed`. `done` also fails on
 a stray `|` in any printed line. `tests/test_methods.lua` checks every widget method the exercise
 reaches exists on that widget type in the pinned build (`Kit.checkMethods`).

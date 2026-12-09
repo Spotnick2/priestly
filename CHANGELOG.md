@@ -17,6 +17,8 @@
   turned on in the options. Prayer of Shadow Protection's is counted whenever you know it, since
   it can't be turned off.
 - If Priestly can't read a Prayer's rank, it still counts the candles of your other Prayers.
+- The buff durations Priestly learns are kept when the game updates, and relearned only when its
+  interface version changes. The first login after this update relearns them once.
 
 ## v2.1.3 - 2026-11-25
 

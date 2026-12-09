@@ -47,9 +47,12 @@ moved between the two, the section says so and keeps both.
 included, which are the two this addon is built on. Where a finding moved between them, the section
 says so and keeps both readings.
 
-When the client next patches, the login notice fires again until someone repeats that: `/apidump`,
-`/fp pp all` and `/fp steps pp auras` **in combat as well as out**, and the SavedVariables check (`/fp steps pp persist`). Advance the constant from
-those, never from this document.
+**Since #146 there is no build constant and no login notice.** A new build with the same Interface
+is a diff, checked centrally; only an Interface bump repeats the procedure: `/apidump`,
+`/fp pp all` and `/fp steps pp auras` **in combat as well as out**, `/fp steps pp smoke`, and the
+SavedVariables check (`/fp steps pp persist`) (AGENTS.md, "Changing patch compatibility"). The
+per-build sections below, up to 71091, are the dated history of the old `MEASURED_ON_BUILD`
+bumps; no new one is added per build.
 
 What is known about the builds since is narrower than it looks, and it is **not** that the API
 stayed the same. 69913 and 69977 were identical sets; **70009 is not** — `forever-api-1.60.1.70009.md`
