@@ -297,11 +297,27 @@ jobs:
           # takes only those two (Codex, #69). Directory entries count too: a
           # stray `Core/Init.lua/` next to the file `Core/Init.lua` makes
           # WowUp's install fail, and two builds of one commit have the same
-          # ones (Codex, PortalRoulette #61; #103).
+          # ones (Codex, PortalRoulette #61; #103). The file must also end where
+          # its end-of-central-directory record says: Python ignores bytes after
+          # the record's comment, but yauzl takes the last record and rejects
+          # the zip unless its comment ends the file (Codex, Priestly #156;
+          # wow-dev-tools #153).
           same_zip() {
             python3 - "$1" "$2" <<'PY'
           import hashlib, sys, zipfile
+          def check_end(path):
+              with open(path, "rb") as f:
+                  data = f.read()
+              if len(data) < 22:
+                  raise ValueError("shorter than an end-of-central-directory record")
+              at = data.rfind(b"PK\x05\x06", max(0, len(data) - 22 - 0xFFFF), len(data) - 18)
+              if at < 0:
+                  raise ValueError("no end-of-central-directory record")
+              comment = int.from_bytes(data[at + 20:at + 22], "little")
+              if at + 22 + comment != len(data):
+                  raise ValueError(f"the end record's comment ends at {at + 22 + comment}, the file at {len(data)}")
           def entries(path):
+              check_end(path)
               found = []
               with zipfile.ZipFile(path) as z:
                   for i in z.infolist():
