@@ -112,6 +112,22 @@ and the ignore rules all agree.
 
 ## Architecture
 
+**Who owns what** is decided in Buffy's
+[`docs/FAMILY.md`](https://github.com/Spotnick2/Buffy/blob/8355388f6eaaac76bc3e4c2c2eaef52797985a68/docs/FAMILY.md)
+(Buffy #85, merged in Buffy PR #90). Read it before changing class behaviour here.
+- **LibGroupBuffs** stays the class-agnostic engine and window.
+- **Class behaviour starts in Buffy**, in its `Family/` folder. That covers the buff definitions,
+  defaults, targeting rules such as the pet filter, instance lists, reagents and the spec icon.
+  Later it also covers the host policy every addon repeats, such as aura → visibility with the
+  combat latch.
+- **Priestly keeps the product:** its TOC and identity, slash commands, `PriestlyAccountDB` and
+  `PriestlyDB` with every write to them, migrations, the options panel and its chat text.
+
+Priestly will carry a pinned, byte-for-byte copy of Buffy's `Family/` files (#151, last in the
+family's order). Until then, the class code in `Priestly.lua` is still Priestly's own copy.
+**A fix found here is filed on Buffy, or made there first**, so it reaches every addon in the
+family, not only this one.
+
 Load order from `Priestly.toc`:
 
 1. `Libs\LibGlass-1.0\LibGlass-1.0.xml` — LibStub, then the glass material.
