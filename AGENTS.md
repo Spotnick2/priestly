@@ -125,8 +125,10 @@ and the ignore rules all agree.
 
 Priestly will carry a pinned, byte-for-byte copy of Buffy's `Family/` files (#151, last in the
 family's order). Until then, the class code in `Priestly.lua` is still Priestly's own copy.
-**A fix found here is filed on Buffy, or made there first**, so it reaches every addon in the
-family, not only this one.
+**A class or host-policy fix found here is filed on Buffy, or made there first**, so it reaches
+every addon in the family, not only this one. The rest goes to the repo that owns it: a fix in the
+engine or the window (the secure click, aura reads, visibility) to LibGroupBuffs, and one in the
+product (saved data, migrations such as `/priestly adopt`, the options panel, chat text) here.
 
 Load order from `Priestly.toc`:
 
