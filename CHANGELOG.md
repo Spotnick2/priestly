@@ -1,5 +1,23 @@
 # Priestly Changelog
 
+## Unreleased
+
+### Fixed
+- With Shadow Protection set to show when someone has it, and nothing else to show, the window
+  closed itself and then stayed closed when someone got Shadow Protection. It now comes back. If
+  the buff appears during a fight, the window comes back when the fight ends. A window you closed
+  yourself stays closed.
+- The reagent counter now shows a counter for each candle your Prayers use. At levels 56 to 59
+  (Prayer of Shadow Protection known, Prayer of Fortitude still rank 1) it showed only Holy Candles,
+  though Prayer of Shadow Protection uses Sacred Candles. Not checked in game yet: the first Prayer
+  needs level 48.
+
+### Changed
+- The candle a Prayer of Fortitude or Prayer of Spirit uses is counted only while its buff is
+  turned on in the options. Prayer of Shadow Protection's is counted whenever you know it, since
+  it can't be turned off.
+- If Priestly can't read a Prayer's rank, it still counts the candles of your other Prayers.
+
 ## v2.1.3 - 2026-11-25
 
 ### Fixed

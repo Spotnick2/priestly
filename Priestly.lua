@@ -38,7 +38,7 @@ local MAX_MEMBERS = 8
 
 -- Reagent item IDs
 local HOLY_CANDLE_ID   = 17028   -- rank 1 Prayer of Fortitude
-local SACRED_CANDLE_ID = 17029   -- rank 2+ Prayer of Fortitude
+local SACRED_CANDLE_ID = 17029   -- rank 2+ Fortitude, and Spirit and Shadow at any rank
 local LIGHT_FEATHER_ID = 17056   -- Levitate
 
 -- Get item icon reliably (works even if item not in bags)
@@ -250,9 +250,16 @@ function Priestly_PrintSpellReport()
                 .. "which carries no number Priestly can read",
                 tostring(r.name), tostring(r.subtext)))
         end
-        DEFAULT_CHAT_FRAME:AddMessage("  Rank decides which candle a Prayer "
-            .. "burns, so the reagent counter stays hidden rather than count "
-            .. "the wrong one. Please report this with the line above.")
+        if Priestly_IsBuffEnabled and not Priestly_IsBuffEnabled("fort") then
+            DEFAULT_CHAT_FRAME:AddMessage("  Prayer of Fortitude is turned off, "
+                .. "so its candle is not counted anyway. Please report this "
+                .. "with the line above.")
+        else
+            DEFAULT_CHAT_FRAME:AddMessage("  Rank decides which candle a Prayer "
+                .. "burns, so its candle is not counted rather than counting "
+                .. "the wrong one; candles your other Prayers burn still are. "
+                .. "Please report this with the line above.")
+        end
     end
     if (report.unresolved or 0) > 0 then
         DEFAULT_CHAT_FRAME:AddMessage("  |cffff6666" .. report.unresolved
@@ -283,6 +290,10 @@ local g_WarnedRank = false
 local function WarnIfRankUnreadable()
     if g_WarnedRank or not DEFAULT_CHAT_FRAME then return end
     if not g_IsPriest then return end
+    -- Fortitude's is the only rank that picks a candle, and an untracked
+    -- Fortitude counts none whatever its rank. Not spent here, so turning it
+    -- on later (Priestly_OnConfigChanged) still warns.
+    if Priestly_IsBuffEnabled and not Priestly_IsBuffEnabled("fort") then return end
     -- Asked for here: whether a rank could be read is recorded as a side
     -- effect of reading one, and the only thing that reads one is the reagent
     -- footer, which is not drawn while the window is shut.
@@ -291,8 +302,8 @@ local function WarnIfRankUnreadable()
     if not report.ranks then return end
     g_WarnedRank = true
     DEFAULT_CHAT_FRAME:AddMessage("|cff99ddff[Priestly]|r |cffff6666Could not read which rank "
-        .. "of a group Prayer you know.|r Rank decides which candle it burns, so the reagent "
-        .. "counter is hidden rather than counting the wrong one. |cffffffff/priestly help|r "
+        .. "of a group Prayer you know.|r Rank decides which candle it burns, so that candle "
+        .. "is not counted rather than counting the wrong one. |cffffffff/priestly help|r "
         .. "has the details.")
 end
 
@@ -372,7 +383,7 @@ end
 -- ─── Data ────────────────────────────────────────────────────────────────────
 
 -- Highest rank of Prayer of Fortitude known: 0 if none, nil if the client
--- described the rank in a way we could not read (see GetCandleInfo).
+-- described the rank in a way we could not read (see CandleItems).
 function GetPrayerRank()
     local fort = DEFS[1]
     -- Gated on the NAME, not on hasGroup. The library clears its record of an
@@ -384,24 +395,43 @@ function GetPrayerRank()
     return (API.GetSpellRank(fort.grp))
 end
 
--- Determine which candle item ID and icon to use
--- Which candle a Prayer consumes, decided from its RANK - rank 1 burns a Holy
--- Candle, higher ranks a Sacred one.
+-- The candles the priest's known Prayers burn, one entry per item (#49):
 --
--- A nil rank means the client described the rank in words we could not read a
--- number out of, so we do not know which. Showing nothing is the honest answer
--- and the safe one: naming a candle on a guess counts the wrong item in the
--- player's bags and reads as the addon being confused, with nothing saying
--- why. /priestly help says what the client actually told us (#64).
-local function GetCandleInfo()
-    local rank = GetPrayerRank()
-    if rank == nil then return nil, nil, nil end
-    if rank <= 0 then return nil, nil, nil end
-    if rank == 1 then
-        return HOLY_CANDLE_ID, ItemIcon(HOLY_CANDLE_ID), "Holy Candle"
-    else
-        return SACRED_CANDLE_ID, ItemIcon(SACRED_CANDLE_ID), "Sacred Candle"
+-- | Prayer            | Level | Candle |
+-- |-------------------|-------|--------|
+-- | Fortitude rank 1  | 48    | Holy   |
+-- | Shadow Protection | 56    | Sacred |
+-- | Fortitude rank 2  | 60    | Sacred |
+-- | Spirit            | 60    | Sacred |
+--
+-- So a priest at 56-59 burns both. Deciding from Fortitude's rank alone
+-- counted Holy Candles while the Shadow Prayer spent Sacred ones.
+--
+-- Fortitude's candle is decided from its RANK. A nil rank means the client
+-- described the rank in words we could not read a number out of, so we do not
+-- know which: Fortitude then names no candle, because a guess counts the wrong
+-- item in the player's bags with nothing saying why. /priestly help says what
+-- the client actually told us (#64).
+--
+-- Spirit and Shadow burn a Sacred Candle at every rank, so knowing the Prayer
+-- is the whole condition: asked by ID, never through the rank, which would
+-- drop the candle on an unreadable subtext and report a rank that decides
+-- nothing.
+--
+-- Fortitude and Spirit count only while their row is tracked, as in Buffy.
+-- Shadow has no "off": every mode (always, detect, instance) can bring its
+-- row up, and the candles must already be in the bags when it does.
+local function CandleItems()
+    local items = {}
+    local fortRank = 0          -- nil when unreadable
+    if Priestly_IsBuffEnabled("fort") then fortRank = GetPrayerRank() end
+    if fortRank == 1 then items[#items + 1] = HOLY_CANDLE_ID end
+    if (fortRank and fortRank > 1)
+        or (Priestly_IsBuffEnabled("spirit") and KnowsSpell(DEFS[2].grpID))
+        or KnowsSpell(DEFS[3].grpID) then
+        items[#items + 1] = SACRED_CANDLE_ID
     end
+    return items
 end
 
 -- ─── Reagent footer ──────────────────────────────────────────────────────────
@@ -414,10 +444,9 @@ local LEVITATE_ID = 1706
 
 local function FooterItems()
     local items = {}
-    local candleID, candleIcon = GetCandleInfo()
-    if candleID then
+    for _, candleID in ipairs(CandleItems()) do
         items[#items + 1] = {
-            itemID = candleID, icon = candleIcon, usedBy = "the group Prayers",
+            itemID = candleID, icon = ItemIcon(candleID), usedBy = "the group Prayers",
             color = function(count)
                 if count >= 50 then return 0.20, 1.00, 0.20 end
                 if count >= 25 then return 1.00, 0.88, 0.10 end
@@ -575,6 +604,30 @@ Priestly.RegisterEvents(evtFrame,
 -- UNIT_AURA filtering is the engine's (AuraEventIsRelevant above): only group
 -- units, and on a partial update only Priestly's own spells.
 
+-- In detect mode an aura is what gives Shadow Protection its row, so a window
+-- that closed itself for want of rows has to be asked again when one arrives
+-- (#150): a scheduled refresh does nothing for a closed window. Through the
+-- policy object, never ui:Open, so a manual close still wins. In combat it
+-- waits for PLAYER_REGEN_ENABLED, after the library's own combat-end work.
+-- Only in detect mode: in the other two an aura cannot add a row, and each
+-- one would rebuild a window that closes again (Codex, plan review).
+-- Out of combat, only when the unit that changed now has Shadow Protection:
+-- the engine's filter passes every removal and update (they arrive as
+-- instance IDs), and each reopen request rebuilds a window that closes again
+-- after scanning the whole roster (PR #152 Codex review). A refused read asks
+-- anyway. In combat nothing can be read, so any relevant aura latches, and
+-- combat's end asks once.
+local auraVisibilityPending = false
+local function ShadowDetects()
+    return (PriestlyAccountDB and PriestlyAccountDB.shadowMode or "detect") == "detect"
+end
+local function ShadowAuraOn(unit)
+    local names = Priestly.shadowAuraNames
+    if not names then return false end
+    local status = engine:ReadAura(unit, names)
+    return status == "HAS" or status == "BLOCKED"
+end
+
 evtFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
     if event == "PLAYER_LOGIN" then
         -- Check class
@@ -615,7 +668,19 @@ evtFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
         vis:ReadyCheck()
 
     elseif event == "UNIT_AURA" then
-        if AuraEventIsRelevant(arg1, arg2) then ui:ScheduleRefresh() end
+        if AuraEventIsRelevant(arg1, arg2) then
+            if not ui:IsVisible() and ShadowDetects() then
+                -- The policy first: after a manual close, or on a non-priest,
+                -- it refuses anyway, and the read would walk the unit's
+                -- auras for nothing on every change (PR #152 Codex review).
+                if not vis:WantsOpen() then
+                    -- nothing to reopen
+                elseif InCombatLockdown() then auraVisibilityPending = true
+                elseif ShadowAuraOn(arg1) then vis:ContentChanged() end
+            else
+                ui:ScheduleRefresh()
+            end
+        end
 
     elseif event == "UNIT_PET" then
         -- Pet summoned or dismissed: rebuild to add/remove pet rows. Prune
@@ -655,6 +720,11 @@ evtFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
         -- Unpark, then the rebuild combat deferred - including a show asked
         -- for while locked down.
         ui:OnCombatEnd()
+        -- Then a detect-mode aura that arrived in combat (#150).
+        if auraVisibilityPending then
+            auraVisibilityPending = false
+            vis:ContentChanged()
+        end
 
     elseif event == "BAG_UPDATE" then
         if ui:IsVisible() then ui:RefreshFooter() end
@@ -816,7 +886,7 @@ Priestly._test = {
     -- The once-a-session latches, so a test can exercise a warning without
     -- depending on which earlier section already spent it.
     ResetWarnings    = function() g_WarnedUnresolved, g_WarnedRank = false, false end,
-    GetCandleInfo    = GetCandleInfo,
+    CandleItems      = CandleItems,
     FooterItems      = FooterItems,
     AuraEventIsRelevant = AuraEventIsRelevant,
     auraCache        = function() return engine.cache end,
