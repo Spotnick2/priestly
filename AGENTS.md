@@ -217,9 +217,9 @@ reports it with `settings:Changed(key)`: the scan cannot see an alias.
 The setters and the `svLoadCheck` load check are LibGroupBuffs' `Settings` section (#3).
 `PriestlyConfig.lua` builds one settings object with `GB.Settings`, from Priestly's saved-table
 accessors; it reports through the instance's reporter, with this file's `settingsLoaded` filter.
-r39's build watch still needs a `measuredOnBuild` string and still reports `newBuild`: Priestly
-passes a placeholder and its `newBuild` filter drops the report, both until the pin moves past
-r39, which retired it (#146). The `Priestly_*`
+There is no build watch: LibGroupBuffs r40 retired it (LibGroupBuffs#101), so Priestly hands
+`Settings` no build and has no `newBuild` filter, and `Priestly_EnsureDefaults` removes the
+`seenBuild` a development copy saved up to v2.1.3, once (#146, #151). The `Priestly_*`
 functions above are thin wrappers so the options panel and tests keep their names. A change to how
 the checks behave or what they say belongs in the library, not here. `Priestly_OnConfigChanged` is
 empty today; it is the one place the SavedVariables fix, or a migration, will land. The library

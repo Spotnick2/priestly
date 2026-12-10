@@ -16,7 +16,7 @@ local H = dofile("tests/harness.lua")
 local T, TC = H.loadAddon()
 
 -- CLIENT is 70338 because that is what the stub at this repository's library
--- pin (r39) models; it moves with the pin, when a LibGroupBuffs release
+-- pin (r42) models; it moves with the pin, when a LibGroupBuffs release
 -- catches the stub up.
 --
 -- BROKEN is not a constant the addon declares. Since LibGroupBuffs r14 the

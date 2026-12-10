@@ -19,6 +19,9 @@
 - If Priestly can't read a Prayer's rank, it still counts the candles of your other Prayers.
 - The buff durations Priestly learns are kept when the game updates, and relearned only when its
   interface version changes. The first login after this update relearns them once.
+- Updated the embedded LibGroupBuffs library from r39 to r42, the version Buffy, Magely and
+  Wildly use. Nothing changes in Priestly's window. The game build a development copy last noted
+  is removed from your saved settings at the first login; release copies never saved one.
 
 ## v2.1.3 - 2026-11-25
 

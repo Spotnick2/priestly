@@ -27,7 +27,7 @@ Priestly = Priestly or {}
 -- SpellReport counts names of unknown origin apart (/priestly help), and r39
 -- where the refusal memory came (RefusalEvents, #97). Keep this
 -- equal to the MINOR .pkgmeta pins; tests/test_manifest.lua checks that.
-local NEEDS_MINOR = 39
+local NEEDS_MINOR = 42
 
 -- Priestly's own record of the events this client rejected, for
 -- `/dump Priestly.eventFailures`. The library also keeps it, as
@@ -35,7 +35,7 @@ local NEEDS_MINOR = 39
 Priestly.eventFailures = Priestly.eventFailures or {}
 
 -- Per-kind rewording for the one reporter below, filled in by the files that
--- own each kind (PriestlyConfig.lua: newBuild, settingsLoaded). Looked up when
+-- own each kind (PriestlyConfig.lua: settingsLoaded). Looked up when
 -- a report arrives, so a filter installed after this file loads is the one
 -- that runs. A filter returns the text to print, or nil to say nothing.
 Priestly.reportFilters = Priestly.reportFilters or {}
