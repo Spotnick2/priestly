@@ -60,6 +60,12 @@ jobs:
           id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow package-check.yml --event push \
             --branch "$TAG" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
           test -n "$id" || { echo "no push run for $TAG (never pushed with this workflow, or past retention)"; exit 1; }
+          # The run must have tested the commit this retry packages: a tag
+          # moved to another commit whose push made no run would otherwise
+          # pass on the old commit's result (Codex on Priestly #157).
+          sha=$(gh run view "$id" -R "$GITHUB_REPOSITORY" --json headSha --jq '.headSha')
+          head=$(git rev-parse HEAD)
+          test "$sha" = "$head" || { echo "$TAG's push run $id tested $sha, not $head"; exit 1; }
           c=$(gh run view "$id" -R "$GITHUB_REPOSITORY" --json jobs \
             --jq '.jobs[] | select(.name == "check") | .conclusion')
           test "$c" = success || { echo "$TAG's push run $id: check is '${c:-missing}'"; exit 1; }
