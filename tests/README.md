@@ -83,6 +83,11 @@ exactly that.
 - **`libfiles.lua`** — the one reader of the libraries' XML (the harness,
   `run.ps1`, `deploy.ps1` and CI use it), and the check that every texture
   LibGroupBuffs draws is in LibGlass's `Media/`.
+- **`check_package.py`** — Buffy's package validator (Buffy #88), copied
+  byte for byte from Buffy's `tests/check_package.py`: never edit it here. CI
+  runs it on the BigWigs zip, and AGENTS.md's release step runs it on
+  CurseForge's. **`package.txt`** lists the files Priestly ships that its TOC
+  doesn't load: none.
 - **`pkgmeta.lua`** — the one reader of `.pkgmeta`'s externals, by path.
   **`fetch_external.sh`** clones one at its pin and proves the checkout is it;
   **`pins.ps1`** (dot-sourced by `run.ps1` and `Tools/deploy.ps1`) says whether

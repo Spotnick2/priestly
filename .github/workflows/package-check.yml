@@ -34,6 +34,9 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read   # the retry's check of the tag's own push run, below
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,6 +44,29 @@ jobs:
           # Empty except on a manual run, so checkout keeps its default: the
           # commit that triggered the run (a branch ref would build its tip).
           ref: ${{ inputs.tag }}
+
+      # A manual retry skips the tests (they ran on the tag's push), so it must
+      # not publish a tag whose push run failed them: require that run's
+      # `check` job to have passed. Not the whole run: a retry usually follows
+      # a failed `wago` or `release`. The run must be for the commit checked
+      # out here, not only the tag's name: a tag re-created at another commit
+      # would otherwise reuse the old commit's passing run (Codex on Buffy #104).
+      # A tag older than GitHub's run retention has no push run left and
+      # can't be retried. (Magely, on Buffy #88.)
+      - name: The tag's own push run passed check
+        if: inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow package-check.yml --event push \
+            --branch "$TAG" --commit "$sha" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          test -n "$id" || { echo "no push run for $TAG at $sha (never pushed with this workflow, or past retention)"; exit 1; }
+          c=$(gh run view "$id" -R "$GITHUB_REPOSITORY" --json jobs \
+            --jq '.jobs[] | select(.name == "check") | .conclusion')
+          test "$c" = success || { echo "$TAG's push run $id at $sha: check is '${c:-missing}'"; exit 1; }
+          echo "$TAG's push run $id at $sha passed check"
 
       - name: Install Lua 5.1
         run: |
@@ -58,9 +84,15 @@ jobs:
           echo "LIBGROUPBUFFS=$RUNNER_TEMP/LibGroupBuffs" >> "$GITHUB_ENV"
           echo "LIBGLASS=$RUNNER_TEMP/LibGlass" >> "$GITHUB_ENV"
 
+      # The tests run on the revision they test: every push, PR and tag push.
+      # A manual retry (inputs.tag) checks out a tag that may predate the test
+      # kit or the tools, and only re-checks that tag's package below; the
+      # tag's own push run already tested it (Buffy #88).
+      #
       # Priestly's files and LibGroupBuffs'. LibGlass is checked in its own
       # repository, and every test loads it first.
       - name: Syntax-check the Lua
+        if: inputs.tag == ''
         run: |
           # tests/libfiles.lua is the one reader of the libraries' XML; the
           # harness, run.ps1 and deploy.ps1 use it too.
@@ -75,6 +107,7 @@ jobs:
       # fetched outside the tree and checked to BE that commit. LibGroupBuffs'
       # shared stub loads it through tests/kit.lua, which reads WOWTESTKIT.
       - name: Fetch WowTestKit at its pin
+        if: inputs.tag == ''
         run: |
           bash tests/fetch_kit.sh "$RUNNER_TEMP/WowTestKit"
           echo "WOWTESTKIT=$RUNNER_TEMP/WowTestKit" >> "$GITHUB_ENV"
@@ -82,6 +115,7 @@ jobs:
       # PriestlyProbe is a ForeverProbe module, and ForeverProbe is private and
       # local (..\ForeverProbe): test_probe skips here and runs locally.
       - name: Unit tests
+        if: inputs.tag == ''
         env:
           FOREVERPROBE_OPTIONAL: "1"
         # No TOC (the syntax step above checked the Lua): the kit's runner
@@ -108,64 +142,32 @@ jobs:
         with:
           args: -d
 
-      # Local tests read the libraries from sibling checkouts, so they cannot
-      # prove a package carries them. Assert the zip's SHAPE instead: an exact
-      # allowlist, not a denylist. Priestly's TOC and every Lua file it loads;
-      # under Libs/LibGroupBuffs-1.0 its XML, every file the XML loads and
-      # LICENSE; under Libs/LibGlass-1.0 the same plus its textures - NOTHING
-      # else (a library's tests or notes, or a new file, fail here instead of
-      # shipping). The library lists come from tests/libfiles.lua, read from
-      # the pinned checkouts.
+      # The package against the checked-out source, with Buffy's validator
+      # (Buffy #88; tests/check_package.py is Buffy's, copied unchanged). The
+      # file set is exact: the TOC, every file it loads, tests/package.txt's
+      # extras and each library's files from tests/libfiles.lua at the pinned
+      # checkouts, plus LibGroupBuffs' LICENSE. The TOC is the source TOC with
+      # only the version filled in, the addon's files are the git blobs, and
+      # the library files are the pinned commits' (LIBGROUPBUFFS and LIBGLASS,
+      # which must be at the .pkgmeta pins).
+      #
+      # The checker and the extras list come from the workflow's commit, as
+      # release_files.sh does, so a manual retry of an older tag runs today's
+      # checker.
       #
       # This is the BigWigs packager's zip. Releases are built by CurseForge's
-      # own packager from the tag webhook, which CI cannot run - so the
-      # published file is checked by hand after each release (AGENTS.md,
-      # Releasing).
-      - name: The package is exactly the addon and its two libraries
+      # own packager from the tag webhook, which CI cannot run, so the
+      # published file is checked by hand after each release with the same
+      # script (AGENTS.md, Releasing).
+      - name: The package is the addon at this commit and its pinned libraries
+        env:
+          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
         run: |
-          zip=$(ls .release/*.zip | head -1)
-          rm -rf unpacked && mkdir unpacked && unzip -q "$zip" -d unpacked
-          gb=Priestly/Libs/LibGroupBuffs-1.0
-          glass=Priestly/Libs/LibGlass-1.0
-          set -o pipefail
-          {
-            echo Priestly/Priestly.toc
-            tr -d '\r' < Priestly.toc | grep -v '^#' | grep '\.lua$' | sed 's|^|Priestly/|'
-            lua5.1 tests/libfiles.lua "$LIBGROUPBUFFS" ship "$LIBGLASS" | sed "s|^|$gb/|"
-            echo "$gb/LICENSE"
-            lua5.1 tests/libfiles.lua --glass "$LIBGLASS" ship | sed "s|^|$glass/|"
-          } | sort > expected.txt
-          (cd unpacked && find . -type f | sed 's|^\./||' | sort) > actual.txt
-          echo "LibGroupBuffs files expected: $(grep -c "^$gb/" expected.txt)"
-          echo "LibGlass files expected: $(grep -c "^$glass/" expected.txt) ($(grep -c "^$glass/Media/" expected.txt) textures)"
-          if ! diff -u expected.txt actual.txt; then
-            echo "the package differs from the addon + its libraries (- missing, + extra)"
-            exit 1
-          fi
-          # And the packaged LibGroupBuffs finds every texture it draws in the
-          # packaged LibGlass, at the paths the client will load.
-          lua5.1 tests/libfiles.lua "unpacked/$gb" load "unpacked/$glass" > /dev/null
-
-      # The packager fetched its own copies of the libraries; prove it embedded
-      # the pinned commits' content (the same files the tests just ran
-      # against). Its text filter rewrites .lua/.xml with CRLF (release.sh:
-      # line_ending defaults to "dos"), so those compare with CRs stripped;
-      # everything else (textures, LICENSE) must match byte for byte.
-      - name: The packaged libraries are the pinned commits
-        run: |
-          bad=0
-          check() {
-            local packaged=$1 pinned=$2
-            while read -r f; do
-              case "$f" in
-                *.lua|*.xml) cmp -s <(tr -d '\r' < "$packaged/$f") <(tr -d '\r' < "$pinned/$f") ;;
-                *) cmp -s "$packaged/$f" "$pinned/$f" ;;
-              esac || { echo "differs from the pinned checkout: $packaged/$f"; bad=1; }
-            done < <(cd "$packaged" && find . -type f | sed 's|^\./||')
-          }
-          check unpacked/Priestly/Libs/LibGroupBuffs-1.0 "$LIBGROUPBUFFS"
-          check unpacked/Priestly/Libs/LibGlass-1.0 "$LIBGLASS"
-          test "$bad" -eq 0
+          git show "$GITHUB_SHA:tests/check_package.py" > "$RUNNER_TEMP/check_package.py"
+          git show "$GITHUB_SHA:tests/package.txt" > "$RUNNER_TEMP/package.txt"
+          set -- --repo . --lua lua5.1 --extras "$RUNNER_TEMP/package.txt"
+          if [ -n "$VERSION" ]; then set -- "$@" --version "$VERSION"; fi
+          python3 "$RUNNER_TEMP/check_package.py" .release/*.zip "$@"
 
       # What a tag publishes next to the zip, from the tag's own CHANGELOG.md,
       # built on every run so a changelog heading or TOC field that breaks it
