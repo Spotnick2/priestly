@@ -50,7 +50,7 @@ jobs:
       # `check` job to have passed. Not the whole run: a retry usually follows
       # a failed `wago` or `release`. The run must be for the commit checked
       # out here, not only the tag's name: a tag re-created at another commit
-      # would otherwise reuse the old commit's passing run (Codex on #104).
+      # would otherwise reuse the old commit's passing run (Codex on Buffy #104).
       # A tag older than GitHub's run retention has no push run left and
       # can't be retried. (Magely, on Buffy #88.)
       - name: The tag's own push run passed check
