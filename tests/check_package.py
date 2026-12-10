@@ -164,7 +164,10 @@ def read_package(path):
     problems = []
     if repeated:
         problems.append('the ZIP holds these names more than once: ' + ', '.join(sorted(set(repeated))))
-    clash = sorted(folders & set(files))
+    # Compared case-folded: Windows (and WowUp there) sees Buffy/Buffy.lua and
+    # Buffy/BUFFY.LUA/ as one path (Codex on Priestly #158).
+    file_keys = {f.casefold(): f for f in files}
+    clash = sorted(d for d in folders if d.casefold() in file_keys)
     if clash:
         problems.append('the ZIP holds a directory entry with the name of a file: ' + ', '.join(f + '/' for f in clash))
     # A file or a directory entry under a file: extracting it would make the
@@ -172,8 +175,8 @@ def read_package(path):
     for name in sorted(set(files) | {f + '/' for f in folders}):
         parts = name.rstrip('/').split('/')
         for i in range(1, len(parts)):
-            parent = '/'.join(parts[:i])
-            if parent in files:
+            parent = file_keys.get('/'.join(parts[:i]).casefold())
+            if parent is not None:
                 problems.append(f'the ZIP holds {name} under the file {parent}')
                 break
     return files, problems
@@ -407,7 +410,13 @@ def check(argv=None):
             want, got = lf(want), lf(got)
         if want != got:
             result.fail(f'{name}: bytes differ from {"the library root" if "/Libs/" in name else ref}')
-    packaged_textures(result, args.lua, libfiles, addon, actual, expected)
+    # Only on a package that passed everything above: then the staged library
+    # files are the pinned ones byte for byte, and tests/libfiles.lua follows
+    # only their trusted <Include>/<Script> paths. A changed XML could point it
+    # outside the temporary tree (Codex on Priestly #158). A failing package
+    # fails anyway.
+    if not result.errors:
+        packaged_textures(result, args.lua, libfiles, addon, actual, expected)
     result.files = len(actual)
     return result
 
