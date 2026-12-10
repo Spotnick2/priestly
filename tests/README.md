@@ -116,7 +116,7 @@ exactly that.
 | `test_candles.lua` | One candle per Prayer known (#49): Holy for tracked Fortitude rank 1, Sacred for tracked Fortitude rank 2+, tracked Spirit at any rank (an unreadable one too) and the Shadow Prayer in every mode; an unreadable Fortitude rank keeps the Shadow Prayer's candle, and warns only while Fortitude is tracked. |
 | `test_visibility.lua` | When the window opens itself and when it must not: a deliberate close surviving a reload and roster churn, joining a group reopening it, and a show asked for during combat happening once combat ends. |
 | `test_options.lua` | Builds the options panel and clicks everything in it — checkboxes, radios, the opacity slider, tabs, instance boxes and the three bulk buttons — plus the zero-height layout case. The panel builds lazily on OnShow, so until this existed the whole options UI sat outside the strict-global net. |
-| `test_config.lua` | SavedVariables: fresh defaults, the one-time migration off the TBC line (drops TBC instances, keeps the user's own settings), the duration store (kept across builds, reset on a new Interface), and the three Shadow Protection modes. |
+| `test_config.lua` | SavedVariables: fresh defaults (the Forever raids' from full-clear logs, #161, with a saved choice kept), the one-time migration off the TBC line (drops TBC instances, keeps the user's own settings), the duration store (kept across builds, reset on a new Interface), and the three Shadow Protection modes. |
 
 ## The stub is an allowlist, and it must model absences
 

@@ -246,13 +246,16 @@ end
 -- instead, which is both verifiable and locale-proof.
 local INSTANCE_DB = {
     -- ── Raids, by size ───────────────────────────────────────────────
-    { name = "The Barrow Deeps", category = "Raids", default = true,
-      tooltip = "10 player. NEW in Forever. Encounters are not catalogued yet - pre-checked because a raid "
-      .. "is where missing Shadow Protection costs the most, while an unnecessary row costs "
-      .. "little." },
+    -- The two Forever raids' defaults come from full-clear logs (#161, Buffy's
+    -- docs/RAID-DAMAGE.md): no Shadow damage in The Barrow Deeps, Kathris and
+    -- Anara in Hyjal. The tooltips are Buffy's (Buffy #110).
+    { name = "The Barrow Deeps", category = "Raids", default = false,
+      tooltip = "10 player. NEW in Forever. No Shadow damage in any of its five encounters: Frost "
+      .. "(Well of Sorrow, Chillhowl), Nature (Khalith the Dreadspinner), Arcane (Amethrax)." },
     { name = "Hyjal Summit", category = "Raids", default = true,
-      tooltip = "20 player. NEW in Forever. Encounters are not catalogued yet - pre-checked for the same "
-      .. "reason. Note this is Forever's own raid, not the TBC one of the same name." },
+      tooltip = "20 player. NEW in Forever. Kathris the Haunted deals almost only Shadow damage, and "
+      .. "Anara Chillwind about a fifth; the other encounters little or none. Note this is Forever's "
+      .. "own raid, not the TBC one of the same name." },
     { name = "Onyxia's Lair", category = "Raids", default = false,
       tooltip = "40 player. Primarily Fire damage (Breath, Fireball)." },
 
@@ -323,6 +326,17 @@ local INSTANCE_DB = {
       tooltip = "Levels 58-60. NEW in Forever. Encounters are not catalogued yet." },
 }
 
+-- What an instance's default used to be, where it changed. A default fills
+-- only a choice nobody saved, so a changed one never touches saved data. But
+-- every per-character release seeded the whole list at the defaults of its
+-- day, and LooksConfigured reads "differs from the default" as "the player
+-- chose this": without this, every untouched old profile would look
+-- configured the day a default moved, and its character would be told it has
+-- settings of its own. A value equal to a former default is a default.
+local FORMER_DEFAULTS = {
+    ["The Barrow Deeps"] = { [true] = true },   -- until v2.2.0 (#161)
+}
+
 -- ─── Ensure defaults ────────────────────────────────────────────────────────
 
 local FLAVOR = "forever"
@@ -365,7 +379,8 @@ local function LooksConfigured(t)
             -- player made it; anything else counts only if it differs.
             if default[name] == nil then
                 if tracked then return true end
-            elseif tracked ~= default[name] then
+            elseif tracked ~= default[name]
+                and not (FORMER_DEFAULTS[name] and FORMER_DEFAULTS[name][tracked]) then
                 return true
             end
         end

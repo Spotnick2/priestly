@@ -522,12 +522,53 @@ PriestlyDB = configuredCharacter()
 Priestly_EnsureDefaults()
 H.eq(PriestlyAccountDB.frameAlpha, 0.5, "so the configured character still seeds afterwards")
 
+-- The same alt from before v2.2.0: its list holds The Barrow Deeps ticked,
+-- that release's default. The new default (#161) must not turn that into a
+-- choice: it claims nothing, and its character is told nothing.
+local function oldDefaultsCharacter()
+    local t = defaultsOnlyCharacter()
+    t.shadowInstances["The Barrow Deeps"] = true
+    return t
+end
+H.eq(TC.INSTANCE_DB[1].name, "The Barrow Deeps", "the first raid is The Barrow Deeps")
+H.eq(TC.INSTANCE_DB[1].default, false, "no longer pre-ticked (#161)")
+
+WoW.reset()
+PriestlyAccountDB, PriestlyDB = nil, oldDefaultsCharacter()
+before = #WoW.messages
+Priestly_EnsureDefaults()
+H.eq(PriestlyAccountDB[TC.SEED_MARKER], nil,
+    "an alt holding a former default claims nothing")
+H.eq(#WoW.messages, before, "and its character is told nothing about its own settings")
+H.eq(PriestlyAccountDB.shadowInstances["The Barrow Deeps"], false,
+    "a new account takes the new default")
+
+-- Nor does an account whose shared list kept the old default look set up by
+-- hand: a configured character's old profile still seeds it.
+WoW.reset()
+PriestlyAccountDB, PriestlyDB = nil, defaultsOnlyCharacter()
+Priestly_EnsureDefaults()
+PriestlyAccountDB.shadowInstances["The Barrow Deeps"] = true   -- the account's v2.1.3 default
+PriestlyDB = configuredCharacter()
+Priestly_EnsureDefaults()
+H.eq(PriestlyAccountDB.frameAlpha, 0.5, "an account at the old default is still seeded")
+H.eq(PriestlyAccountDB.shadowInstances["Scholomance"], true,
+    "with that character's own instance list")
+
+-- An instance whose default never changed, so "not its default" is a choice
+-- (The Barrow Deeps, first in the list, has a former default: #161).
+local STEADY
+for _, entry in ipairs(TC.INSTANCE_DB) do
+    if entry.name == "Hyjal Summit" then STEADY = entry end
+end
+assert(STEADY, "Hyjal Summit is in INSTANCE_DB")
+
 -- One changed key is enough to count as configured, including an instance
 -- choice that differs from what the list ships with.
 WoW.reset()
 PriestlyAccountDB = nil
 local justOneInstance = defaultsOnlyCharacter()
-justOneInstance.shadowInstances[TC.INSTANCE_DB[1].name] = not TC.INSTANCE_DB[1].default
+justOneInstance.shadowInstances[STEADY.name] = not STEADY.default
 PriestlyDB = justOneInstance
 Priestly_EnsureDefaults()
 H.check(PriestlyAccountDB[TC.SEED_MARKER] ~= nil,
@@ -553,7 +594,7 @@ WoW.reset()
 PriestlyAccountDB, PriestlyDB = nil, defaultsOnlyCharacter()
 Priestly_EnsureDefaults()                         -- the alt
 Priestly_SetConfig("frameAlpha", 0.23)            -- chosen in the options panel
-Priestly_SetShadowInstance(TC.INSTANCE_DB[1].name, not TC.INSTANCE_DB[1].default)
+Priestly_SetShadowInstance(STEADY.name, not STEADY.default)
 
 PriestlyDB = configuredCharacter()                -- the old profile arrives
 before = #WoW.messages

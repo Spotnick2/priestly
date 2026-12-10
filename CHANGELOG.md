@@ -17,6 +17,10 @@
   turned on in the options. Prayer of Shadow Protection's is counted whenever you know it, since
   it can't be turned off.
 - If Priestly can't read a Prayer's rank, it still counts the candles of your other Prayers.
+- New Shadow Protection defaults for the two Forever raids, from the damage players took in full
+  clears of both. The Barrow Deeps is no longer ticked, since none of its encounters deals Shadow
+  damage. Hyjal Summit stays ticked, for Kathris the Haunted and Anara Chillwind. The tooltips
+  name the encounters. A choice you already have saved is kept, so this only changes a first setup.
 - The buff durations Priestly learns are kept when the game updates, and relearned only when its
   interface version changes. The first login after this update relearns them once.
 - Updated the embedded LibGroupBuffs library from r39 to r42, the version Buffy, Magely and
