@@ -34,6 +34,9 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read   # the retry's check of the tag's own push run, below
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,6 +44,26 @@ jobs:
           # Empty except on a manual run, so checkout keeps its default: the
           # commit that triggered the run (a branch ref would build its tip).
           ref: ${{ inputs.tag }}
+
+      # A manual retry skips the tests (they ran on the tag's push), so it must
+      # not publish a tag whose push run failed them: require that run's
+      # `check` job to have passed. Not the whole run: a retry usually follows
+      # a failed `wago` or `release`. A tag older than GitHub's run retention
+      # has no push run left and can't be retried. (Magely, on Buffy #88;
+      # copied from Buffy #104.)
+      - name: The tag's own push run passed check
+        if: inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow package-check.yml --event push \
+            --branch "$TAG" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          test -n "$id" || { echo "no push run for $TAG (never pushed with this workflow, or past retention)"; exit 1; }
+          c=$(gh run view "$id" -R "$GITHUB_REPOSITORY" --json jobs \
+            --jq '.jobs[] | select(.name == "check") | .conclusion')
+          test "$c" = success || { echo "$TAG's push run $id: check is '${c:-missing}'"; exit 1; }
+          echo "$TAG's push run $id passed check"
 
       - name: Install Lua 5.1
         run: |
