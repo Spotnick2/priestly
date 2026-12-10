@@ -25,8 +25,9 @@ This is the **World of Warcraft: Forever** edition (client 1.60.1, Interface `16
 
 * **One row per group, per buff** — colour-coded by how many people are missing it, with the lowest
   remaining timer on the bar.
-* **One-click buffing** — left-click casts the group Prayer, right-click buffs the first person
-  missing it. No targeting.
+* **One-click buffing** — left-click casts the group Prayer; right-click casts the single-target
+  spell on someone missing the buff, or when everyone has it, on whoever's runs out first. No
+  targeting.
 * **Works before you have the Prayers** — while you only know the single-target spells, left-click
   simply buffs whoever needs it. Nothing is wired to a spell you do not have.
 * **Per-member popover** — mouse over a row for the full list with range indicators and per-person

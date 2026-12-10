@@ -21,8 +21,9 @@ click anyone to buff them.
 ## One click to rebuff
 
 Left-click casts the group Prayer once you know it; until then it buffs someone who needs the
-single-target spell. Right-click buffs the first person missing it. No targeting, nothing wired to
-a spell you don't have yet.
+single-target spell. Right-click casts the single-target spell: on someone missing the buff, or
+when everyone has it, on whoever's runs out first. No targeting, nothing wired to a spell you
+don't have yet.
 
 ## Shadow Protection when it counts
 
@@ -41,8 +42,8 @@ Levitate, so you notice before you run out.
   it, or when the fight ends if that happens in combat.
 - The candle counter shows every candle your Prayers use. At levels 56 to 59 it showed only Holy
   Candles, though Prayer of Shadow Protection uses Sacred ones.
-- Learned buff durations are kept when the game updates, and relearned only when its interface
-  version changes.
+- Learned buff durations are relearned once at your first login after updating. From then on
+  they're kept when the game updates, and relearned only when its interface version changes.
 
 ## Getting started
 
