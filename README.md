@@ -25,17 +25,23 @@ This is the **World of Warcraft: Forever** edition (client 1.60.1, Interface `16
 
 * **One row per group, per buff** — colour-coded by how many people are missing it, with the lowest
   remaining timer on the bar.
-* **One-click buffing** — left-click casts the group Prayer, right-click buffs the first person
-  missing it. No targeting.
+* **One-click buffing** — left-click casts the group Prayer; right-click casts the single-target
+  spell on someone missing the buff, or when everyone has it, on whoever's runs out first. No
+  targeting.
 * **Works before you have the Prayers** — while you only know the single-target spells, left-click
   simply buffs whoever needs it. Nothing is wired to a spell you do not have.
 * **Per-member popover** — mouse over a row for the full list with range indicators and per-person
   click casting.
 * **Group-aware** — follows party and raid changes, subgroups, and pets. Hunter and Warlock pets
   are never listed: on Forever they scale from their master.
-* **Reagent tracking** — shows the candles and Light Feathers needed by spells you know.
+* **Reagent tracking** — a counter for each candle your Prayers use, and Light Feathers once you
+  know Levitate. Prayer of Fortitude uses Holy Candles at rank 1 and Sacred Candles above it;
+  Prayer of Spirit and Prayer of Shadow Protection use Sacred Candles. A Prayer's candles count
+  while its buff is turned on; Prayer of Shadow Protection's count whenever you know it.
 * **Shadow Protection when it counts** — always, only when someone in the group already has it, or
-  only inside instances you pick.
+  only inside instances you pick. Set to "when someone has it", a window that closed itself for
+  lack of rows comes back when someone gets Shadow Protection, or when the fight ends if it
+  happens in combat. A window you closed yourself stays closed.
 * **Window controls** — minimize without closing, lock its position, adjust opacity and choose
   which side the member popover opens on.
 

@@ -1,6 +1,6 @@
 # Priestly Changelog
 
-## Unreleased
+## v2.2.0 - 2026-12-10
 
 ### Fixed
 - With Shadow Protection set to show when someone has it, and nothing else to show, the window
@@ -17,6 +17,13 @@
   turned on in the options. Prayer of Shadow Protection's is counted whenever you know it, since
   it can't be turned off.
 - If Priestly can't read a Prayer's rank, it still counts the candles of your other Prayers.
+- New Shadow Protection defaults for the two Forever raids, from the damage players took over
+  three raid nights logged on Warcraft Logs (one in The Barrow Deeps, two in Hyjal Summit; The
+  Wild King was attempted, not killed). The Barrow Deeps is no longer ticked, since those logs
+  show no Shadow damage on any of its encounters. Hyjal Summit stays ticked, for Kathris the
+  Haunted and Anara Chillwind. The tooltips name the encounters. A choice you already have saved
+  is kept, so this only changes a first setup: to follow the new advice, untick The Barrow Deeps
+  in the options' instance list.
 - The buff durations Priestly learns are kept when the game updates, and relearned only when its
   interface version changes. The first login after this update relearns them once.
 - Updated the embedded LibGroupBuffs library from r39 to r42, the version Buffy, Magely and

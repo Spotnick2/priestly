@@ -246,13 +246,17 @@ end
 -- instead, which is both verifiable and locale-proof.
 local INSTANCE_DB = {
     -- ── Raids, by size ───────────────────────────────────────────────
-    { name = "The Barrow Deeps", category = "Raids", default = true,
-      tooltip = "10 player. NEW in Forever. Encounters are not catalogued yet - pre-checked because a raid "
-      .. "is where missing Shadow Protection costs the most, while an unnecessary row costs "
-      .. "little." },
+    -- The two Forever raids' defaults come from three logged raid nights (#161,
+    -- Buffy's docs/RAID-DAMAGE.md): no Shadow damage seen in The Barrow Deeps,
+    -- Kathris and Anara in Hyjal. The tooltips are Buffy's (Buffy #110).
+    { name = "The Barrow Deeps", category = "Raids", default = false,
+      tooltip = "10 player. NEW in Forever. No Shadow damage seen on any of its five encounters in the "
+      .. "logs checked: Frost (Well of Sorrow, Chillhowl), Nature (Khalith the Dreadspinner), Arcane "
+      .. "(Amethrax)." },
     { name = "Hyjal Summit", category = "Raids", default = true,
-      tooltip = "20 player. NEW in Forever. Encounters are not catalogued yet - pre-checked for the same "
-      .. "reason. Note this is Forever's own raid, not the TBC one of the same name." },
+      tooltip = "20 player. NEW in Forever. Kathris the Haunted deals almost only Shadow damage, and "
+      .. "Anara Chillwind about a fifth; the other encounters little or none. Note this is Forever's "
+      .. "own raid, not the TBC one of the same name." },
     { name = "Onyxia's Lair", category = "Raids", default = false,
       tooltip = "40 player. Primarily Fire damage (Breath, Fireball)." },
 
@@ -323,6 +327,27 @@ local INSTANCE_DB = {
       tooltip = "Levels 58-60. NEW in Forever. Encounters are not catalogued yet." },
 }
 
+-- Where an instance's default changed. A default fills only a choice nobody
+-- saved, so a changed one never touches saved data. But LooksConfigured reads
+-- "differs from the default" as "the player chose this", so each table is
+-- compared with the defaults it was actually seeded with:
+--
+-- PER_CHARACTER_DEFAULTS: what the per-character releases (v2.0.0 to v2.0.6)
+-- shipped. Every PriestlyDB instance list comes from one of them, seeded whole
+-- at login. Against these, an untouched old profile claims nothing, and one
+-- whose only change was unticking The Barrow Deeps is still configured, and
+-- adoptable (Codex on #160).
+--
+-- FORMER_DEFAULTS: values the shared table may hold from the defaults of a
+-- release before the change. PriestlyAccountDB was seeded under either, so
+-- either counts as a default there.
+local PER_CHARACTER_DEFAULTS = {
+    ["The Barrow Deeps"] = true,                -- every release until v2.2.0 (#161)
+}
+local FORMER_DEFAULTS = {
+    ["The Barrow Deeps"] = { [true] = true },   -- until v2.2.0 (#161)
+}
+
 -- ─── Ensure defaults ────────────────────────────────────────────────────────
 
 local FLAVOR = "forever"
@@ -351,7 +376,10 @@ end
 -- stamped at login too. `flavor` is doubly wrong as the test, since a TBC-era
 -- profile has none at all - its absence is what triggers that migration - so
 -- the profile most in need of carrying across was the one refused.
-local function LooksConfigured(t)
+--
+-- `perCharacter` is true for a character's own PriestlyDB, which only a
+-- per-character release ever seeded, and false for PriestlyAccountDB.
+local function LooksConfigured(t, perCharacter)
     if type(t) ~= "table" then return false end
     for key, default in pairs(DEFAULTS) do
         if t[key] ~= nil and t[key] ~= default then return true end
@@ -365,7 +393,12 @@ local function LooksConfigured(t)
             -- player made it; anything else counts only if it differs.
             if default[name] == nil then
                 if tracked then return true end
-            elseif tracked ~= default[name] then
+            elseif perCharacter then
+                local shipped = PER_CHARACTER_DEFAULTS[name]
+                if shipped == nil then shipped = default[name] end
+                if tracked ~= shipped then return true end
+            elseif tracked ~= default[name]
+                and not (FORMER_DEFAULTS[name] and FORMER_DEFAULTS[name][tracked]) then
                 return true
             end
         end
@@ -397,7 +430,7 @@ end
 -- alias, and an unseen write is how this file's one rule gets broken quietly.
 local function AdoptCharacterSettings(force)
     local legacy = PriestlyDB
-    if not LooksConfigured(legacy) then return 0 end
+    if not LooksConfigured(legacy, true) then return 0 end
     AccountStore()
     if not force then
         if PriestlyAccountDB[SEED_MARKER] ~= nil then return 0 end
@@ -501,7 +534,7 @@ function Priestly_EnsureDefaults()
     -- once, or the only sign is an addon that looks reset. Marked in the
     -- character's own table - the one bookkeeping key it ever gets - so it is
     -- said once per character rather than at every login.
-    if not seeded and LooksConfigured(PriestlyDB) and PriestlyDB[OFFER_MARKER] == nil then
+    if not seeded and LooksConfigured(PriestlyDB, true) and PriestlyDB[OFFER_MARKER] == nil then
         PriestlyDB[OFFER_MARKER] = true
         local from = PriestlyAccountDB[SEED_MARKER]
         Announce("This character has its own settings saved from before they were shared. "

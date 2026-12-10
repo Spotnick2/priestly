@@ -32,6 +32,24 @@ end
 H.eq(seeded, #TC.INSTANCE_DB, "every instance gets a saved default")
 H.eq(PriestlyAccountDB.shadowInstances["Scholomance"], true, "heavy-shadow instances start checked")
 H.eq(PriestlyAccountDB.shadowInstances["Onyxia's Lair"], false, "fire raids do not")
+-- The Forever raids, from three logged raid nights (#161): no Shadow damage seen in The
+-- Barrow Deeps; Kathris the Haunted and Anara Chillwind in Hyjal Summit.
+H.eq(PriestlyAccountDB.shadowInstances["The Barrow Deeps"], false, "The Barrow Deeps starts unchecked")
+H.eq(PriestlyAccountDB.shadowInstances["Hyjal Summit"], true, "Hyjal Summit starts checked")
+for _, entry in ipairs(TC.INSTANCE_DB) do
+    if entry.name == "The Barrow Deeps" then
+        H.check(entry.tooltip:find("No Shadow damage", 1, true), "its tooltip says why")
+    elseif entry.name == "Hyjal Summit" then
+        H.check(entry.tooltip:find("Kathris the Haunted", 1, true)
+            and entry.tooltip:find("Anara Chillwind", 1, true), "Hyjal's names its Shadow encounters")
+    end
+end
+
+-- A new default fills only a choice nobody saved: an account that has The
+-- Barrow Deeps ticked keeps it.
+PriestlyAccountDB.shadowInstances["The Barrow Deeps"] = true
+Priestly_EnsureDefaults()
+H.eq(PriestlyAccountDB.shadowInstances["The Barrow Deeps"], true, "a saved choice is not reset")
 
 ------------------------------------------------------------
 -- Migration from a TBC-era profile

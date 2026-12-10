@@ -537,7 +537,8 @@ and is invisible from this side.
    changed for someone using the addon, in what they would call it. Internal refactors belong in
    commit messages.
    A release tag (`vX.Y.Z`, not an alpha or beta) also updates **both READMEs** in its prep PR:
-   `README.md` and the untracked `README.curseforge.md` describe what this release does, and
+   `README.md` and `README.curseforge.md` (tracked since v2.2.0, never shipped: `.pkgmeta`
+   ignores it, and the deploy copies only the TOC's files) describe what this release does, and
    nothing it no longer does. Say in the PR whether `README.curseforge.md` changed: the owner pastes
    it into CurseForge and Wago after the release (RELEASING.md §3, §4; #128).
 2. Note anything that resets or behaves differently after updating — a settings change, a default
