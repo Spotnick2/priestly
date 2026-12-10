@@ -67,14 +67,9 @@ local DEFAULTS = {
 -- full re-measure (AGENTS.md, "At an Interface bump"). So nothing here names
 -- the build Priestly was checked on, and nothing announces a new one: the
 -- client already flags an out-of-date Interface. The builds that were checked,
--- and how, stay in docs/FOREVER-PROBE.md as dated findings.
---
--- LibGroupBuffs r39's Settings.New still REQUIRES a measuredOnBuild string, and
--- its CheckBuild still reports kind "newBuild" at a real login on any other
--- build. r40 retired both (LibGroupBuffs#101) and accepts the field unused.
--- Until the pin moves past r39, Priestly passes this placeholder and its
--- newBuild filter says nothing; both go with that bump.
-local LIB_R39_BUILD_PLACEHOLDER = "0"
+-- and how, stay in docs/FOREVER-PROBE.md as dated findings. LibGroupBuffs r40
+-- retired the library's build watch (LibGroupBuffs#101), so Settings is given
+-- no build and no "newBuild" report is ever sent.
 
 -- Saved settings were broken through 69977 and load again on 70009
 -- (docs/FOREVER-PROBE.md section 11). Priestly used to carry that build as
@@ -177,13 +172,8 @@ function Priestly_OnConfigChanged(key)
 end
 
 -- What the settings checks say goes through Priestly's one reporter
--- (PriestlyCompat.lua); the two kinds this file owns are reworded here. Read
--- by the reporter when a message arrives.
---
--- newBuild: never said (#146). Only LibGroupBuffs r39 sends it, at a real
--- login on any build but the placeholder above; this goes with the pin bump.
-Priestly.reportFilters.newBuild = function() return nil end
-
+-- (PriestlyCompat.lua); the kind this file owns is reworded here. Read by the
+-- reporter when a message arrives.
 Priestly.reportFilters.settingsLoaded = function(text)
     return "|cff55ff55" .. text .. "|r"
 end
@@ -197,7 +187,6 @@ local settings = Priestly.GB.Settings({
         { label = "account-wide",  get = AccountStore },
         { label = "per-character", get = LegacyStore },
     },
-    measuredOnBuild = LIB_R39_BUILD_PLACEHOLDER,
     -- Looked up at call time, not captured: the hook is Priestly's extension
     -- point, and whatever replaces it later (or a test) must be the one called.
     onChanged = function(key) Priestly_OnConfigChanged(key) end,
@@ -561,6 +550,14 @@ function Priestly_EnsureDefaults()
     end
 
     PriestlyAccountDB.shadowBosses = nil  -- migration
+
+    -- Up to v2.1.3 a development copy remembered the last build it announced
+    -- as PriestlyAccountDB.seenBuild (#77). There is no build notice any more
+    -- (#146), so the key goes, once, as Buffy, Wildly and Magely remove theirs.
+    if PriestlyAccountDB.seenBuild ~= nil then
+        PriestlyAccountDB.seenBuild = nil
+        settings:Changed("seenBuild")
+    end
 end
 -- config-owner: end
 
@@ -807,8 +804,7 @@ end
 -- `svLoadCheck` marker in each scope - written every session, never in
 -- DEFAULTS - and says so once when one comes back carrying a build OTHER than
 -- the one running, which only a patched client can produce. There is no build
--- check any more (#146): r39's still runs at a real login, and says nothing
--- through Priestly.reportFilters.newBuild.
+-- check any more (#146; LibGroupBuffs r40 retired the library's).
 
 -- PLAYER_LOGIN fires on /reload too and cannot tell the two apart.
 -- PLAYER_ENTERING_WORLD can: on 1.60.1.69913 it carries (isInitialLogin,
