@@ -48,28 +48,25 @@ jobs:
       # A manual retry skips the tests (they ran on the tag's push), so it must
       # not publish a tag whose push run failed them: require that run's
       # `check` job to have passed. Not the whole run: a retry usually follows
-      # a failed `wago` or `release`. A tag older than GitHub's run retention
-      # has no push run left and can't be retried. (Magely, on Buffy #88;
-      # copied from Buffy #104.)
+      # a failed `wago` or `release`. The run must be for the commit checked
+      # out here, not only the tag's name: a tag re-created at another commit
+      # would otherwise reuse the old commit's passing run (Codex on #104).
+      # A tag older than GitHub's run retention has no push run left and
+      # can't be retried. (Magely, on Buffy #88.)
       - name: The tag's own push run passed check
         if: inputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
         run: |
+          sha=$(git rev-parse HEAD)
           id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow package-check.yml --event push \
-            --branch "$TAG" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          test -n "$id" || { echo "no push run for $TAG (never pushed with this workflow, or past retention)"; exit 1; }
-          # The run must have tested the commit this retry packages: a tag
-          # moved to another commit whose push made no run would otherwise
-          # pass on the old commit's result (Codex on Priestly #157).
-          sha=$(gh run view "$id" -R "$GITHUB_REPOSITORY" --json headSha --jq '.headSha')
-          head=$(git rev-parse HEAD)
-          test "$sha" = "$head" || { echo "$TAG's push run $id tested $sha, not $head"; exit 1; }
+            --branch "$TAG" --commit "$sha" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          test -n "$id" || { echo "no push run for $TAG at $sha (never pushed with this workflow, or past retention)"; exit 1; }
           c=$(gh run view "$id" -R "$GITHUB_REPOSITORY" --json jobs \
             --jq '.jobs[] | select(.name == "check") | .conclusion')
-          test "$c" = success || { echo "$TAG's push run $id: check is '${c:-missing}'"; exit 1; }
-          echo "$TAG's push run $id passed check"
+          test "$c" = success || { echo "$TAG's push run $id at $sha: check is '${c:-missing}'"; exit 1; }
+          echo "$TAG's push run $id at $sha passed check"
 
       - name: Install Lua 5.1
         run: |
