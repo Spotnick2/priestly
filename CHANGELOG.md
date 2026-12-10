@@ -1,6 +1,6 @@
 # Priestly Changelog
 
-## Unreleased
+## v2.2.0 - 2026-12-10
 
 ### Fixed
 - With Shadow Protection set to show when someone has it, and nothing else to show, the window
