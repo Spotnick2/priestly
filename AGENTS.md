@@ -76,7 +76,8 @@ There is no build system, compiler or package manager. The BigWigs packager hand
   (`FOREVERPROBE_OPTIONAL=1`) and they run locally only. Delete once `docs/FOREVER-PROBE.md` is
   settled.
 - `.github/workflows/` — package-check: tests against the pinned libraries, dry-run package, and a
-  check that the zip is exactly the addon plus both libraries at their pins. On a tag it then
+  check that the zip is exactly the addon plus both libraries at their pins (`tests/check_package.py`,
+  Buffy's validator, with `tests/package.txt`). On a tag it then
   publishes that zip as a GitHub Release and on Wago Addons (see Packaging).
 - `tests/release_files.sh` — the tag's release notes and `release.json`, for those two jobs.
 - `.pkgmeta`, `README.md`, `CHANGELOG.md`, `LICENSE` — packaging and user-facing material.
@@ -560,17 +561,23 @@ and is invisible from this side.
    build held back from the people who already have the addon. The fact that the *game client* is
    in beta is not a reason: say that in the release notes, where players read it, and ship a
    Release so they can actually get it.
-6. **Check the published zip carries both libraries, and nothing else.** CI proves the BigWigs
-   packager embeds them, but releases are built by CurseForge's own packager from the tag webhook,
-   which CI cannot run, and **the two do not behave the same**. Download the published file and,
-   with `<p>` = `<unzipped>/Priestly/Libs`, check each folder:
-   - `lua tests/libfiles.lua <p>/LibGroupBuffs-1.0 ship <p>/LibGlass-1.0` - the XML and the two
-     files it loads - then count the files in `LibGroupBuffs-1.0/`: **four**, those three plus
-     `LICENSE`. There is no `Media/` any more.
-   - `lua tests/libfiles.lua --glass <p>/LibGlass-1.0 ship` - the XML, the two files it loads,
-     `LICENSE` and the textures - then count the files in `LibGlass-1.0/`: **thirty-eight** at r13 (34
-     textures; r8 to r11 had 27, so 31 files). The count moves with the pin.
-   A zip without either is an addon that does not start for everyone who updates.
+6. **Check the published zip with the package validator.** CI checks the BigWigs packager's zip,
+   but releases are built by CurseForge's own packager from the tag webhook, which CI cannot run,
+   and **the two do not behave the same**. Download the published file and run the same checker
+   CI runs, with the libraries at the tag's pins:
+   ```powershell
+   pwsh C:\Projects\WoW\References\Tools\Use-LibAt.ps1 -Repo . -Pin -Run 'python tests/check_package.py <zip> --ref <tag> --version <tag> --extras tests/package.txt --lua lua'
+   ```
+   `-Pin` reads the checkout's `.pkgmeta`. If `main` has moved a pin since the tag, give that
+   library the tag's pin instead (`-Lib LibGroupBuffs -Ref <pin>`).
+   `tests/check_package.py` is Buffy's, copied unchanged (Buffy #88); never edit it here. It fails
+   on any of these:
+   - a file missing or extra: the TOC, the files it loads, `tests/package.txt`'s extras (none
+     for Priestly) and each library's files from `tests/libfiles.lua` at the pins, plus `LICENSE`;
+   - a TOC that isn't the source TOC with only the version filled in;
+   - an own file that isn't the git blob;
+   - a library file that isn't the pinned commit's.
+   A zip without either library is an addon that does not start for everyone who updates.
 
    **CurseForge does not apply an external's own `.pkgmeta`.** Measured on the v2.0.6 download: the
    library's `tests/`, `AGENTS.md`, `CLAUDE.md` and `README.md` all shipped, 46 files instead of 7,
