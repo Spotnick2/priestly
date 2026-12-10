@@ -246,12 +246,13 @@ end
 -- instead, which is both verifiable and locale-proof.
 local INSTANCE_DB = {
     -- ── Raids, by size ───────────────────────────────────────────────
-    -- The two Forever raids' defaults come from full-clear logs (#161, Buffy's
-    -- docs/RAID-DAMAGE.md): no Shadow damage in The Barrow Deeps, Kathris and
-    -- Anara in Hyjal. The tooltips are Buffy's (Buffy #110).
+    -- The two Forever raids' defaults come from three logged raid nights (#161,
+    -- Buffy's docs/RAID-DAMAGE.md): no Shadow damage seen in The Barrow Deeps,
+    -- Kathris and Anara in Hyjal. The tooltips are Buffy's (Buffy #110).
     { name = "The Barrow Deeps", category = "Raids", default = false,
-      tooltip = "10 player. NEW in Forever. No Shadow damage in any of its five encounters: Frost "
-      .. "(Well of Sorrow, Chillhowl), Nature (Khalith the Dreadspinner), Arcane (Amethrax)." },
+      tooltip = "10 player. NEW in Forever. No Shadow damage seen on any of its five encounters in the "
+      .. "logs checked: Frost (Well of Sorrow, Chillhowl), Nature (Khalith the Dreadspinner), Arcane "
+      .. "(Amethrax)." },
     { name = "Hyjal Summit", category = "Raids", default = true,
       tooltip = "20 player. NEW in Forever. Kathris the Haunted deals almost only Shadow damage, and "
       .. "Anara Chillwind about a fifth; the other encounters little or none. Note this is Forever's "

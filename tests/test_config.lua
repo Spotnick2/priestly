@@ -32,7 +32,7 @@ end
 H.eq(seeded, #TC.INSTANCE_DB, "every instance gets a saved default")
 H.eq(PriestlyAccountDB.shadowInstances["Scholomance"], true, "heavy-shadow instances start checked")
 H.eq(PriestlyAccountDB.shadowInstances["Onyxia's Lair"], false, "fire raids do not")
--- The Forever raids, from full-clear logs (#161): no Shadow damage in The
+-- The Forever raids, from three logged raid nights (#161): no Shadow damage seen in The
 -- Barrow Deeps; Kathris the Haunted and Anara Chillwind in Hyjal Summit.
 H.eq(PriestlyAccountDB.shadowInstances["The Barrow Deeps"], false, "The Barrow Deeps starts unchecked")
 H.eq(PriestlyAccountDB.shadowInstances["Hyjal Summit"], true, "Hyjal Summit starts checked")

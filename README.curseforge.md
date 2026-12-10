@@ -42,9 +42,9 @@ Levitate, so you notice before you run out.
   it, or when the fight ends if that happens in combat.
 - The candle counter shows every candle your Prayers use. At levels 56 to 59 it showed only Holy
   Candles, though Prayer of Shadow Protection uses Sacred ones.
-- New Shadow Protection defaults for the Forever raids, from full-clear logs: The Barrow Deeps
-  deals no Shadow damage and is no longer ticked; Hyjal Summit stays ticked. Your saved choices
-  are kept.
+- New Shadow Protection defaults for the Forever raids, from three logged raid nights: The Barrow
+  Deeps showed no Shadow damage and is no longer ticked; Hyjal Summit stays ticked. Your saved
+  choices are kept.
 - Learned buff durations are relearned once at your first login after updating. From then on
   they're kept when the game updates, and relearned only when its interface version changes.
 
