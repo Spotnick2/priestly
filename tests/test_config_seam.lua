@@ -15,6 +15,9 @@ dofile("tests/wow_stubs.lua")
 local H = dofile("tests/harness.lua")
 local T, TC = H.loadAddon()
 
+-- Priestly answers no event before a Priest has logged in (#163).
+WoW.dispatch("PLAYER_LOGIN")
+
 -- CLIENT is 70338 because that is what the stub at this repository's library
 -- pin (r49) models; it moves with the pin, when a LibGroupBuffs release
 -- catches the stub up.

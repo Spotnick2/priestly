@@ -201,6 +201,15 @@ To take a newer recipe:
 - **Buffy always (the owner, Buffy #130):** while Buffy is loaded, asked at each `MERCHANT_SHOW`,
   Priestly buys nothing, even with Buffy's restock off.
 
+**The class gate (#163):** on a character that isn't a Priest, Priestly builds nothing, writes
+nothing and says nothing but `/priestly`'s one line.
+- `Priestly.lua` has the only `PLAYER_LOGIN` handler. It reads the class, then runs the defaults, the
+  options pages (`ns.RegisterOptions`) and the window, in that order.
+- Every other event handler, here and in `PriestlyConfig.lua`, first asks `ns.IsPriest()` (false
+  until login has read a Priest), so an event before login does nothing either.
+- Another class's old `PriestlyDB` is neither adopted, marked nor wiped.
+- `tests/test_class_gate.lua` sends every registered event. A new event goes in its list.
+
 `PRIEST.refresh()` reads Prayer of Fortitude's rank and returns nothing: judge it by
 `PRIEST.candleItems()` and the engine's `SpellReport().ranks`. `DEFAULTS` stays Priestly's own list.
 The recipe's other settings are Buffy's, and Priestly never seeds them.
@@ -753,6 +762,8 @@ pwsh Tools\deploy.ps1
 - AddOn list: enabled **and not flagged out of date** (this client does not hard-block a wrong
   interface number, so "it loaded" proves nothing).
 - `/priestly help | config | show | hide | reset`; drag the frame, `/reload`, confirm the position.
+- Log in on another class: no chat line, no window, no Priestly page in the options, and `/priestly`
+  answers in one line.
 - Rows appear for whatever the priest actually knows; no Prayer wiring when no Prayer is known.
 - Left-click and right-click both cast, out of combat and in combat, on a live party member.
 - Enter combat: timers keep counting from the cache instead of flipping red; a member with no

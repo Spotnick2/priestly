@@ -72,6 +72,7 @@ you are in combat, whether it recovers afterwards, and the spell-name report at 
 end of `/priestly help` (locale, game build, addon/library versions and resolved names).
 
 The window opens on its own when you join a group.
+On a character that isn't a Priest, Priestly does nothing, and every command just says so.
 
 Settings persist between sessions. Buff choices and window options are shared across your priests;
 whether the window is open is saved per character. If you previously configured different priests

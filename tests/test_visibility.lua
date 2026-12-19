@@ -358,10 +358,8 @@ WoW.dispatch("SPELLS_CHANGED")
 settle()
 H.check(shown(), "and learning a spell that gives it a row brings it back")
 
--- ...and not for somebody the addon is not for. Nothing would appear anyway -
--- a non-priest has no rows, so Update closes the window straight back - but
--- /priestly config has no class gate, so without this every config click on a
--- warrior in a group scheduled a full rebuild to produce nothing.
+-- ...and not for somebody the addon is not for. Another class gets no options
+-- page (#163, tests/test_class_gate.lua); the window policy asks the class too.
 setup(2)
 WoW.SetUnit("player", { name = "Tanky Person", guid = "P0", class = "WARRIOR" })
 WoW.dispatch("PLAYER_LOGIN")
