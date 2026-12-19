@@ -16,7 +16,7 @@ local H = dofile("tests/harness.lua")
 local T, TC = H.loadAddon()
 
 -- CLIENT is 70338 because that is what the stub at this repository's library
--- pin (r42) models; it moves with the pin, when a LibGroupBuffs release
+-- pin (r48) models; it moves with the pin, when a LibGroupBuffs release
 -- catches the stub up.
 --
 -- BROKEN is not a constant the addon declares. Since LibGroupBuffs r14 the
@@ -410,14 +410,16 @@ H.check(Priestly_AdoptCharacterSettings() > 0, "the second character adopts")
 H.eq(PriestlyAccountDB.showClickHints, TC.DEFAULTS.showClickHints,
     "a setting they never had reverts to the default, not the other character's")
 
--- Adopt says whether the options panel is now showing stale values: it is
--- built once and never re-synced, so the honest answer is that a reload is
--- needed rather than letting it disagree with the addon.
+-- What a left click may cast is newer than the per-character releases (#162), so
+-- no character's old table can hold it: adopting one leaves the choice alone.
 WoW.reset()
 PriestlyAccountDB, PriestlyDB = nil, configuredCharacter()
 Priestly_EnsureDefaults()
-local _, stale = Priestly_AdoptCharacterSettings()
-H.eq(stale, false, "with the panel never opened, nothing is stale")
+Priestly_SetConfig("groupMode", "never")
+Priestly_SetConfig("buffDuration", true)
+Priestly_AdoptCharacterSettings()
+H.eq(PriestlyAccountDB.groupMode, "never", "adopting keeps single buffs only")
+H.eq(PriestlyAccountDB.buffDuration, true, "and skipping needless recasts")
 
 -- A saved file is text on disk: it can come back with a table inside itself.
 -- Copying it must not recurse off the end of the stack, which would abort

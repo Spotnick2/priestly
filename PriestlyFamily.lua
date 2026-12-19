@@ -1,13 +1,14 @@
 -- ============================================================================
 -- PriestlyFamily.lua  -  Priestly's host for Buffy's Priest recipe (#151).
 --
--- Family/Family.lua, Family/Instances.lua and Family/Priest.lua are Buffy's,
--- copied byte for byte at the commit family.pin names (Buffy docs/FAMILY.md):
--- never edit them here, re-export instead. They own the Priest rules: the
--- buffs, who each row covers, the candles and the feather, the spec icon, the
--- instance list, and when Shadow Protection shows. Priestly keeps its product:
--- PriestlyAccountDB and PriestlyDB, every write to them, its defaults, its
--- options panel, its window and its words.
+-- The Family/ files are Buffy's, copied byte for byte at the commit family.pin
+-- names (Buffy docs/FAMILY.md): never edit them here, re-export instead. They
+-- own the Priest rules: the buffs, who each row covers, the candles and the
+-- feather, the spec icon, the instance list, and when Shadow Protection shows.
+-- Since #162 they also hold the options pages' widgets, the Priest's sheet and
+-- the instance dialog. Priestly keeps its product: PriestlyAccountDB and
+-- PriestlyDB, every write to them, its defaults, which options pages there are,
+-- its window and its words.
 --
 -- This file builds the host the recipe reads settings through and calls the
 -- recipe once. PriestlyConfig.lua and Priestly.lua find the result in the
@@ -43,6 +44,10 @@ local function MissingPart()
     end
     if type(F.instances) ~= "table" then return "Family/Instances.lua" end
     if type(F.recipes.PRIEST) ~= "function" then return "Family/Priest.lua" end
+    -- The options pages' files (PriestlyOptions.lua).
+    for _, part in ipairs({ "Settings", "ClassSheet", "InstancePicker" }) do
+        if type(F[part]) ~= "function" then return "Family/" .. part .. ".lua" end
+    end
 end
 
 -- Only a broken package gets here. One line in chat, then PriestlyConfig.lua
@@ -54,7 +59,8 @@ if missing then
     return
 end
 
--- The settings Priestly offers, and so the only ones the recipe may read. The
+-- The settings Priestly offers, and so the only ones the recipe and the options
+-- pages may read. The
 -- recipe also knows settings Buffy has and Priestly does not: shadowInBG would
 -- put Shadow Protection in every battleground. A saved table can still hold
 -- such a key (hand-edited, or from another version), and answering with it
@@ -65,6 +71,7 @@ local SUPPORTED = {
     trackFort = true, trackSpirit = true, shadowMode = true, shadowInstances = true,
     showSolo = true, trackPets = true, frameAlpha = true, frameScale = true,
     popoverSide = true, lockFrame = true, showClickHints = true,
+    buffDuration = true, groupMode = true, groupMinCount = true,
 }
 
 -- Looked up when the recipe asks, because what they read comes later: the saved
@@ -91,6 +98,8 @@ local host = {
     end,
 }
 
+-- PriestlyOptions.lua adds what only the options pages use: the writes, with
+-- what each does to the window, and the words.
 ns.host = host
 ns.priest = F.recipes.PRIEST(host)
 ns.supported = SUPPORTED

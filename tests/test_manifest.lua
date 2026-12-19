@@ -94,8 +94,8 @@ H.check(not tostring(directive("SavedVariables")):find("PriestlyDB", 1, true),
 -- PriestlyCompat, which asks it for Priestly's instance; the files after it take
 -- file-local aliases from that at load time. Then Buffy's Priest recipe (#151):
 -- Family.lua first, which makes the private table's ns.family, the instance
--- registry the recipe builds its list from, and the recipe, then the adapter
--- that calls it, before both files that read its result. Anything out of order
+-- registry the recipe builds its list from, the recipe, and the options pages'
+-- three files (#162), then the adapter that calls them, before the files that read its result. Anything out of order
 -- and they get nil. The Family/ paths take "/": the client reads either, and
 -- the tests, the deploy and CI load them as given.
 ------------------------------------------------------------
@@ -113,15 +113,19 @@ H.eq(entries[3], "PriestlyCompat.lua", "then the bridge that asks it for Priestl
 H.eq(entries[4], "Family/Family.lua", "then the recipe registry and the shared rules, Buffy's")
 H.eq(entries[5], "Family/Instances.lua", "then the instance registry")
 H.eq(entries[6], "Family/Priest.lua", "then the Priest recipe, which registers a factory")
-H.eq(entries[7], "PriestlyFamily.lua", "then the adapter that calls it")
-H.eq(entries[8], "PriestlyConfig.lua", "then the config, which reads the recipe at file scope")
-H.eq(entries[9], "Priestly.lua", "then the addon proper")
-H.eq(#entries, 9, "and nothing else loads")
+H.eq(entries[7], "Family/Settings.lua", "then Buffy's settings widgets (#162)")
+H.eq(entries[8], "Family/ClassSheet.lua", "then the class sheet")
+H.eq(entries[9], "Family/InstancePicker.lua", "then the instance dialog")
+H.eq(entries[10], "PriestlyFamily.lua", "then the adapter that calls the recipe")
+H.eq(entries[11], "PriestlyConfig.lua", "then the config, which reads the recipe at file scope")
+H.eq(entries[12], "PriestlyOptions.lua", "then the options pages, over both")
+H.eq(entries[13], "Priestly.lua", "then the addon proper")
+H.eq(#entries, 13, "and nothing else loads")
 -- Exactly what family.pin names, so a re-export that adds a file adds it to
 -- the TOC in the same PR.
 local pin = assert(H.readFile("family.pin"), "family.pin is missing")
-H.eq(pin:match("\nfiles=([^\n]*)"), table.concat({ entries[4], entries[5], entries[6] }, " "),
-    "family.pin names the three Family/ files the TOC loads, in its order")
+H.eq(pin:match("\nfiles=([^\n]*)"), table.concat(entries, " ", 4, 9),
+    "family.pin names the six Family/ files the TOC loads, in its order")
 H.check((pin:match("\nsha=(%x+)") or ""):len() == 40, "and a full Buffy commit")
 
 ------------------------------------------------------------

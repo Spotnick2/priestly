@@ -8,8 +8,8 @@
 -- catch a method the stub IMPLEMENTS called on the wrong type (a
 -- FontString:SetTexCoord), which this does. So the exercise below reaches as
 -- much as is cheap: login, the window (rows, popover, footer, timers, drag,
--- minimize, a close in combat and the reopen), every slash command, and every
--- handler the options panel installs.
+-- minimize, a close in combat and the reopen), every slash command, both options
+-- pages with every control in them, and the instance dialog.
 ------------------------------------------------------------
 
 dofile("tests/wow_stubs.lua")
@@ -103,22 +103,26 @@ for _, cmd in ipairs({ "", "help", "pos", "reset", "show", "hide", "adopt", "con
     WoW.flushTimers()
 end
 
--- The options panel: every handler on it and on everything under it.
-local panel = _G["PriestlyOptionsPanel"]
-check(panel ~= nil, "the options panel exists")
-local seen = {}
-local function walk(f)
-    if type(f) ~= "table" or seen[f] then return end
-    seen[f] = true
-    run(f, "OnShow")
-    run(f, "OnEnter"); run(f, "OnLeave")
-    run(f, "OnClick", "LeftButton")
-    run(f, "OnClick", "LeftButton")      -- toggled back
-    -- By type: reading f.GetValue on a Button would itself be recorded.
-    if f:GetObjectType() == "Slider" then run(f, "OnValueChanged", f:GetValue(), true) end
-    for _, child in ipairs({ f:GetChildren() }) do walk(child) end
+-- Both options pages, every control in them, and the instance dialog.
+local O = Priestly._testOptions.O
+PriestlyAccountDB.shadowMode, PriestlyAccountDB.groupMode = "instance", "min"
+H.openSettings("Window")
+H.openSettings("Priestly")
+for key, control in pairs(O.controls) do
+    run(control, "OnEnter")
+    if control.menuGenerator then H.choices(control)
+    elseif control.Slider then H.slide(control, select(2, control.Slider:GetMinMaxValues()))
+    else H.tick(control, not PriestlyAccountDB[key]) end
+    run(control, "OnLeave")
 end
-walk(panel)
+local picker = O.pages.Priestly.picker
+picker.Open(T.DEFS[3], nil)
+for _, filter in ipairs({ "Raids", "Dungeons", "selected", "all" }) do picker.SetFilter(filter) end
+for _, row in ipairs(picker.shown) do
+    run(row, "OnEnter"); run(row, "OnClick", "LeftButton"); run(row, "OnLeave")
+end
+picker.UseRecommended()
+picker.Save()
 WoW.flushTimers()
 
 -- Every method recorded must be on that widget type in the pinned build. The

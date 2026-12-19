@@ -217,6 +217,11 @@ local function reads(T, members)
     }
 end
 
+-- Settings added since the record (#162). The session leaves them out of what it
+-- writes down, so the record still says what it did on 431d444: everything that
+-- was there then reads and saves the same. test_config.lua tests these.
+local ADDED = { buffDuration = true, groupMode = true, groupMinCount = true }
+
 return function(T, TC, H)
     local out = {}
     for _, fixture in ipairs(FIXTURES) do
@@ -227,7 +232,9 @@ return function(T, TC, H)
         PriestlySVCheck = copy(fixture.check)
         local reported = {}
         local realHook = Priestly_OnConfigChanged
-        Priestly_OnConfigChanged = function(key) reported[#reported + 1] = key end
+        Priestly_OnConfigChanged = function(key)
+            if not ADDED[key] then reported[#reported + 1] = key end
+        end
         local before = #WoW.messages
 
         local members = party()
@@ -259,9 +266,11 @@ return function(T, TC, H)
         Priestly_OnConfigChanged = realHook
         local said = {}
         for i = before + 1, #WoW.messages do said[#said + 1] = WoW.messages[i] end
+        local savedAccount = copy(PriestlyAccountDB)
+        for key in pairs(ADDED) do savedAccount[key] = nil end
         out[#out + 1] = "== " .. fixture.name .. "\n" .. serialize({
             atLogin = atLogin, adopted = adopted, after = after, always = always, said = said,
-            savedAccount = PriestlyAccountDB, savedCharacter = PriestlyDB, savedCheck = PriestlySVCheck,
+            savedAccount = savedAccount, savedCharacter = PriestlyDB, savedCheck = PriestlySVCheck,
         })
     end
     -- The instance list itself: every entry's saved key, default, category and

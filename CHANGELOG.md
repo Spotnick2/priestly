@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+- **You choose what a left click in a group casts**, in the options under "Left click in a group":
+  the group Prayer whenever you click, only when enough members need it (from 1 to 40), or never,
+  for single buffs only.
+- "Skip unnecessary group recasts", off by default: when on, a row's left click casts the Prayer
+  only if someone is missing the buff or has under 10 minutes left. Out of combat, Shadow
+  Protection's Prayer is also cast when everyone who has the buff has the shorter single. It covers
+  only the row's own left click, not a click on a member in the popover.
+
 ### Fixed
 - Shadow Protection's "by instance" mode now works in The Deadmines, The Stockade, The Temple of
   Atal'Hakkar, Krol'Dok Stronghold and Shaper's Terrace. The game's own names for them differ from
@@ -10,6 +19,19 @@
   game's data, not yet inside each instance.
 
 ### Changed
+- **A left click on a row now casts the group Prayer whenever you click it in a group, for a candle
+  each time**, even when everyone already has the buff. Turn on "Skip unnecessary group recasts" to
+  hold it back when nobody needs it. Solo, it now casts the single buff, except for Shadow
+  Protection, whose Prayer lasts twice as long.
+- New options, the same ones Buffy has, on two pages: "Priestly" (your buffs and the left click) and
+  "Window". Your settings are kept.
+- Shadow Protection's instances are now in their own dialog, behind "Edit instances". You can search
+  and filter them, and nothing changes until you press Save. "Use recommended" replaces Reset
+  Defaults; Select All and Deselect All are gone.
+- `/priestly adopt` now updates options that are already open, without a `/reload`.
+- Updated the embedded LibGroupBuffs library from r42 to r48. In combat, a member last seen without
+  a buff is shown in a muted color, and `?` once you have cast it on them, until their buffs can be
+  read again.
 - Priestly's priest rules (the buffs, who each one covers, the candles, the instance list and when
   Shadow Protection shows) now come from the code Buffy shares with it, so a fix to them reaches
   both addons. Your settings and instance choices are kept as they are.

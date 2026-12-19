@@ -25,9 +25,12 @@ Priestly = Priestly or {}
 -- feature check: behaviour changes cannot be feature-detected. r26 is where
 -- lib:New arrived, r28 where lib:Refusal says why it refused, and r34 where
 -- SpellReport counts names of unknown origin apart (/priestly help), and r39
--- where the refusal memory came (RefusalEvents, #97). Keep this
+-- where the refusal memory came (RefusalEvents, #97). r44 and r45 are where the
+-- window asks its host what a group's left click may cast (buffDuration,
+-- groupMin: #162), and r48 is where "who needs it" counts anybody on this
+-- client, which gives no range for a group spell. Keep this
 -- equal to the MINOR .pkgmeta pins; tests/test_manifest.lua checks that.
-local NEEDS_MINOR = 42
+local NEEDS_MINOR = 48
 
 -- Priestly's own record of the events this client rejected, for
 -- `/dump Priestly.eventFailures`. The library also keeps it, as

@@ -49,7 +49,7 @@ H.eq(PriestlyAccountDB.seenBuild, nil, "and no build is written to it")
 
 -- Nothing is left of r39's workaround: no newBuild filter, and no build
 -- handed to the library's Settings.
-H.eq(Priestly.reportFilters.newBuild, nil, "no newBuild filter: r42 never sends that report")
+H.eq(Priestly.reportFilters.newBuild, nil, "no newBuild filter: the library never sends that report")
 local config = H.readFile("PriestlyConfig.lua") or ""
 H.check(config ~= "" and not config:find("measuredOnBuild", 1, true),
     "PriestlyConfig.lua hands the library no measuredOnBuild")

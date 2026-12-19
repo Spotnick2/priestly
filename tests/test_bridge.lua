@@ -564,7 +564,7 @@ for _, file in ipairs(H.tocFiles()) do
         stopped = stopped + 1
     end
 end
-H.eq(stopped, 6, "the recipe's three files, the adapter, the config and the addon")
+H.eq(stopped, 10, "Buffy's six files, the adapter, the config, the options pages and the addon")
 H.eq(missingNs.priest, nil, "and no recipe is built")
 H.eq(frames, 0, "and creates no frames")
 CreateFrame = realCreateFrame

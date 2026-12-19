@@ -6,7 +6,9 @@
 --
 -- Main frame rows (per group, per buff):
 --   [Icon] [██████████████  2  27:54]   ← left-click = group Prayer, or the
---                                          single buff when no Prayer exists
+--                                          single buff when no Prayer exists,
+--                                          when solo, or when the player's
+--                                          settings say so (#162)
 --                                        ← right-click = single on 1st missing
 --                                        ← mouseover = popover
 --
@@ -311,6 +313,10 @@ local ui = Priestly.GB.UI({
     locked      = function() return Priestly_FrameLocked and Priestly_FrameLocked() or false end,
     popoverSide = function() return Priestly_PopoverSide and Priestly_PopoverSide() or "auto" end,
     showClickHints = function() return not Priestly_ShowClickHints or Priestly_ShowClickHints() end,
+    -- What a left click on a row may cast in a group (#162). Asked at every
+    -- pick, so a change applies to the next click out of combat.
+    buffDuration = function() return Priestly_BuffDuration ~= nil and Priestly_BuffDuration() end,
+    groupMin     = function() if Priestly_GroupMin then return Priestly_GroupMin() end end,
     getPos = function()
         if not PriestlyAccountDB then return nil, "PriestlyAccountDB was nil" end
         if not PriestlyAccountDB.pos then return nil, "PriestlyAccountDB.pos was nil" end
@@ -373,7 +379,7 @@ if ui.RefusalEvents then
     refusalFrame:SetScript("OnEvent", function(_, event, ...) ui:RefusalEvent(event, ...) end)
 end
 
--- ─── Global hooks for PriestlyConfig.lua ────────────────────────────────────
+-- ─── Global hooks for PriestlyConfig.lua and PriestlyOptions.lua ────────────────────────────────────
 
 function Priestly_ScheduleRefresh()
     ui:ScheduleRefresh()
@@ -556,7 +562,7 @@ SlashCmdList["PRIESTLY"] = function(msg)
         DEFAULT_CHAT_FRAME:AddMessage("  |cffffffff/priestly|r            toggle window")
         DEFAULT_CHAT_FRAME:AddMessage("  |cffffffff/priestly show|r       force open")
         DEFAULT_CHAT_FRAME:AddMessage("  |cffffffff/priestly hide|r       close")
-        DEFAULT_CHAT_FRAME:AddMessage("  |cffffffff/priestly config|r     open options panel")
+        DEFAULT_CHAT_FRAME:AddMessage("  |cffffffff/priestly config|r     open the options")
         DEFAULT_CHAT_FRAME:AddMessage("  |cffffffff/priestly reset|r      reset window position")
         DEFAULT_CHAT_FRAME:AddMessage("  |cffffffff/priestly pos|r        why the window is where it is")
         DEFAULT_CHAT_FRAME:AddMessage(
@@ -570,7 +576,17 @@ SlashCmdList["PRIESTLY"] = function(msg)
         end
         DEFAULT_CHAT_FRAME:AddMessage(c .. " Main frame rows:")
         if anyGroup then
-            DEFAULT_CHAT_FRAME:AddMessage("  Left-click   cast group Prayer")
+            local min = Priestly_GroupMin and Priestly_GroupMin()
+            local left = "group Prayer in a group; solo, the single buff (Shadow Protection: still the Prayer)"
+            if min == 0 then
+                left = "single buff (set to single buffs only)"
+            elseif min then
+                left = "group Prayer when " .. min .. " or more need it, else the single buff"
+            end
+            if min ~= 0 and Priestly_BuffDuration and Priestly_BuffDuration() then
+                left = left .. "; nothing when nobody needs it"
+            end
+            DEFAULT_CHAT_FRAME:AddMessage("  Left-click   " .. left)
             DEFAULT_CHAT_FRAME:AddMessage("  Right-click  single buff first missing person")
         else
             DEFAULT_CHAT_FRAME:AddMessage("  Left-click   buff the first person missing it")
@@ -580,7 +596,7 @@ SlashCmdList["PRIESTLY"] = function(msg)
         DEFAULT_CHAT_FRAME:AddMessage("  Header -/+   minimize/restore (this session; waits for combat to end)")
         DEFAULT_CHAT_FRAME:AddMessage(c .. " Popover (left panel):")
         if anyGroup then
-            DEFAULT_CHAT_FRAME:AddMessage("  Left-click   cast group Prayer on that person")
+            DEFAULT_CHAT_FRAME:AddMessage("  Left-click   buff that person (the Prayer where the row would cast it)")
             DEFAULT_CHAT_FRAME:AddMessage("  Right-click  single buff that person")
         else
             DEFAULT_CHAT_FRAME:AddMessage("  Left/Right   buff that person")
@@ -601,16 +617,10 @@ SlashCmdList["PRIESTLY"] = function(msg)
         -- Settings are account-wide again as of 70009; the first character
         -- logged in after that change seeded them. This is how a player picks
         -- a different one afterwards.
-        local applied, panelStale = Priestly_AdoptCharacterSettings()
+        local applied = Priestly_AdoptCharacterSettings()
         if applied > 0 then
             DEFAULT_CHAT_FRAME:AddMessage("|cff99ddff[Priestly]|r Now using this character's "
                 .. "old settings on every character (" .. applied .. " applied).")
-            if panelStale then
-                -- Its controls are built once and never re-read the settings,
-                -- so saying nothing would leave the panel disagreeing.
-                DEFAULT_CHAT_FRAME:AddMessage("|cff99ddff[Priestly]|r The options window still "
-                    .. "shows the old values - |cffffffff/reload|r to refresh it.")
-            end
         else
             DEFAULT_CHAT_FRAME:AddMessage("|cff99ddff[Priestly]|r Nothing to adopt: this "
                 .. "character has no settings saved from before they became shared.")
@@ -633,7 +643,7 @@ SlashCmdList["PRIESTLY"] = function(msg)
         if Priestly_FrameLocked() then
             DEFAULT_CHAT_FRAME:AddMessage(
                 "|cff99ddff[Priestly]|r |cffffcc00The window is locked|r - untick " ..
-                "|cffffffffLock frame position|r in |cffffffff/priestly config|r to move it.")
+                "|cffffffffLock window position|r in |cffffffff/priestly config|r to move it.")
         end
 
     elseif cmd == "pos" then
