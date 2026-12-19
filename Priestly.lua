@@ -588,6 +588,11 @@ SlashCmdList["PRIESTLY"] = function(msg)
             end
             DEFAULT_CHAT_FRAME:AddMessage("  Left-click   " .. left)
             DEFAULT_CHAT_FRAME:AddMessage("  Right-click  single buff first missing person")
+            local prayerOnly = ns.PrayersWithoutSingle()
+            if prayerOnly then
+                DEFAULT_CHAT_FRAME:AddMessage("  " .. prayerOnly .. ": both clicks cast the Prayer, for a candle, "
+                    .. "because you don't know its single buff")
+            end
         else
             DEFAULT_CHAT_FRAME:AddMessage("  Left-click   buff the first person missing it")
             DEFAULT_CHAT_FRAME:AddMessage("  Right-click  same (no group Prayer known yet)")
@@ -596,7 +601,11 @@ SlashCmdList["PRIESTLY"] = function(msg)
         DEFAULT_CHAT_FRAME:AddMessage("  Header -/+   minimize/restore (this session; waits for combat to end)")
         DEFAULT_CHAT_FRAME:AddMessage(c .. " Popover (left panel):")
         if anyGroup then
-            DEFAULT_CHAT_FRAME:AddMessage("  Left-click   buff that person (the Prayer where the row would cast it)")
+            local left = "buff that person (the Prayer where the row would cast it)"
+            if Priestly_BuffDuration and Priestly_BuffDuration() then
+                left = "buff that person even when the row skips it (a candle when that is the Prayer)"
+            end
+            DEFAULT_CHAT_FRAME:AddMessage("  Left-click   " .. left)
             DEFAULT_CHAT_FRAME:AddMessage("  Right-click  single buff that person")
         else
             DEFAULT_CHAT_FRAME:AddMessage("  Left/Right   buff that person")

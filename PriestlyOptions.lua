@@ -79,7 +79,9 @@ local categories = {}       -- the Settings categories: main, window
 
 local GROUP_TIP = "What a left click on a buff's row casts once you know its group Prayer. Solo, it "
     .. "casts the single buff, except Shadow Protection, whose longer Prayer it still casts when "
-    .. "this setting allows it. A right click always casts the single buff."
+    .. "this setting allows it. A right click casts the single buff.\n"
+    .. "If you know a Prayer but not its single buff, both clicks cast the Prayer, for a candle, "
+    .. "whatever you choose here."
 local MIN_TIP = "With fewer than this, the left click casts the single buff instead, without a candle. "
     .. "Only members within the single buff's range (30 yards) whose buffs can be read count: those "
     .. "missing the buff, those with under 10 minutes of it left, and, for Shadow Protection, those who "
@@ -108,6 +110,13 @@ local function CastingRows(page)
             { "min", "When enough members need it" },
             { "never", "Never, single buffs only" },
         }, { tooltip = GROUP_TIP, onChange = Relayout, width = 220 })
+        -- Only for a priest it applies to: the choice doesn't hold these back.
+        page.prayerOnlyNote = O.Desc(box, function()
+            return "You don't know the single buff for " .. (ns.PrayersWithoutSingle() or "a Prayer")
+                .. ". Clicks there still cast the Prayer, for a candle."
+        end, { separator = false, gap = 0, shown = function()
+            return host.Get("groupMode") ~= "always" and ns.PrayersWithoutSingle() ~= nil
+        end })
         page.groupMinCount = O.Slider(box, "groupMinCount", "Members who must need it", {
             min = 1, max = 40, steps = 39, default = 3,
             format = function(v) return tostring(math.floor(v + 0.5)) end,

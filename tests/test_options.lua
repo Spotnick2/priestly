@@ -244,7 +244,17 @@ H.eq(T.ui.host.groupMin(), 5, "the window reads the minimum")
 H.pick(controls.groupMode, "Never, single buffs only")
 H.eq(T.ui.host.groupMin(), 0, "never: the window is told 0")
 H.eq(controls.buffDuration:IsVisible(), false, "and there is no group recast to skip")
+H.eq(main.prayerOnlyNote:IsVisible(), false, "no exception to name while every Prayer has its single")
+local spiritDef = T.DEFS[2]
+local hadGroup, hadSingle, hadName = spiritDef.hasGroup, spiritDef.hasSingle, spiritDef.grp
+spiritDef.hasGroup, spiritDef.hasSingle, spiritDef.grp = true, false, "Prayer of Spirit"
+H.openSettings("Window")
+H.openSettings("Priestly")
+H.eq(main.prayerOnlyNote:IsVisible(), true, "a Prayer known without its single gets a note under Never")
+H.check(main.prayerOnlyNote:GetText():find("Prayer of Spirit", 1, true) ~= nil, "which names it")
 H.pick(controls.groupMode, "Whenever you click")
+H.eq(main.prayerOnlyNote:IsVisible(), false, "and not where the Prayer is cast anyway")
+spiritDef.hasGroup, spiritDef.hasSingle, spiritDef.grp = hadGroup, hadSingle, hadName
 H.eq(T.ui.host.groupMin(), nil, "whenever: no minimum")
 H.eq(T.ui.host.buffDuration(), false, "and recast at will")
 H.tick(controls.buffDuration, true)

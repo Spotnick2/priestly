@@ -801,6 +801,16 @@ do
     H.check(not helpWith("never", true):find("nothing when nobody needs it", 1, true),
         "where skipping recasts has no say")
     H.check(helpWith("always", true):find("nothing when nobody needs it", 1, true), "skipping recasts is said")
+    H.check(helpWith("always", true):find("buff that person even when the row skips it", 1, true),
+        "and that a member in the popover is cast on anyway")
+    H.check(not helpWith("always", false):find("even when the row skips it", 1, true), "only when it skips")
+    H.check(not helpWith("never", false):find("both clicks cast the Prayer", 1, true), "with the single known, no exception")
+    WoW.reset()
+    H.TeachSpells({ "FORT_SINGLE", "FORT_GROUP", "SPIRIT_GROUP" })
+    T.RefreshSpellData()
+    said = saidBy(function() SlashCmdList["PRIESTLY"]("help") end)
+    H.check(said:find("Prayer of Spirit: both clicks cast the Prayer, for a candle", 1, true),
+        "a Prayer known without its single is named: " .. said)
     Priestly_SetConfig("groupMode", "always")
     Priestly_SetConfig("groupMinCount", 3)
     Priestly_SetConfig("buffDuration", false)

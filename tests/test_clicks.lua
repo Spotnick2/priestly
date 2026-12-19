@@ -545,6 +545,18 @@ WoW.inCombat = false
 rows = setup({ "SPIRIT_GROUP" })
 row = activeRows(rows)[1]
 H.eq(row:GetAttribute("spell2"), "Prayer of Spirit", "right-click really does carry the Prayer")
+-- "Single buffs only" has no single to fall back to, which is why the options
+-- and the help say so (Codex on #165).
+for _, mode in ipairs({ "never", "min" }) do
+    Priestly_SetConfig("groupMode", mode)
+    Priestly_SetConfig("groupMinCount", 40)
+    row._scripts.PreClick(row, "LeftButton", true)
+    H.eq(row:GetAttribute("spell1"), "Prayer of Spirit", mode .. " can't hold back a Prayer without its single")
+end
+H.eq(T.ns.PrayersWithoutSingle(), "Prayer of Spirit", "and that Prayer is named")
+Priestly_SetConfig("groupMode", "always")
+Priestly_SetConfig("groupMinCount", 3)
+T.UpdateUI()
 hint = hintFor(row)
 H.check(not hint:find("Prayer of Spirit on Karuzo Elegia"),
     "so it is not described as landing on one person: " .. hint)

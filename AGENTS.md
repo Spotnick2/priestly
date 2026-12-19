@@ -184,7 +184,8 @@ To take a newer recipe:
   `ns.RefreshOptions()` re-reads an open one, for `/priestly adopt`.
 - `buffDuration`, `groupMode` and `groupMinCount` are the **window's** settings, not the recipe's:
   `Priestly.lua` passes them to `GB.UI` as `buffDuration` (covers only the row's own left click) and
-  `groupMin` (covers the popover too).
+  `groupMin` (covers the popover too). Neither choice holds back a Prayer known without its single
+  buff; `ns.PrayersWithoutSingle()` names those for the page's note and `/priestly help`.
 - `Priestly_OpenConfig` selects the page in place when Settings is already open: `OpenToCategory`
   would drop a change still waiting for Apply. Never call `RegisterGameMenuEscHandler`: it taints
   every Escape press (Buffy #121).

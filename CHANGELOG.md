@@ -5,7 +5,8 @@
 ### Added
 - **You choose what a left click in a group casts**, in the options under "Left click in a group":
   the group Prayer whenever you click, only when enough members need it (from 1 to 40), or never,
-  for single buffs only.
+  for single buffs only. A Prayer whose single buff you don't know is still cast, and the options
+  say so.
 - "Skip unnecessary group recasts", off by default: when on, a row's left click casts the Prayer
   only if someone is missing the buff or has under 10 minutes left. Out of combat, Shadow
   Protection's Prayer is also cast when everyone who has the buff has the shorter single. It covers

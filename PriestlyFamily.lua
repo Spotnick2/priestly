@@ -103,3 +103,15 @@ local host = {
 ns.host = host
 ns.priest = F.recipes.PRIEST(host)
 ns.supported = SUPPORTED
+
+-- The Prayers this priest knows without their single buff, by name, or nil.
+-- Both clicks then carry the Prayer, and neither "single buffs only" nor the
+-- minimum can hold it back: the library only swaps a Prayer for a single it
+-- knows (LeftForm). The options and /priestly help say so (Codex on #165).
+function ns.PrayersWithoutSingle()
+    local names = {}
+    for _, def in ipairs(ns.priest.defs) do
+        if def.hasGroup and not def.hasSingle then names[#names + 1] = def.grp end
+    end
+    return #names > 0 and table.concat(names, ", ") or nil
+end

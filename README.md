@@ -90,7 +90,8 @@ twice as long. **Options > AddOns > Priestly**, under "Left click in a group", c
   left click: a click on a member in the popover casts on them when they can take the buff, and
   spends a candle when that cast is the Prayer.
 
-Right-click always casts the single buff. In combat, a change reaches the buttons after the fight.
+Right-click casts the single buff. If you know a Prayer but not its single buff, both clicks cast the
+Prayer, for a candle, whatever you choose. In combat, a change reaches the buttons after the fight.
 
 Use **-** in the header to minimize to a small header, and **+** to restore the
 buff rows. This keeps the window accessible; **X** still closes it. Minimize and
