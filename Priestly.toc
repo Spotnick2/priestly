@@ -15,6 +15,10 @@ PriestlyCompat.lua
 Family/Family.lua
 Family/Instances.lua
 Family/Priest.lua
+Family/Settings.lua
+Family/ClassSheet.lua
+Family/InstancePicker.lua
 PriestlyFamily.lua
 PriestlyConfig.lua
+PriestlyOptions.lua
 Priestly.lua

@@ -81,6 +81,94 @@ H.eq(row:GetAttribute("spell1"), "Prayer of Fortitude", "left-click is the group
 H.eq(row:GetAttribute("spell2"), "Power Word: Fortitude", "right-click stays single-target")
 
 ------------------------------------------------------------
+-- What that left click casts is the player's choice (#162; LibGroupBuffs r44,
+-- r45, and r48 for who counts). Pressed as the player does: PreClick re-aims.
+------------------------------------------------------------
+
+-- In range as the live client says it: the single spell answers for a member,
+-- the group one never does (LibGroupBuffs #138).
+local MEMBERS = { "player", "party1", "party2" }
+local function rowFor(id)
+    for _, r in ipairs(activeRows(T.rows())) do if r._def.id == id then return r end end
+end
+local function wired(config, aura, buffed, far)
+    setup({ "FORT_SINGLE", "FORT_GROUP", "SHADOW_SINGLE", "SHADOW_GROUP" })
+    for _, unit in ipairs(MEMBERS) do WoW.range[unit] = unit ~= far end
+    PriestlyAccountDB.shadowMode = "always"
+    for key, value in pairs(config or {}) do PriestlyAccountDB[key] = value end
+    for _, unit in ipairs(buffed or MEMBERS) do WoW.SetAura(unit, aura[1], aura[2], aura[3]) end
+    T.UpdateUI()
+end
+local FORT = { "Prayer of Fortitude", 3600, 3000 }
+local function leftCasts(buffed, config, far)
+    wired(config, FORT, buffed, far)
+    local r = rowFor("fort")
+    r._scripts.PreClick(r, "LeftButton", true)
+    return r:GetAttribute("spell1")
+end
+H.eq(leftCasts(MEMBERS), "Prayer of Fortitude", "by default, at will: even with everyone buffed")
+H.eq(leftCasts(MEMBERS, { buffDuration = true }), nil, "skipping needless recasts: nothing to cast")
+H.eq(leftCasts({ "player", "party1" }, { buffDuration = true }), "Prayer of Fortitude", "until someone needs it")
+H.eq(leftCasts({}, { groupMode = "never" }), "Power Word: Fortitude", "never: the single buff, whoever needs it")
+H.eq(leftCasts({ "player" }, { groupMode = "min", groupMinCount = 3 }), "Power Word: Fortitude",
+    "two need it, under a minimum of 3: the single buff")
+H.eq(leftCasts({ "player" }, { groupMode = "min", groupMinCount = 2 }), "Prayer of Fortitude",
+    "two need it, at a minimum of 2: the Prayer")
+H.eq(leftCasts({ "player" }, { groupMode = "min", groupMinCount = 2 }, "party2"), "Power Word: Fortitude",
+    "and one of the two out of range does not count")
+
+-- Shadow Protection's Prayer lasts twice its single (the recipe's grpDuration):
+-- with needless recasts skipped, a group on singles is still offered the Prayer.
+local function shadowCasts(aura)
+    wired({ buffDuration = true }, aura)
+    local r = rowFor("shadow")
+    r._scripts.PreClick(r, "LeftButton", true)
+    return r:GetAttribute("spell1")
+end
+H.eq(shadowCasts({ "Shadow Protection", 600, 590 }), "Prayer of Shadow Protection",
+    "everyone on the 10-minute single: the 20-minute Prayer is offered")
+H.eq(shadowCasts({ "Prayer of Shadow Protection", 1200, 1100 }), nil, "everyone on the Prayer: nothing to cast")
+
+-- A member clicked in the popover is the player's own choice of target: the
+-- threshold still picks the spell, but the skip doesn't withhold the cast. Only
+-- a member who can't take it gets none, as the option's tooltip says.
+local function popoverRow(config)
+    leftCasts(MEMBERS, config)
+    local r = rowFor("fort")
+    r._scripts.OnEnter(r)
+    local pr = T.popRows()[1]
+    H.check(pr and pr._active, "the popover lists the members")
+    return pr
+end
+local function popoverCasts(pr)
+    pr._scripts.PreClick(pr, "LeftButton", true)
+    return pr:GetAttribute("spell1")
+end
+H.eq(popoverCasts(popoverRow({ buffDuration = true })), "Prayer of Fortitude",
+    "a member clicked in the popover is cast on even with needless recasts skipped")
+H.eq(popoverCasts(popoverRow({ groupMode = "never" })), "Power Word: Fortitude",
+    "and never spends a candle under single buffs only")
+for _, gone in ipairs({ "dead", "offline" }) do
+    local pr = popoverRow({ buffDuration = true })
+    local unit = WoW.units[pr._unit]
+    if gone == "dead" then unit.dead = true else unit.connected = false end
+    H.eq(popoverCasts(pr), nil, "a click on a member who is " .. gone .. " casts nothing")
+end
+
+-- Solo, the single form: the Prayer would spend a candle on one person. Except
+-- Shadow Protection's, which lasts longer, unless the player said never.
+local function soloCasts(id, config)
+    wired(config, FORT, {})
+    PriestlyAccountDB.showSolo = true
+    WoW.units.party1, WoW.units.party2, WoW.groupMembers = nil, nil, 0
+    T.UpdateUI()
+    return rowFor(id):GetAttribute("spell1")
+end
+H.eq(soloCasts("fort"), "Power Word: Fortitude", "solo, left-click is the single buff")
+H.eq(soloCasts("shadow"), "Prayer of Shadow Protection", "except Shadow Protection's longer Prayer")
+H.eq(soloCasts("shadow", { groupMode = "never" }), "Shadow Protection", "unless single buffs only is chosen")
+
+------------------------------------------------------------
 -- Nobody valid to cast on: clear the spell rather than cast on yourself
 ------------------------------------------------------------
 
@@ -457,6 +545,18 @@ WoW.inCombat = false
 rows = setup({ "SPIRIT_GROUP" })
 row = activeRows(rows)[1]
 H.eq(row:GetAttribute("spell2"), "Prayer of Spirit", "right-click really does carry the Prayer")
+-- "Single buffs only" has no single to fall back to, which is why the options
+-- and the help say so (Codex on #165).
+for _, mode in ipairs({ "never", "min" }) do
+    Priestly_SetConfig("groupMode", mode)
+    Priestly_SetConfig("groupMinCount", 40)
+    row._scripts.PreClick(row, "LeftButton", true)
+    H.eq(row:GetAttribute("spell1"), "Prayer of Spirit", mode .. " can't hold back a Prayer without its single")
+end
+H.eq(T.ns.PrayersWithoutSingle(), "Prayer of Spirit", "and that Prayer is named")
+Priestly_SetConfig("groupMode", "always")
+Priestly_SetConfig("groupMinCount", 3)
+T.UpdateUI()
 hint = hintFor(row)
 H.check(not hint:find("Prayer of Spirit on Karuzo Elegia"),
     "so it is not described as landing on one person: " .. hint)

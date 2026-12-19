@@ -41,6 +41,8 @@ There is no build system, compiler or package manager. The BigWigs packager hand
   (`lib:New`, exposed as `Priestly.GB`) and its compat layer as `Priestly.API`, and holds Priestly's
   one reporter, which prints everything the library has to say — the settings checks and rejected
   events. No API code lives here any more.
+- `Family/Settings.lua`, `Family/ClassSheet.lua`, `Family/InstancePicker.lua` — **Buffy's** options
+  widgets, class sheet and "Edit instances" dialog (#162), under the same rule as the recipe below.
 - `Family/Family.lua`, `Family/Instances.lua`, `Family/Priest.lua` — **Buffy's** Priest recipe, a
   byte-for-byte copy at the Buffy commit `family.pin` names (#151): `DEFS`, the pet filter, the
   candles and the feather, the spec icon, the instance list, and when Shadow Protection shows.
@@ -49,8 +51,10 @@ There is no build system, compiler or package manager. The BigWigs packager hand
   packaged.
 - `PriestlyFamily.lua` — the adapter: builds the host the recipe reads settings through and calls
   the recipe once, into the addon's private table (`ns.priest`, `ns.host`), never a global.
-- `PriestlyConfig.lua` — options panel, defaults, the saved tables and every write to them,
-  exported config helpers.
+- `PriestlyConfig.lua` — defaults, the saved tables and every write to them, migrations, exported
+  config helpers.
+- `PriestlyOptions.lua` — the two options pages ("Priestly" and "Window") built from Buffy's
+  widgets: their words, Priestly's own rows, and what each change does to the window.
 - `Priestly.lua` — the engine and the window built from the recipe, chat text, event handling,
   slash commands and the test seam. Everything else is LibGroupBuffs (one file, `LibGroupBuffs.lua`, since r26;
   the names below are its sections, and each is built through `Priestly.GB`):
@@ -143,15 +147,17 @@ and the ignore rules all agree.
   Later it also covers the host policy every addon repeats, such as aura → visibility with the
   combat latch.
 - **Priestly keeps the product:** its TOC and identity, slash commands, `PriestlyAccountDB` and
-  `PriestlyDB` with every write to them, migrations, the options panel and its chat text.
+  `PriestlyDB` with every write to them, migrations, which options pages there are, their
+  words, and its chat text.
 
 **Since #151, `Family/` is Buffy's**, a byte-for-byte copy at the commit `family.pin` names. CI's
 `tests/verify_family.sh` (Buffy's checker, exported with the files) fails on a missing, extra or
 edited file, or a commit that isn't on Buffy's `main`. It reads the **committed** tree, so commit
 before running it. `.gitattributes` stores the files with LF, because the check compares git blobs.
 To take a newer recipe:
-1. From Buffy's checkout: `bash Tools/family/export.sh ../Priestly PRIEST`. It rewrites `Family/`,
-   `family.pin` and `tests/verify_family.sh`, and commits nothing.
+1. From Buffy's checkout: `bash Tools/family/export.sh ../Priestly PRIEST --settings` (without
+   `--settings` it leaves out the options pages' three files). It rewrites `Family/`, `family.pin` and
+   `tests/verify_family.sh`, and commits nothing.
 2. Run the suite. `tests/test_family.lua` holds Priestly to what its players see: its defaults
    equal to the recipe's, and a scripted session over seven saved-data fixtures giving exactly
    `tests/family_parity_431d444.txt`, recorded on Priestly before #151. A difference there is a
@@ -165,9 +171,24 @@ To take a newer recipe:
   goes in both `DEFAULTS` and `SUPPORTED`; the test compares them.
 - `ReadAura` and `WantsOpen` are late-bound to `ns.engine` and `ns.vis`, which `Priestly.lua` sets.
 - `UnknownInstance` words the message about an unlisted instance; the shared rule decides when.
-- It refuses to start, naming what's missing in one chat line, without any of the three files, the
-  shared rules, or recipe interface 1. `PriestlyConfig.lua` and `Priestly.lua` then stop at their
-  first lines, before any saved data is touched.
+- It refuses to start, naming what's missing in one chat line, without any of the six files, the
+  shared rules, or recipe interface 1. The config, the options pages and the addon then stop at
+  their first lines, before any saved data is touched.
+
+**The options pages, `PriestlyOptions.lua` (#162):**
+- It adds to `ns.host` what only the pages use: `SetConfig(key, value)` and `SetInstance(id, key,
+  on)`, complete writes (the value through the one write path, then the window's effect from
+  `EFFECTS`), `Stores(key)` (the same list as `Get`), and the title, scope line and icon.
+- "Priestly" is Buffy's class sheet plus `CastingRows` ("Left click in a group"); "Window" is
+  Priestly's. Pages build on their first show and re-read the saved values on every show;
+  `ns.RefreshOptions()` re-reads an open one, for `/priestly adopt`.
+- `buffDuration`, `groupMode` and `groupMinCount` are the **window's** settings, not the recipe's:
+  `Priestly.lua` passes them to `GB.UI` as `buffDuration` (covers only the row's own left click) and
+  `groupMin` (covers the popover too). Neither choice holds back a Prayer known without its single
+  buff; `ns.PrayersWithoutSingle()` names those for the page's note and `/priestly help`.
+- `Priestly_OpenConfig` selects the page in place when Settings is already open: `OpenToCategory`
+  would drop a change still waiting for Apply. Never call `RegisterGameMenuEscHandler`: it taints
+  every Escape press (Buffy #121).
 
 `PRIEST.refresh()` reads Prayer of Fortitude's rank and returns nothing: judge it by
 `PRIEST.candleItems()` and the engine's `SpellReport().ranks`. `DEFAULTS` stays Priestly's own list.
@@ -176,7 +197,7 @@ The recipe's other settings are Buffy's, and Priestly never seeds them.
 **A class or host-policy fix found here is filed on Buffy, or made there first**, so it reaches
 every addon in the family, not only this one. The rest goes to the repo that owns it: a fix in the
 engine or the window (the secure click, aura reads, visibility) to LibGroupBuffs, and one in the
-product (saved data, migrations such as `/priestly adopt`, the options panel, chat text) here.
+product (saved data, migrations such as `/priestly adopt`, the options pages' words, chat text) here.
 
 Load order from `Priestly.toc`:
 
@@ -197,9 +218,12 @@ Load order from `Priestly.toc`:
    the private table the client gives each of Priestly's files.
 5. `Family/Instances.lua`, `Family/Priest.lua` — Buffy's: the instance registry, then the recipe,
    registered as a factory.
-6. `PriestlyFamily.lua` — calls it with Priestly's host, into `ns.priest`.
-7. `PriestlyConfig.lua` — `PriestlyAccountDB` defaults, the options panel, `Priestly_*` helpers.
-8. `Priestly.lua` — UI and event logic; calls the config helpers.
+6. `Family/Settings.lua`, `Family/ClassSheet.lua`, `Family/InstancePicker.lua` — Buffy's: the
+   options pages' widgets, the class sheet and the instance dialog.
+7. `PriestlyFamily.lua` — calls the recipe with Priestly's host, into `ns.priest`.
+8. `PriestlyConfig.lua` — `PriestlyAccountDB` defaults and writes, `Priestly_*` helpers.
+9. `PriestlyOptions.lua` — the options pages, and the rest of the host.
+10. `Priestly.lua` — UI and event logic; calls the config helpers.
 
 Constructors are **dot calls on the instance**: `GB.Engine(host)`, `GB.UI(host)`,
 `GB.Settings(spec)`, `GB.Visibility(spec)`; shared data is `GB.STATES`, `GB.PET_GROUP`,
@@ -234,14 +258,15 @@ calls exists there):
 | `IsMouseOver(frame)` | `MouseIsOver` (absent on this client) |
 
 `PriestlyConfig.lua` exposes: `Priestly_EnsureDefaults`, `Priestly_ShowSolo`, `Priestly_TrackPets`,
-`Priestly_IsBuffEnabled`, `Priestly_GetFrameAlpha`,
-`Priestly_OpenConfig`, `Priestly_LearnDuration`, `Priestly_GetLearnedDuration`,
+`Priestly_IsBuffEnabled`, `Priestly_GetFrameAlpha`, `Priestly_BuffDuration`, `Priestly_GroupMin`,
+`Priestly_LearnDuration`, `Priestly_GetLearnedDuration`,
 `Priestly_PopoverSide`, `Priestly_FrameLocked`, `Priestly_ShowClickHints`,
-`Priestly_AdoptCharacterSettings`, `Priestly_ConfigPanelBuilt`, `Priestly_WindowVisible`,
+`Priestly_AdoptCharacterSettings`, `Priestly_WindowVisible`,
 `Priestly_SetWindowVisible`, and the write path:
 `Priestly_SetConfig(key, value)`, `Priestly_SetShadowInstance(name, tracked)`,
 `Priestly_OnConfigChanged(key)`. Plus `Priestly_HandleEnteringWorld`, which the config's event
-frame calls.
+frame calls. `PriestlyOptions.lua` exposes `Priestly_OpenConfig`, and
+calls `Priestly_RememberChoice` when the instance dialog is saved, which may write nothing.
 
 **Every write to `PriestlyAccountDB` goes through `Priestly_SetConfig` or
 `Priestly_SetShadowInstance`.**
@@ -355,8 +380,10 @@ missing, and it looks exactly like a raid with no buffs. Do not gate any of it o
 resolution can fail on an English client too, and a German one whose names all resolved is fine.
 
 Always call `Priestly_EnsureDefaults()` before assuming saved variable keys exist. Current keys:
-`trackFort`, `trackSpirit`, `shadowMode`, `showSolo`, `trackPets`, `frameAlpha`, `popoverSide`,
-`lockFrame`, `showClickHints`, `shadowInstances`, `learnedDurations`, `flavor`, `visible`, `pos`,
+`trackFort`, `trackSpirit`, `shadowMode`, `showSolo`, `trackPets`, `frameAlpha`, `frameScale`,
+`popoverSide`, `lockFrame`, `showClickHints`, `buffDuration`, `groupMode`, `groupMinCount` (the last
+three repaired at login when they hold something no page can write, as `shadowMode` is),
+`shadowInstances`, `learnedDurations`, `flavor`, `visible`, `pos`,
 and `svLoadCheck` (never in `DEFAULTS`, see below), plus `seededFrom` — which character the
 shared settings came from. `PriestlySVCheck` is no longer a store: it is read once so the account
 scope inherits its `svLoadCheck` latch, and dropping that would tell a player about the
@@ -507,18 +534,20 @@ Adding or changing a buff, an instance or a candle:
 
 1. Change it in Buffy's `Family/` first, with its test, then re-export ("Who owns what").
 2. A buff with a toggle: add its key (the recipe's `enabledKeys`) to `DEFAULTS` in
-   `PriestlyConfig.lua` and to `SUPPORTED` in `PriestlyFamily.lua`, and its checkbox to the panel.
+   `PriestlyConfig.lua` and to `SUPPORTED` in `PriestlyFamily.lua`. Buffy's class sheet
+   draws its checkbox.
 3. Add a case to `tests/test_availability.lua`.
 
 Adding a config option:
 
 1. Add the default to `DEFAULTS` and the key to `SUPPORTED` (`PriestlyFamily.lua`), and write it only
    through `Priestly_SetConfig`.
-2. Add the widget in the relevant tab (use `MakeCheckButton` / `SafeFrame`, never a raw
-   `CreateFrame` with a template that might not exist).
+2. Add the row to its page in `PriestlyOptions.lua` with Buffy's widgets (`O.Check`, `O.Dropdown`,
+   `O.Slider`), and add the control to the page's `list` so it re-reads its value.
 3. Expose a `Priestly_*` helper if `Priestly.lua` needs it.
-4. Trigger the right refresh: `Priestly_ScheduleRefresh` for data, `Priestly_ForceRebuild` for
-   layout.
+4. Trigger the right refresh: a change rebuilds the window (`Priestly_ForceRebuild`) unless `EFFECTS`
+   in `PriestlyOptions.lua` names something lighter, such as `Priestly_ScheduleRefresh` for data.
+5. `tests/test_options.lua` needs the key's expected refresh, or it fails.
 
 Changing patch compatibility:
 
@@ -719,14 +748,16 @@ pwsh Tools\deploy.ps1
 - Roster churn: invite/leave, reshuffle subgroups, summon/dismiss a pet — buff state must follow the
   *player*, not the unit slot.
 - A grouped player with a surname renders in full.
-- Options panel: every checkbox, the three shadow radios, the opacity slider, and Select All /
-  Deselect All / Reset Defaults.
+- Options, both pages: every checkbox, menu and slider; "Edit instances" with Save, Cancel and "Use
+  recommended"; `/priestly config` with Settings closed and already open; Escape afterwards raises no
+  blocked-action error.
+- "Left click in a group": with the Prayer known, each choice casts what it says, and "Skip
+  unnecessary group recasts" casts nothing on a fully buffed group.
 - Log in with a pre-existing per-character `PriestlyDB`: its settings become the shared ones, chat
   says which character they came from, and a TBC-era profile (no `flavor`) also migrates, losing
   only its TBC instance keys.
 - Log in a second configured character: the shared settings are unchanged and chat points at
-  `/priestly adopt`, which then applies that character's and says a `/reload` is needed if the
-  options window is open.
+  `/priestly adopt`, which then applies that character's; an open options page shows them at once.
 
 ## Packaging
 

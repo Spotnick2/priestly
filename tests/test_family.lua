@@ -121,12 +121,18 @@ H.eq(shows({}, {}), false, "nor in detect mode")
 -- also moves what LooksConfigured takes for a player's choice.
 ------------------------------------------------------------
 
+-- The window's own three (#162), which the recipe doesn't hold: their defaults
+-- are Buffy's, set in its host.
+local WINDOW = { buffDuration = false, groupMode = "always", groupMinCount = 3 }
 local shared = 0
-for key, value in pairs(TC.DEFAULTS) do
+for key, value in pairs(TC.DEFAULTS) do if WINDOW[key] ~= nil then
+    H.eq(PRIEST.defaults[key], nil, "the recipe has no " .. key .. ": drop it from this list if it gains one")
+    H.eq(value, WINDOW[key], "and Priestly's default for it is Buffy's")
+else
     H.eq(value, PRIEST.defaults[key], "the recipe has Priestly's default for " .. key)
     shared = shared + 1
-end
-H.eq(shared, 10, "Priestly's ten settings")
+end end
+H.eq(shared, 10, "and ten settings come from the recipe")
 WoW.reset()
 PriestlyAccountDB, PriestlyDB = nil, nil
 Priestly_EnsureDefaults()
@@ -201,8 +207,7 @@ for _, place in ipairs({
     H.eq(shows(), true, "the client's \"" .. place[2] .. "\" is the list's " .. place[1])
 end
 
--- An invalid saved mode reads as detect, in the rule and on the panel. It used
--- to hide the row for good.
+-- An invalid saved mode reads as detect. It used to hide the row for good.
 WoW.reset()
 H.TeachSpells({ "SHADOW_SINGLE" })
 T.RefreshSpellData()
@@ -212,10 +217,10 @@ local groups = { { { unit = "party1" } } }
 H.eq(shows(groups, { 1 }), false, "an invalid mode: no row while nobody has it")
 WoW.SetAura("party1", "Shadow Protection", 600, 300)
 H.eq(shows(groups, { 1 }), true, "and a row once somebody does, as in detect")
-H.eq(TC.ShadowMode(), "detect", "which is the mode the options panel shows")
-H.eq(PriestlyAccountDB.shadowMode, "sometimes", "nothing is written back for it")
+Priestly_EnsureDefaults()
+H.eq(PriestlyAccountDB.shadowMode, "detect", "and login saves detect, so the options page shows the mode in use")
 
--- The footer's wording, and the field r42 ignores until #162's pin.
+-- The footer's wording, and the Prayer's own duration, which r42 ignored.
 WoW.Know(H.SPELL.SHADOW_GROUP, H.NAME.SHADOW_GROUP, "Rank 1")
 H.eq(T.FooterItems()[1].usedBy, "group Prayers", "the footer says \"Used by group Prayers\"")
 H.eq(shadowDef.grpDuration, 1200, "Prayer of Shadow Protection lasts twice its single")
@@ -306,6 +311,9 @@ end
 partial("no Family.lua", "Family/Family.lua", "Family/Family.lua")
 partial("no Instances.lua", "Family/Instances.lua", "Family/Instances.lua")
 partial("no Priest.lua", "Family/Priest.lua", "Family/Priest.lua")
+for _, part in ipairs({ "Settings", "ClassSheet", "InstancePicker" }) do
+    partial("no " .. part .. ".lua", "Family/" .. part .. ".lua", "Family/" .. part .. ".lua")
+end
 partial("another recipe interface", nil, "recipe interface 1", function(other, file)
     if file == "Family/Family.lua" then other.family.API = 2 end
 end)

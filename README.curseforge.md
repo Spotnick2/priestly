@@ -20,8 +20,9 @@ click anyone to buff them.
 
 ## One click to rebuff
 
-Left-click casts the group Prayer once you know it; until then it buffs someone who needs the
-single-target spell. Right-click casts the single-target spell: on someone missing the buff, or
+In a group, left-click casts the group Prayer once you know it; until then it buffs someone who
+needs the single-target spell. You can also have it cast the Prayer only when enough members need
+it, or never. Right-click casts the single-target spell: on someone missing the buff, or
 when everyone has it, on whoever's runs out first. No targeting, nothing wired to a spell you
 don't have yet.
 

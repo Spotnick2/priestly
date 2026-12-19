@@ -1,10 +1,9 @@
 -- ============================================================================
--- PriestlyConfig.lua  –  Options panel for Priestly Forever
--- Registers through Retail's Settings framework (WoW: Forever 1.60.1)
+-- PriestlyConfig.lua  –  Priestly's settings: defaults, saved data, migrations
+-- and every write to them. The options pages are PriestlyOptions.lua.
 -- ============================================================================
 
 local _, ns = ...
-local ADDON_NAME = "Priestly"
 local API = Priestly.API
 
 -- PriestlyCompat.lua has already said in chat why Priestly cannot start if the
@@ -23,6 +22,8 @@ if not PRIEST then return end
 -- Buffy's (shadowInBG, growDirection, autoBuyCandles, ...), which Priestly
 -- doesn't offer and never seeds. The values the two share are checked equal in
 -- tests/test_family.lua, so a re-export that changes one is a decision here.
+-- The last three are the window's, not the recipe's: they say what a left click
+-- in a group may cast (#162), under the keys and defaults Buffy uses.
 -- A key added here is added to PriestlyFamily.lua's SUPPORTED too.
 local DEFAULTS = {
     trackFort       = true,
@@ -35,6 +36,9 @@ local DEFAULTS = {
     popoverSide     = "auto",     -- "auto" | "left" | "right"
     lockFrame       = false,
     showClickHints  = true,
+    buffDuration    = false,      -- true: the group Prayer only when someone needs it
+    groupMode       = "always",   -- "always" | "min" | "never"
+    groupMinCount   = 3,          -- 1-40, read in "min"
 }
 
 -- Deliberately NOT in DEFAULTS: a nil value creates no key, so the pairs()
@@ -64,7 +68,7 @@ local DEFAULTS = {
 -- own: the saved tables, and how it speaks in chat.
 --
 -- Priestly_OnConfigChanged is empty on purpose. It fires once per instance
--- during Select All, so whatever fills it later must be cheap, or debounce.
+-- when the instance dialog is saved, so whatever fills it later must be cheap, or debounce.
 --
 -- The contract, enforced by a source scan in tests/test_config_seam.lua: no
 -- file writes PriestlyAccountDB or PriestlyDB directly except inside a
@@ -151,7 +155,7 @@ local function LegacyStore()
 end
 
 -- A choice is an ACT, and its result can be a default: turn a buff off and
--- back on, or press Reset Defaults, and every value matches DEFAULTS again
+-- back on, or use the recommended instances, and every value matches DEFAULTS again
 -- while the player has plainly configured the shared settings. Comparing
 -- values cannot see that, so the setters record that it happened - and an
 -- automatic seed then declines even when nothing looks different.
@@ -181,6 +185,10 @@ end
 
 function Priestly_OnConfigChanged(key)
 end
+
+-- For a choice that may write nothing: the instance dialog's Save, when every
+-- tick already matches (PriestlyOptions.lua).
+function Priestly_RememberChoice() RememberPlayerChose() end
 
 -- What the settings checks say goes through Priestly's one reporter
 -- (PriestlyCompat.lua); the kind this file owns is reworded here. Read by the
@@ -309,6 +317,12 @@ local function LooksConfigured(t, perCharacter)
     return false
 end
 
+-- Settings newer than the per-character releases. No character's old table can
+-- hold one, so its absence there says nothing, and adopting leaves the player's
+-- choice alone: putting "single buffs only" back to its default would start
+-- spending candles.
+local SHARED_ONLY = { buffDuration = true, groupMode = true, groupMinCount = true }   -- #162
+
 -- Never carried across. The load check's marker describes the table it lives
 -- in; `visible` is this session's window state, and one character closing the
 -- window must not close it for everybody; the two markers are bookkeeping.
@@ -339,7 +353,7 @@ local function AdoptCharacterSettings(force)
         if PriestlyAccountDB[SEED_MARKER] ~= nil then return 0 end
         -- Nobody seeded, but the shared settings are not untouched either:
         -- an alt logged in first and the player then changed something in the
-        -- options panel. Those are deliberate choices about the shared table,
+        -- options pages. Those are deliberate choices about the shared table,
         -- and a character logging in later must not silently undo them. The
         -- same test as for a legacy table - different from the defaults -
         -- because that is what "somebody chose this" means either side.
@@ -353,7 +367,7 @@ local function AdoptCharacterSettings(force)
     -- the default rather than keep whichever other character's value happens
     -- to be sitting there - "use this character's settings" has to mean it.
     for key, default in pairs(DEFAULTS) do
-        if legacy[key] == nil and PriestlyAccountDB[key] ~= default then
+        if legacy[key] == nil and not SHARED_ONLY[key] and PriestlyAccountDB[key] ~= default then
             PriestlyAccountDB[key] = default
             applied = applied + 1
         end
@@ -455,6 +469,22 @@ function Priestly_EnsureDefaults()
         end
     end
 
+    -- A choice that holds something no page can write goes back to its default:
+    -- the rule or the window would read it one way and the page show another
+    -- (an invalid shadowMode runs as detect, and the shared menu shows Always).
+    local function Repair(key, good)
+        if good then return end
+        PriestlyAccountDB[key] = DEFAULTS[key]
+        settings:Changed(key)
+    end
+    local shadowMode, groupMode = PriestlyAccountDB.shadowMode, PriestlyAccountDB.groupMode
+    local count = PriestlyAccountDB.groupMinCount
+    Repair("shadowMode", shadowMode == "always" or shadowMode == "detect" or shadowMode == "instance")
+    Repair("buffDuration", type(PriestlyAccountDB.buffDuration) == "boolean")
+    Repair("groupMode", groupMode == "always" or groupMode == "min" or groupMode == "never")
+    Repair("groupMinCount", type(count) == "number" and count >= 1 and count <= 40
+        and count == math.floor(count))
+
     if PriestlyAccountDB.shadowInstances == nil then
         PriestlyAccountDB.shadowInstances = {}
     end
@@ -547,13 +577,10 @@ end
 -- per-character release; for everyone else there is nothing to adopt and it
 -- says so rather than pretending.
 --
--- Returns how many settings were applied, and whether the options panel is
--- showing stale widgets: it is built once and its controls keep the values
--- they were built with, so the honest thing is to say a reload is needed
--- rather than silently leave the panel disagreeing with the addon.
+-- Returns how many settings were applied.
 function Priestly_AdoptCharacterSettings()
     local applied = AdoptCharacterSettings(true)
-    if applied == 0 then return 0, false end
+    if applied == 0 then return 0 end
 
     -- The flavor migration may prune what was just copied, so run it before
     -- anything reads the result.
@@ -568,7 +595,8 @@ function Priestly_AdoptCharacterSettings()
 
     if Priestly_ApplyAlpha then Priestly_ApplyAlpha() end
     if Priestly_ForceRebuild then Priestly_ForceRebuild() end
-    return applied, Priestly_ConfigPanelBuilt()
+    if ns.RefreshOptions then ns.RefreshOptions() end
+    return applied
 end
 
 function Priestly_TrackPets()
@@ -580,14 +608,6 @@ function Priestly_IsBuffEnabled(defId)
     -- Shadow Protection has no toggle of its own: its mode decides.
     local key = PRIEST.enabledKeys[defId]
     return key == nil or PriestlyAccountDB[key] ~= false
-end
-
--- The mode the Shadow Protection row follows, as the shared rule reads it: a
--- saved value that isn't a mode is the default, detect. The panel shows this one.
-local function ShadowMode()
-    for _, def in ipairs(PRIEST.defs) do
-        if def.id == "shadow" then return ns.family.Mode(ns.host, PRIEST, def) end
-    end
 end
 
 function Priestly_GetFrameAlpha()
@@ -621,6 +641,22 @@ end
 
 function Priestly_ShowSolo()
     return PriestlyAccountDB and PriestlyAccountDB.showSolo == true
+end
+
+-- PallyPower's "Buff Duration", its polarity and its default: false, a row's
+-- left click casts the group Prayer at will; true, only when somebody needs it
+-- (LibGroupBuffs r44).
+function Priestly_BuffDuration()
+    return PriestlyAccountDB ~= nil and PriestlyAccountDB.buffDuration == true
+end
+
+-- When that click may spend a candle at all (LibGroupBuffs r45): nil whenever
+-- it would, 0 never, N only when at least N members need it.
+function Priestly_GroupMin()
+    local mode = PriestlyAccountDB and PriestlyAccountDB.groupMode
+    if mode == "never" then return 0 end
+    if mode == "min" then return PriestlyAccountDB.groupMinCount end
+    return nil
 end
 
 -- ─── Has Blizzard fixed it? ─────────────────────────────────────────────────
@@ -661,695 +697,13 @@ detectFrame:SetScript("OnEvent", function(self, event, isInitialLogin, isReloadi
     end
 end)
 
--- ═════════════════════════════════════════════════════════════════════════════
--- OPTIONS PANEL  –  Two tabs: Settings | Instances
--- ═════════════════════════════════════════════════════════════════════════════
-
-local panel = CreateFrame("Frame", "PriestlyOptionsPanel")
-panel.name = ADDON_NAME
-
--- ─── Widget helpers ─────────────────────────────────────────────────────────
---
--- The TBC build leaned on InterfaceOptionsCheckButtonTemplate and
--- OptionsSliderTemplate. Neither is part of the Retail UI this client ships,
--- and a missing template makes CreateFrame throw - a load blocker, not a
--- cosmetic problem. So: ask for a template, accept that it may not be there,
--- and draw our own art when it is not.
-
-local CHECK_ART = {
-    normal    = "Interface\\Buttons\\UI-CheckBox-Up",
-    pushed    = "Interface\\Buttons\\UI-CheckBox-Down",
-    highlight = "Interface\\Buttons\\UI-CheckBox-Highlight",
-    checked   = "Interface\\Buttons\\UI-CheckBox-Check",
-}
-
--- Returns frame, templateApplied.
---
--- Never returns nil: callers go straight on to :SetPoint() and a nil here would
--- just move the load-blocking error one line down, which is the opposite of the
--- point. If the template is missing we fall back to a bare frame; if even that
--- fails nothing about the UI can work anyway, so let it raise.
-local function SafeFrame(frameType, name, parent, template, proof)
-    if template then
-        local ok, f = pcall(CreateFrame, frameType, name, parent, template)
-        if ok and f then
-            -- `proof` names a region the template is supposed to bring. Without
-            -- it we cannot tell an applied template from a missing one, because
-            -- a missing template does not throw - CreateFrame just returns a
-            -- bare frame (docs/FOREVER-PROBE.md).
-            local applied = true
-            if proof then
-                applied = f[proof] ~= nil
-                    or (f.GetName and f:GetName() and _G[f:GetName() .. proof] ~= nil)
-            end
-            return f, applied
-        end
-    end
-    return CreateFrame(frameType, name, parent), false
-end
-
--- A check button that looks right whether or not the template exists, with a
--- label we own (template label fields have moved around between UI versions).
-local function MakeCheckButton(parent, name, label, labelWidth)
-    local cb, templated = SafeFrame("CheckButton", name, parent, "UICheckButtonTemplate", "text")
-    cb:SetSize(24, 24)
-    if not templated then
-        cb:SetNormalTexture(CHECK_ART.normal)
-        cb:SetPushedTexture(CHECK_ART.pushed)
-        cb:SetHighlightTexture(CHECK_ART.highlight)
-        cb:SetCheckedTexture(CHECK_ART.checked)
-    end
-    local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    fs:SetPoint("LEFT", cb, "RIGHT", 2, 0)
-    fs:SetJustifyH("LEFT")
-    if labelWidth then fs:SetWidth(labelWidth) end
-    fs:SetText(label or "")
-    cb.label = fs
-    return cb
-end
-
--- GetStringHeight returns 0 for a FontString that has not been laid out yet,
--- which is the normal state inside a scroll child built during OnShow. `0 or 16`
--- is 0 in Lua, so every one of these needs a real check or the next control
--- lands on top of the text.
-local function TextHeight(fs, fallback)
-    local h = fs and fs:GetStringHeight()
-    if not h or h <= 0 then return fallback or 16 end
-    return h
-end
-
--- One rebuild per click. ForceRebuild already re-runs everything
--- ScheduleRefresh would, so asking for both queued two complete passes - roster
--- gather, aura scan, SetAttribute on every secure row - 250ms apart.
-local function RefreshShadowRow()
-    if Priestly_ForceRebuild then Priestly_ForceRebuild() end
-end
-
-local function MakeHeader(parent, yRef, text, width)
-    yRef.v = yRef.v - 14
-    local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    fs:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, yRef.v)
-    fs:SetText(text)
-    local textH = TextHeight(fs)
-    yRef.v = yRef.v - textH - 2
-    local line = parent:CreateTexture(nil, "ARTWORK")
-    line:SetColorTexture(0.40, 0.40, 0.65, 0.45)
-    line:SetHeight(1)
-    line:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, yRef.v)
-    line:SetWidth(width or 480)
-    yRef.v = yRef.v - 8
-end
-
-local function MakeCheckbox(parent, yRef, label, dbKey, onChange)
-    yRef.v = yRef.v - 4
-    local cb = MakeCheckButton(parent, "PriestlyCB_"..dbKey, label)
-    cb:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, yRef.v)
-    cb:SetChecked(PriestlyAccountDB[dbKey] ~= false)
-    cb:SetScript("OnClick", function(self)
-        Priestly_SetConfig(dbKey, self:GetChecked() and true or false)
-        if onChange then onChange(self:GetChecked()) end
-        RefreshShadowRow()
-    end)
-    yRef.v = yRef.v - 26
-    return cb
-end
-
-local function MakeDesc(parent, yRef, text, indent)
-    indent = indent or 32
-    local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    fs:SetPoint("TOPLEFT", parent, "TOPLEFT", indent, yRef.v)
-    fs:SetWidth(440)
-    fs:SetJustifyH("LEFT")
-    fs:SetText("|cff999999"..text.."|r")
-    yRef.v = yRef.v - (TextHeight(fs) + 6)
-    return fs
-end
-
--- A labelled slider with its own track, fill and value readout.
---
--- Template-free: OptionsSliderTemplate belongs to the Classic options UI and
--- is not guaranteed here, so the track and fill are ours and the Slider frame
--- only carries a thumb and the input handling.
---
--- Written as a builder the day a SECOND slider was needed, rather than copied.
--- Two copies of sixty lines is how the window policy came to hold seven
--- defects in three addons (LibGroupBuffs#22).
-local function MakeSlider(parent, y, opt)
-    local SLIDER_W = 220
-
-    local label = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    label:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y.v)
-    label:SetText(opt.label)
-    y.v = y.v - 18
-
-    local trackBg = parent:CreateTexture(nil, "BACKGROUND")
-    trackBg:SetColorTexture(0.10, 0.10, 0.18, 0.95)
-    trackBg:SetSize(SLIDER_W, 10)
-    trackBg:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y.v - 6)
-
-    for _, info in ipairs({
-        { "TOPLEFT", "TOPRIGHT" },
-        { "BOTTOMLEFT", "BOTTOMRIGHT" },
-    }) do
-        local t = parent:CreateTexture(nil, "BORDER")
-        t:SetColorTexture(0.35, 0.35, 0.55, 0.80)
-        t:SetHeight(1)
-        t:SetPoint(info[1], trackBg, info[1])
-        t:SetPoint(info[2], trackBg, info[2])
-    end
-    for _, side in ipairs({ "LEFT", "RIGHT" }) do
-        local t = parent:CreateTexture(nil, "BORDER")
-        t:SetColorTexture(0.35, 0.35, 0.55, 0.80)
-        t:SetWidth(1)
-        t:SetPoint("TOP" .. side, trackBg, "TOP" .. side)
-        t:SetPoint("BOTTOM" .. side, trackBg, "BOTTOM" .. side)
-    end
-
-    local trackFill = parent:CreateTexture(nil, "ARTWORK")
-    trackFill:SetColorTexture(0.40, 0.40, 0.72, 0.75)
-    trackFill:SetPoint("TOPLEFT", trackBg, "TOPLEFT", 1, -1)
-    trackFill:SetHeight(8)
-
-    local slider = CreateFrame("Slider", opt.name, parent)
-    slider:SetPoint("TOPLEFT", parent, "TOPLEFT", 4, y.v)
-    slider:SetSize(SLIDER_W + 8, 18)
-    slider:SetOrientation("HORIZONTAL")
-    slider:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
-    local thumb = slider:GetThumbTexture()
-    if thumb then thumb:SetSize(16, 18) end
-    slider:SetMinMaxValues(opt.min, opt.max)
-    slider:SetValueStep(opt.step)
-    if slider.SetObeyStepOnDrag then slider:SetObeyStepOnDrag(true) end
-
-    local function saved()
-        local v = PriestlyAccountDB and PriestlyAccountDB[opt.key]
-        return type(v) == "number" and v or opt.default
-    end
-    slider:SetValue(saved())
-
-    local lowTxt = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    lowTxt:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", 2, 2)
-    lowTxt:SetText(opt.lowText)
-    local highTxt = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    highTxt:SetPoint("TOPRIGHT", slider, "BOTTOMRIGHT", -2, 2)
-    highTxt:SetText(opt.highText)
-
-    local valTxt = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    valTxt:SetPoint("LEFT", slider, "RIGHT", 10, 0)
-    valTxt:SetText(opt.format(saved()))
-
-    local function UpdateFill()
-        local lo, hi = slider:GetMinMaxValues()
-        local pct = (slider:GetValue() - lo) / (hi - lo)
-        trackFill:SetWidth(math.max(1, pct * (SLIDER_W - 2)))
-    end
-
-    -- Snapped to the step here as well as on the slider: SetValueStep does not
-    -- bind on every path, and a value between steps writes a setting no other
-    -- control can produce.
-    local snap = 1 / opt.step
-    slider:SetScript("OnValueChanged", function(self, value)
-        value = math.floor(value * snap + 0.5) / snap
-        Priestly_SetConfig(opt.key, value)
-        valTxt:SetText(opt.format(value))
-        UpdateFill()
-        if opt.onChange then opt.onChange(value) end
-    end)
-
-    slider:HookScript("OnShow", function() C_Timer.After(0.02, UpdateFill) end)
-    C_Timer.After(0.1, UpdateFill)
-
-    y.v = y.v - 40
-    if opt.desc then MakeDesc(parent, y, opt.desc, 4) end
-    return slider
-end
-
-local function MakeRadioGroup(parent, yRef, options, currentKey, onSelect)
-    local radios = {}
-    for _, opt in ipairs(options) do
-        yRef.v = yRef.v - 4
-        -- UIRadioButtonTemplate ships on this client, but fall back to the
-        -- checkbox art rather than risk a load-blocking CreateFrame throw.
-        local rb, templated = SafeFrame("CheckButton", "PriestlyRB_"..opt.key, parent,
-            "UIRadioButtonTemplate", "text")
-        rb:SetPoint("TOPLEFT", parent, "TOPLEFT", 4, yRef.v)
-        if not templated then
-            rb:SetSize(20, 20)
-            rb:SetNormalTexture(CHECK_ART.normal)
-            rb:SetHighlightTexture(CHECK_ART.highlight)
-            rb:SetCheckedTexture(CHECK_ART.checked)
-        end
-        local textObj = rb.text or rb.Text or (rb:GetName() and _G[rb:GetName().."Text"])
-        if not textObj then
-            textObj = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-            textObj:SetPoint("LEFT", rb, "RIGHT", 4, 0)
-            textObj:SetJustifyH("LEFT")
-        end
-        textObj:SetText(opt.label)
-        textObj:SetFontObject("GameFontHighlight")
-        rb._key = opt.key
-        radios[#radios+1] = rb
-        rb:SetScript("OnClick", function(self)
-            for _, other in ipairs(radios) do
-                other:SetChecked(other._key == self._key)
-            end
-            onSelect(self._key)
-        end)
-        yRef.v = yRef.v - 22
-    end
-    -- Set initial state AFTER all are built
-    for _, rb in ipairs(radios) do
-        rb:SetChecked(rb._key == currentKey)
-    end
-    return radios
-end
-
--- ─── Instance tab builder ───────────────────────────────────────────────────
-
--- Changing which instances count can add or remove the Shadow Protection row,
--- so every control that touches the list has to ask for the same refresh - the
--- bulk buttons once did not, leaving the row stale until something unrelated
--- rebuilt the UI.
-local function BuildInstanceTab(parent, instanceDB, panelWidth)
-    local scroll = SafeFrame("ScrollFrame", parent:GetName().."Scroll", parent,
-        "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 0, 0)
-    scroll:SetPoint("BOTTOMRIGHT", -16, 0)
-
-    local child = CreateFrame("Frame", parent:GetName().."Child")
-    child:SetSize(panelWidth, 800)
-    scroll:SetScrollChild(child)
-
-    local iy = { v = 0 }
-
-    iy.v = iy.v - 4
-    local desc = child:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    desc:SetPoint("TOPLEFT", child, "TOPLEFT", 0, iy.v)
-    desc:SetWidth(panelWidth - 20)
-    desc:SetJustifyH("LEFT")
-    desc:SetText("|cff999999When Shadow Protection is set to \"by instance\" in Settings, " ..
-        "it activates when you zone into a checked instance. " ..
-        "Hover an instance name for encounter details. " ..
-        "Instances are pre-checked when their bosses deal significant shadow damage - or, for " ..
-        "Forever's own raids, because nothing is known about them yet and a raid is where " ..
-        "missing the buff costs the most. " ..
-        "Either way the row only appears once you have learned Shadow Protection.|r")
-    iy.v = iy.v - (TextHeight(desc, 32) + 10)
-
-    -- Group by category
-    local categories = {}
-    local catOrder = {}
-    for _, entry in ipairs(instanceDB) do
-        local cat = entry.category
-        if not categories[cat] then
-            categories[cat] = {}
-            catOrder[#catOrder+1] = cat
-        end
-        categories[cat][#categories[cat]+1] = entry
-    end
-
-    local COL_W  = 220
-    local COL_GAP = 20
-    local ROW_H  = 24
-    local allCheckboxes = {}
-
-    for _, cat in ipairs(catOrder) do
-        MakeHeader(child, iy, cat, panelWidth)
-
-        local entries = categories[cat]
-        local numCols = 2
-        local numRows = math.ceil(#entries / numCols)
-        local startY = iy.v
-
-        for idx, entry in ipairs(entries) do
-            local instKey     = entry.key
-            local instName    = entry.label or entry.key
-            local tooltip     = entry.tooltip or ""
-            local col = math.floor((idx - 1) / numRows)
-            local row = (idx - 1) % numRows
-            local xOff = col * (COL_W + COL_GAP)
-            local yOff = startY - row * ROW_H
-
-            -- The index restarts per category, so a per-category suffix would
-            -- give Naxxramas and Scholomance the same global name and _G would
-            -- keep only one of them.
-            local icb = MakeCheckButton(child,
-                "PriestlyInst_" .. parent:GetName() .. "_" .. instKey:gsub("%W", ""),
-                instName, COL_W - 28)
-            icb:SetPoint("TOPLEFT", child, "TOPLEFT", xOff, yOff)
-            icb:SetChecked(PriestlyAccountDB.shadowInstances[instKey] == true)
-            icb._instKey = instKey
-
-            icb:SetScript("OnClick", function(self)
-                Priestly_SetShadowInstance(self._instKey, self:GetChecked() and true or false)
-                RefreshShadowRow()
-            end)
-
-            -- Tooltip on hover showing encounter info
-            if tooltip ~= "" then
-                icb:HookScript("OnEnter", function(self)
-                    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                    GameTooltip:AddLine(instName, 1.0, 0.82, 0.22)
-                    GameTooltip:AddLine(" ")
-                    GameTooltip:AddLine("Shadow encounters:", 0.60, 0.60, 0.85)
-                    -- Word-wrap the tooltip text
-                    GameTooltip:AddLine(tooltip, 1, 1, 1, true)
-                    GameTooltip:Show()
-                end)
-                icb:HookScript("OnLeave", function()
-                    GameTooltip:Hide()
-                end)
-            end
-
-            allCheckboxes[#allCheckboxes+1] = icb
-        end
-
-        iy.v = startY - numRows * ROW_H - 4
-    end
-
-    -- Buttons row
-    iy.v = iy.v - 6
-    local btnAll = SafeFrame("Button", parent:GetName().."All", child, "UIPanelButtonTemplate")
-    btnAll:SetSize(90, 22)
-    btnAll:SetPoint("TOPLEFT", child, "TOPLEFT", 0, iy.v)
-    btnAll:SetText("Select All")
-    btnAll:SetScript("OnClick", function()
-        for _, entry in ipairs(instanceDB) do
-            Priestly_SetShadowInstance(entry.key, true)
-        end
-        for _, cb in ipairs(allCheckboxes) do cb:SetChecked(true) end
-        RefreshShadowRow()
-    end)
-
-    local btnNone = SafeFrame("Button", parent:GetName().."None", child, "UIPanelButtonTemplate")
-    btnNone:SetSize(90, 22)
-    btnNone:SetPoint("LEFT", btnAll, "RIGHT", 8, 0)
-    btnNone:SetText("Deselect All")
-    btnNone:SetScript("OnClick", function()
-        for _, entry in ipairs(instanceDB) do
-            Priestly_SetShadowInstance(entry.key, false)
-        end
-        for _, cb in ipairs(allCheckboxes) do cb:SetChecked(false) end
-        RefreshShadowRow()
-    end)
-
-    local btnDefaults = SafeFrame("Button", parent:GetName().."Defaults", child, "UIPanelButtonTemplate")
-    btnDefaults:SetSize(110, 22)
-    btnDefaults:SetPoint("LEFT", btnNone, "RIGHT", 8, 0)
-    btnDefaults:SetText("Reset Defaults")
-    btnDefaults:SetScript("OnClick", function()
-        for _, entry in ipairs(instanceDB) do
-            Priestly_SetShadowInstance(entry.key, entry.default)
-        end
-        for _, cb in ipairs(allCheckboxes) do
-            if cb._instKey then
-                for _, entry in ipairs(instanceDB) do
-                    if entry.key == cb._instKey then
-                        cb:SetChecked(entry.default)
-                        break
-                    end
-                end
-            end
-        end
-        RefreshShadowRow()
-    end)
-
-    iy.v = iy.v - 30
-    child:SetHeight(math.abs(iy.v) + 20)
-
-    return scroll
-end
-
--- ─── Build the panel ────────────────────────────────────────────────────────
-
-local function BuildPanel(panel)
-    if panel._built then return end
-    panel._built = true
-    Priestly_EnsureDefaults()
-
-    local PANEL_W = 490
-
-    -- ── Title ───────────────────────────────────────────────────────────────
-    local titleFs = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
-    titleFs:SetPoint("TOPLEFT", panel, "TOPLEFT", 14, -14)
-    titleFs:SetText("|cff99ddffPriestly|r")
-
-    local verFs = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    verFs:SetPoint("LEFT", titleFs, "RIGHT", 6, 0)
-    verFs:SetText("|cff555577" ..
-        API.AddonVersion(ADDON_NAME)
-        .. "|r")
-
-    -- ── Tab bar ─────────────────────────────────────────────────────────────
-    local TAB_Y = -38
-    local tabNames = { "Settings", "Instances" }
-    local tabButtons = {}
-    local tabFrames  = {}
-
-    local function SelectTab(idx)
-        for i, btn in ipairs(tabButtons) do
-            if i == idx then
-                btn:SetNormalFontObject("GameFontHighlight")
-                btn.bg:SetColorTexture(0.15, 0.15, 0.25, 0.90)
-                btn.underline:Show()
-            else
-                btn:SetNormalFontObject("GameFontNormalSmall")
-                btn.bg:SetColorTexture(0.08, 0.08, 0.15, 0.60)
-                btn.underline:Hide()
-            end
-        end
-        for i, f in ipairs(tabFrames) do
-            if i == idx then f:Show() else f:Hide() end
-        end
-    end
-
-    local tabX = 14
-    for i, name in ipairs(tabNames) do
-        local btnW = 100
-        local btn = CreateFrame("Button", "PriestlyTab"..i, panel)
-        btn:SetSize(btnW, 24)
-        btn:SetPoint("TOPLEFT", panel, "TOPLEFT", tabX, TAB_Y)
-        btn:SetNormalFontObject("GameFontNormalSmall")
-        btn:SetText(name)
-
-        btn.bg = btn:CreateTexture(nil, "BACKGROUND")
-        btn.bg:SetAllPoints()
-        btn.bg:SetColorTexture(0.08, 0.08, 0.15, 0.60)
-
-        btn.underline = btn:CreateTexture(nil, "ARTWORK")
-        btn.underline:SetColorTexture(0.55, 0.55, 0.85, 0.80)
-        btn.underline:SetHeight(2)
-        btn.underline:SetPoint("BOTTOMLEFT",  btn, "BOTTOMLEFT",  2, 0)
-        btn.underline:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -2, 0)
-        btn.underline:Hide()
-
-        btn:SetScript("OnClick", function() SelectTab(i) end)
-        tabButtons[i] = btn
-        tabX = tabX + btnW + 4
-    end
-
-    local tabSep = panel:CreateTexture(nil, "ARTWORK")
-    tabSep:SetColorTexture(0.30, 0.30, 0.50, 0.40)
-    tabSep:SetHeight(1)
-    tabSep:SetPoint("TOPLEFT",  panel, "TOPLEFT",  14, TAB_Y - 26)
-    tabSep:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -14, TAB_Y - 26)
-
-    local CONTENT_TOP = TAB_Y - 32
-
-    -- ═════════════════════════════════════════════════════════════════════════
-    -- TAB 1: Settings
-    -- ═════════════════════════════════════════════════════════════════════════
-
-    local settingsScroll = SafeFrame("ScrollFrame", "PriestlySettingsScroll", panel,
-        "UIPanelScrollFrameTemplate")
-    settingsScroll:SetPoint("TOPLEFT", panel, "TOPLEFT", 14, CONTENT_TOP)
-    settingsScroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -30, 10)
-
-    local settingsChild = CreateFrame("Frame", "PriestlySettingsChild")
-    settingsChild:SetSize(PANEL_W, 600)
-    settingsScroll:SetScrollChild(settingsChild)
-    tabFrames[1] = settingsScroll
-
-    local y = { v = 0 }
-
-    -- ── General ──────────────────────────────────────────────────────────────
-    MakeHeader(settingsChild, y, "General", PANEL_W)
-    MakeCheckbox(settingsChild, y,
-        "Show when solo (always display, even outside a group)", "showSolo",
-        function(enabled)
-            -- Immediately show or hide via the dedicated handler
-            if Priestly_OnSoloToggle then Priestly_OnSoloToggle(enabled) end
-        end)
-    MakeDesc(settingsChild, y,
-        "The Priestly frame stays visible without a party or raid. Use /priestly hide to close.")
-
-    -- ── Buff Tracking ────────────────────────────────────────────────────────
-    MakeHeader(settingsChild, y, "Buff Tracking", PANEL_W)
-    MakeCheckbox(settingsChild, y, "Track |cffffffffPower Word: Fortitude|r / Prayer of Fortitude", "trackFort")
-    MakeCheckbox(settingsChild, y, "Track |cffffffffDivine Spirit|r / Prayer of Spirit", "trackSpirit")
-
-    -- ── Shadow Protection ────────────────────────────────────────────────────
-    MakeHeader(settingsChild, y, "Shadow Protection", PANEL_W)
-
-    y.v = y.v - 2
-    local shadowDesc = settingsChild:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    shadowDesc:SetPoint("TOPLEFT", settingsChild, "TOPLEFT", 0, y.v)
-    shadowDesc:SetWidth(PANEL_W)
-    shadowDesc:SetJustifyH("LEFT")
-    shadowDesc:SetText("|cffccccccChoose when Shadow Protection appears in the buff tracker.|r")
-    y.v = y.v - (TextHeight(shadowDesc) + 8)
-
-    MakeRadioGroup(settingsChild, y, {
-        { key = "always",   label = "Always show Shadow Protection" },
-        { key = "detect",   label = "Show when detected on a group member" },
-        { key = "instance", label = "Show by instance (configure in the |cff99ddffInstances|r tab)" },
-    }, ShadowMode(), function(key)
-        Priestly_SetConfig("shadowMode", key)
-        if Priestly_ForceRebuild then Priestly_ForceRebuild() end
-    end)
-
-    MakeDesc(settingsChild, y,
-        "\"Detected\" shows it when any group member already has the buff. " ..
-        "\"By instance\" activates it when you enter a checked instance.", 8)
-
-    -- ── Pet Tracking ─────────────────────────────────────────────────────────
-    MakeHeader(settingsChild, y, "Pet Tracking", PANEL_W)
-    MakeCheckbox(settingsChild, y, "Track other pets", "trackPets")
-    MakeDesc(settingsChild, y,
-        "Hunter and Warlock pets are never listed: on Forever they scale from their master. " ..
-        "Other pets in your group appear in a separate group at the bottom of the frame.")
-
-    -- ── Appearance ───────────────────────────────────────────────────────────
-    MakeHeader(settingsChild, y, "Appearance", PANEL_W)
-
-    y.v = y.v - 4
-    MakeSlider(settingsChild, y, {
-        name    = "PriestlyAlphaSlider",
-        label   = "Frame Opacity",
-        key     = "frameAlpha",
-        min     = 0.20, max = 1.00, step = 0.05, default = 0.96,
-        format  = function(v) return string.format("%d%%", v * 100) end,
-        lowText = "20%", highText = "100%",
-        desc    = "Controls the background opacity of the main Priestly frame and popover.",
-        onChange = function() if Priestly_ApplyAlpha then Priestly_ApplyAlpha() end end,
-    })
-
-    MakeSlider(settingsChild, y, {
-        name    = "PriestlyScaleSlider",
-        label   = "Frame Size",
-        key     = "frameScale",
-        min     = 0.70, max = 2.00, step = 0.05, default = 1.00,
-        format  = function(v) return string.format("%d%%", v * 100) end,
-        lowText = "70%", highText = "200%",
-        desc    = "How large the window is drawn. Priestly's sizes were chosen for a different "
-            .. "client, and this one's interface scale can make them look small - so this is here "
-            .. "rather than asking you to change the game's whole UI scale.",
-        -- A rebuild rather than applying it here: both frames parent secure
-        -- buttons, so the library refuses to resize them mid-fight and carries
-        -- it out when the fight ends.
-        onChange = function() if Priestly_ForceRebuild then Priestly_ForceRebuild() end end,
-    })
-
-    y.v = y.v - 6
-    MakeCheckbox(settingsChild, y, "Lock frame position", "lockFrame")
-    MakeDesc(settingsChild, y,
-        "Stops the window being dragged by the header. |cff999999/priestly reset|r still recentres "
-        .. "it, so a locked window can always be recovered.")
-    MakeCheckbox(settingsChild, y, "Show click hints on mouseover", "showClickHints")
-    MakeDesc(settingsChild, y,
-        "Hovering a row explains what each mouse button will cast, and on whom. What left-click "
-        .. "does depends on which spells you know, so it is worth reading once.")
-
-    y.v = y.v - 10
-    local sideLabel = settingsChild:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    sideLabel:SetPoint("TOPLEFT", settingsChild, "TOPLEFT", 0, y.v)
-    sideLabel:SetText("Popover Side")
-    -- Reserve the label's own height, as every sibling does. MakeRadioGroup
-    -- anchors a ~20px button by its TOPLEFT and only subtracts 4 of its own,
-    -- so a smaller step here puts the first radio through the label.
-    y.v = y.v - 18
-
-    MakeRadioGroup(settingsChild, y, {
-        { key = "auto",  label = "Automatic - open it wherever there is room" },
-        { key = "left",  label = "Always on the left" },
-        { key = "right", label = "Always on the right" },
-    }, Priestly_PopoverSide(), function(key)
-        Priestly_SetConfig("popoverSide", key)
-        -- The side is chosen fresh every time the popover opens, so the next
-        -- hover would pick this up on its own. The rebuild is for the popover
-        -- that is open right now: UpdateUI re-anchors it, so the change shows
-        -- without having to move the mouse away and back.
-        if Priestly_ForceRebuild then Priestly_ForceRebuild() end
-    end)
-
-    MakeDesc(settingsChild, y,
-        "Which side of the frame the per-member popover opens on. Automatic follows the frame: "
-        .. "put Priestly on the left of your screen and the popover opens to the right.", 4)
-
-    settingsChild:SetHeight(math.abs(y.v) + 20)
-
-    -- ═════════════════════════════════════════════════════════════════════════
-    -- TAB 2: Instances
-    -- ═════════════════════════════════════════════════════════════════════════
-
-    local instContainer = CreateFrame("Frame", "PriestlyInstanceContainer", panel)
-    instContainer:SetPoint("TOPLEFT", panel, "TOPLEFT", 14, CONTENT_TOP)
-    instContainer:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -14, 10)
-    tabFrames[2] = instContainer
-
-    BuildInstanceTab(instContainer, INSTANCE_DB, PANEL_W)
-
-    -- ── Default to Settings tab ─────────────────────────────────────────────
-    SelectTab(1)
-end
-
--- Its controls are created once, with the values they had then, and nothing
--- re-syncs them - so a change made outside the panel leaves it disagreeing.
--- `/priestly adopt` asks this so it can say a reload is needed rather than
--- let the panel quietly lie.
-function Priestly_ConfigPanelBuilt()
-    return panel._built == true
-end
-
-panel:SetScript("OnShow", function(self) BuildPanel(self) end)
-
--- ─── Register ───────────────────────────────────────────────────────────────
-
--- Retail's Settings framework only. InterfaceOptions_AddCategory belongs to
--- the UI this client replaced.
-local function RegisterPanel()
-    if Settings and Settings.RegisterCanvasLayoutCategory then
-        local category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)
-        Settings.RegisterAddOnCategory(category)
-        panel._category = category
-    end
-end
-
-local regFrame = CreateFrame("Frame")
-Priestly.RegisterEvents(regFrame, "PLAYER_LOGIN")
-regFrame:SetScript("OnEvent", function()
-    Priestly_EnsureDefaults()
-    RegisterPanel()
-end)
-
-function Priestly_OpenConfig()
-    if Settings and Settings.OpenToCategory and panel._category then
-        Settings.OpenToCategory(panel._category:GetID())
-    else
-        DEFAULT_CHAT_FRAME:AddMessage(
-            "|cff99ddff[Priestly]|r Options are in Game Menu > Options > AddOns > Priestly.")
-    end
-end
-
 -- ─── Test seam ───────────────────────────────────────────────────────────────
 
 Priestly._testConfig = {
-    TextHeight    = TextHeight,
     INSTANCE_DB   = INSTANCE_DB,
     DEFAULTS      = DEFAULTS,
     FLAVOR        = FLAVOR,
     DurationStore = DurationStore,
-    ShadowMode    = ShadowMode,
     -- The key that records which character the shared settings came from.
     -- Exported so a test names it once rather than spelling it everywhere.
     SEED_MARKER = SEED_MARKER,

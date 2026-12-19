@@ -434,4 +434,53 @@ H.eq(Priestly_ShowClickHints(), false, "turning them off is respected")
 PriestlyAccountDB.showClickHints = nil
 H.eq(Priestly_ShowClickHints(), true, "an older PriestlyAccountDB still gets hints")
 
+------------------------------------------------------------
+-- What a left click in a group may cast (#162)
+------------------------------------------------------------
+
+H.eq(Priestly_BuffDuration(), false, "by default a left click casts the Prayer at will")
+H.eq(Priestly_GroupMin(), nil, "whoever needs it")
+PriestlyAccountDB.buffDuration = true
+H.eq(Priestly_BuffDuration(), true, "skipping needless recasts is reported")
+for _, case in ipairs({ { "never", 0 }, { "min", 5 }, { "always", nil } }) do
+    PriestlyAccountDB.groupMode, PriestlyAccountDB.groupMinCount = case[1], 5
+    H.eq(Priestly_GroupMin(), case[2], "the minimum for " .. case[1])
+end
+
+-- An account from before the settings gets the defaults, and the rest is kept.
+PriestlyAccountDB = { trackFort = false, flavor = TC.FLAVOR }
+Priestly_EnsureDefaults()
+H.eq(PriestlyAccountDB.buffDuration, false, "an older account is backfilled")
+H.eq(PriestlyAccountDB.groupMode, "always", "with every key")
+H.eq(PriestlyAccountDB.groupMinCount, 3, "and the count")
+H.eq(PriestlyAccountDB.trackFort, false, "and keeps what it had")
+
+-- A value no page can write goes back to its default, through the one hook
+-- every change is reported to. A good one is left alone, and not reported.
+local function login(key, value)
+    PriestlyAccountDB[key] = value
+    local old, reported = Priestly_OnConfigChanged, {}
+    Priestly_OnConfigChanged = function(k) reported[#reported + 1] = k end
+    Priestly_EnsureDefaults()
+    Priestly_OnConfigChanged = old
+    return PriestlyAccountDB[key], table.concat(reported, ",")
+end
+for _, case in ipairs({
+    { "buffDuration", "yes" }, { "buffDuration", 1 }, { "groupMode", "sometimes" }, { "groupMode", true },
+    { "groupMinCount", 0 }, { "groupMinCount", 41 }, { "groupMinCount", 2.5 }, { "groupMinCount", "3" },
+    { "groupMinCount", 0 / 0 }, { "shadowMode", "sometimes" }, { "shadowMode", false },
+}) do
+    local value, reported = login(case[1], case[2])
+    H.eq(value, TC.DEFAULTS[case[1]], case[1] .. " = " .. tostring(case[2]) .. " is repaired")
+    H.eq(reported, case[1], "and reported")
+end
+for _, case in ipairs({
+    { "buffDuration", true }, { "groupMode", "never" }, { "groupMode", "min" }, { "groupMinCount", 1 },
+    { "groupMinCount", 40 }, { "shadowMode", "always" }, { "shadowMode", "instance" },
+}) do
+    local value, reported = login(case[1], case[2])
+    H.eq(value, case[2], case[1] .. " = " .. tostring(case[2]) .. " is kept")
+    H.eq(reported, "", "and nothing is reported")
+end
+
 H.done("test_config")

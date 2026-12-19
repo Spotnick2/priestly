@@ -25,9 +25,11 @@ This is the **World of Warcraft: Forever** edition (client 1.60.1, Interface `16
 
 * **One row per group, per buff** — colour-coded by how many people are missing it, with the lowest
   remaining timer on the bar.
-* **One-click buffing** — left-click casts the group Prayer; right-click casts the single-target
-  spell on someone missing the buff, or when everyone has it, on whoever's runs out first. No
-  targeting.
+* **One-click buffing** — in a group, left-click casts the group Prayer; right-click casts the
+  single-target spell on someone missing the buff, or when everyone has it, on whoever's runs out
+  first. No targeting.
+* **You decide when a candle is spent** — let left-click cast the Prayer whenever you click, only
+  when enough members need it (you set how many), or never. It can also skip a Prayer nobody needs.
 * **Works before you have the Prayers** — while you only know the single-target spells, left-click
   simply buffs whoever needs it. Nothing is wired to a spell you do not have.
 * **Per-member popover** — mouse over a row for the full list with range indicators and per-person
@@ -42,8 +44,8 @@ This is the **World of Warcraft: Forever** edition (client 1.60.1, Interface `16
   only inside instances you pick. Set to "when someone has it", a window that closed itself for
   lack of rows comes back when someone gets Shadow Protection, or when the fight ends if it
   happens in combat. A window you closed yourself stays closed.
-* **Window controls** — minimize without closing, lock its position, adjust opacity and choose
-  which side the member popover opens on.
+* **Window controls** — minimize without closing, lock its position, adjust size and opacity and
+  choose which side the member popover opens on.
 
 ---
 
@@ -53,7 +55,7 @@ This is the **World of Warcraft: Forever** edition (client 1.60.1, Interface `16
 /priestly          toggle the window
 /priestly show     force open
 /priestly hide     close
-/priestly config   open the options panel
+/priestly config   open the options
 /priestly reset    reset the window position
 /priestly pos      explain the window's saved position
 /priestly adopt    use this character's old settings for all your priests
@@ -73,6 +75,23 @@ Settings persist between sessions. Buff choices and window options are shared ac
 whether the window is open is saved per character. If you previously configured different priests
 and want one character's older setup to become the shared setup, log into that character and use
 `/priestly adopt`.
+
+### What a left click casts
+
+In a group, left-clicking a row casts the Prayer once you know it, for one candle, even if everyone
+already has the buff. Solo it casts the single buff, except Shadow Protection, whose Prayer lasts
+twice as long. **Options > AddOns > Priestly**, under "Left click in a group", changes that:
+
+* **Group Prayers** — *Whenever you click* (the default), *When enough members need it*, or *Never,
+  single buffs only*. Below the number you set, the click casts the single buff instead. The count
+  covers members within 30 yards whose buffs Priestly can read.
+* **Skip unnecessary group recasts** — off by default. When on, the row's left click casts a Prayer
+  only if someone is missing the buff or has under 10 minutes left. It covers only the row's own
+  left click: a click on a member in the popover casts on them when they can take the buff, and
+  spends a candle when that cast is the Prayer.
+
+Right-click casts the single buff. If you know a Prayer but not its single buff, both clicks cast the
+Prayer, for a candle, whatever you choose. In combat, a change reaches the buttons after the fight.
 
 Use **-** in the header to minimize to a small header, and **+** to restore the
 buff rows. This keeps the window accessible; **X** still closes it. Minimize and

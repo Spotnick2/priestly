@@ -226,7 +226,7 @@ H.check(pcall(Priestly_OnSoloToggle, true), "Priestly_OnSoloToggle(true) runs")
 H.check(pcall(Priestly_OnSoloToggle, false), "Priestly_OnSoloToggle(false) runs")
 H.check(pcall(Priestly_ScheduleRefresh), "Priestly_ScheduleRefresh runs")
 H.check(pcall(Priestly_OpenConfig), "Priestly_OpenConfig runs")
-H.eq(WoW.settingsOpenedTo, 42, "and it opens the registered Settings category")
+H.eq(WoW.settingsOpenedTo, WoW.settings.Priestly:GetID(), "and it opens the registered Settings category")
 
 -- Everything the deferred helpers queued must also run clean.
 H.check(pcall(WoW.flushTimers), "queued timers run")
@@ -783,6 +783,42 @@ H.check(said:find("? beside the class icon = spell range unknown", 1, true),
     "help distinguishes an unknown range from an unreadable aura")
 H.check(said:find("? instead of a timer = buff state unreadable, with no cached reading", 1, true),
     "help describes the unknown buff state without assuming combat is its only cause")
+-- What it says a left click casts follows the settings (#162).
+do
+    local function helpWith(mode, skip)
+        WoW.reset()
+        H.TeachSpells({ "FORT_SINGLE", "FORT_GROUP" })
+        T.RefreshSpellData()
+        Priestly_SetConfig("groupMode", mode)
+        Priestly_SetConfig("groupMinCount", 4)
+        Priestly_SetConfig("buffDuration", skip)
+        return saidBy(function() SlashCmdList["PRIESTLY"]("help") end)
+    end
+    H.check(helpWith("always", false):find("group Prayer in a group; solo, the single buff", 1, true),
+        "by default, the Prayer in a group")
+    H.check(helpWith("min", false):find("group Prayer when 4 or more need it", 1, true), "the minimum is named")
+    H.check(helpWith("never", true):find("single buff (set to single buffs only)", 1, true), "and single buffs only")
+    H.check(not helpWith("never", true):find("nothing when nobody needs it", 1, true),
+        "where skipping recasts has no say")
+    H.check(helpWith("always", true):find("nothing when nobody needs it", 1, true), "skipping recasts is said")
+    H.check(helpWith("always", true):find("buff that person even when the row skips it", 1, true),
+        "and that a member in the popover is cast on anyway")
+    H.check(not helpWith("always", false):find("even when the row skips it", 1, true), "only when it skips")
+    H.check(not helpWith("never", false):find("both clicks cast the Prayer", 1, true), "with the single known, no exception")
+    WoW.reset()
+    H.TeachSpells({ "FORT_SINGLE", "FORT_GROUP", "SPIRIT_GROUP" })
+    T.RefreshSpellData()
+    said = saidBy(function() SlashCmdList["PRIESTLY"]("help") end)
+    H.check(said:find("Prayer of Spirit: both clicks cast the Prayer, for a candle", 1, true),
+        "a Prayer known without its single is named: " .. said)
+    Priestly_SetConfig("groupMode", "always")
+    Priestly_SetConfig("groupMinCount", 3)
+    Priestly_SetConfig("buffDuration", false)
+    WoW.reset()
+    H.TeachSpells({ "FORT_SINGLE" })
+    T.RefreshSpellData()
+    said = saidBy(function() SlashCmdList["PRIESTLY"]("help") end)
+end
 -- LAST in the dump: a default chat frame shows about ten lines, and these are
 -- the ones the warning asks people to copy.
 local lines = {}
