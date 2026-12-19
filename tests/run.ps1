@@ -97,4 +97,10 @@ $libFiles = & $Lua (Join-Path $PSScriptRoot "libfiles.lua") $Library load $LibGl
 if ($LASTEXITCODE -ne 0) { Write-Host "LibGroupBuffs file list FAILED" -ForegroundColor Red; exit 1 }
 $extra = @($libFiles | ForEach-Object { Join-Path $Library $_ })
 & (Join-Path $kit "scripts\run.ps1") -RepoRoot $RepoRoot -Toc "Priestly.toc" -Extra $extra -Lua $Lua
-exit $LASTEXITCODE
+$luaExit = $LASTEXITCODE
+
+# Tools/deploy.ps1, into temporary folders only (#151). Here and not in CI: it
+# is a Windows script, and CI runs on Linux.
+& pwsh -NoProfile -File (Join-Path $PSScriptRoot "test_deploy.ps1") -Lua $Lua -Library $Library -LibGlass $LibGlass
+if ($LASTEXITCODE -ne 0) { exit 1 }
+exit $luaExit
