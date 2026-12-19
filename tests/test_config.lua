@@ -9,6 +9,12 @@ dofile("tests/wow_stubs.lua")
 local H = dofile("tests/harness.lua")
 local T, TC = H.loadAddon()
 
+-- The engine's visibility rule for the Shadow Protection row: the shared
+-- F.ShowRule over Priestly's host (#151).
+local shadowDef
+for _, d in ipairs(T.DEFS) do if d.id == "shadow" then shadowDef = d end end
+local function shows(groups, ord) return T.IsVisible(shadowDef, groups, ord) end
+
 ------------------------------------------------------------
 -- Defaults on a fresh install
 ------------------------------------------------------------
@@ -27,7 +33,7 @@ H.eq(PriestlyAccountDB.flavor, TC.FLAVOR, "the flavor marker is stamped")
 
 local seeded = 0
 for _, entry in ipairs(TC.INSTANCE_DB) do
-    if PriestlyAccountDB.shadowInstances[entry.name] ~= nil then seeded = seeded + 1 end
+    if PriestlyAccountDB.shadowInstances[entry.key] ~= nil then seeded = seeded + 1 end
 end
 H.eq(seeded, #TC.INSTANCE_DB, "every instance gets a saved default")
 H.eq(PriestlyAccountDB.shadowInstances["Scholomance"], true, "heavy-shadow instances start checked")
@@ -37,9 +43,9 @@ H.eq(PriestlyAccountDB.shadowInstances["Onyxia's Lair"], false, "fire raids do n
 H.eq(PriestlyAccountDB.shadowInstances["The Barrow Deeps"], false, "The Barrow Deeps starts unchecked")
 H.eq(PriestlyAccountDB.shadowInstances["Hyjal Summit"], true, "Hyjal Summit starts checked")
 for _, entry in ipairs(TC.INSTANCE_DB) do
-    if entry.name == "The Barrow Deeps" then
+    if entry.key == "The Barrow Deeps" then
         H.check(entry.tooltip:find("No Shadow damage", 1, true), "its tooltip says why")
-    elseif entry.name == "Hyjal Summit" then
+    elseif entry.key == "Hyjal Summit" then
         H.check(entry.tooltip:find("Kathris the Haunted", 1, true)
             and entry.tooltip:find("Anara Chillwind", 1, true), "Hyjal's names its Shadow encounters")
     end
@@ -160,15 +166,15 @@ H.TeachSpells({ "SHADOW_SINGLE" })
 T.RefreshSpellData()
 
 PriestlyAccountDB.shadowMode = "always"
-H.check(Priestly_ShouldShowShadow(nil, nil) == true, "'always' needs no group at all")
+H.check(shows(nil, nil) == true, "'always' needs no group at all")
 
 PriestlyAccountDB.shadowMode = "detect"
 WoW.SetUnit("party1", { name = "Sten Thornbeard" })
 local groups = { [1] = { { unit = "party1" } } }
-H.check(Priestly_ShouldShowShadow(groups, { 1 }) == false, "nobody has it")
+H.check(shows(groups, { 1 }) == false, "nobody has it")
 WoW.SetAura("party1", "Shadow Protection", 600, 300)
-H.check(Priestly_ShouldShowShadow(groups, { 1 }) == true, "somebody has it")
-H.check(Priestly_ShouldShowShadow(nil, nil) == false, "'detect' with no roster is false")
+H.check(shows(groups, { 1 }) == true, "somebody has it")
+H.check(shows(nil, nil) == false, "'detect' with no roster is false")
 
 -- Detect mode runs from ActiveDefs, immediately before the rows ask about the
 -- same members - so on a roster where nobody has it, this used to walk
@@ -178,8 +184,8 @@ WoW.reset()
 H.TeachSpells({ "SHADOW_SINGLE" })
 T.RefreshSpellData()
 PriestlyAccountDB.shadowMode = "detect"
-local eng = Priestly.engine
-H.check(eng ~= nil, "the engine is published for the config to read through")
+local eng = T.ns.engine
+H.check(eng ~= nil and eng == T.engine, "the host reads auras through Priestly's own engine")
 local roster, bare = {}, {}
 for i = 1, 8 do
     WoW.SetUnit("party" .. i, { name = "Raider" .. i, guid = "P" .. i })
@@ -190,16 +196,14 @@ roster[1] = bare
 WoW.byNameBlind = true          -- force the walk, which is the path being shared
 
 WoW.auraReads.byIndex = 0
-H.check(Priestly_ShouldShowShadow(roster, { 1 }) == false, "nobody in the raid has it")
+H.check(shows(roster, { 1 }) == false, "nobody in the raid has it")
 local alone = WoW.auraReads.byIndex
 
 eng:BeginAuraPass()
 WoW.auraReads.byIndex = 0
-H.check(Priestly_ShouldShowShadow(roster, { 1 }) == false, "same answer inside a pass")
+H.check(shows(roster, { 1 }) == false, "same answer inside a pass")
 local first = WoW.auraReads.byIndex
 WoW.auraReads.byIndex = 0
-local shadowDef
-for _, d in ipairs(T.DEFS) do if d.id == "shadow" then shadowDef = d end end
 for _, m in ipairs(bare) do eng:BuffRem(m.unit, shadowDef) end
 local second = WoW.auraReads.byIndex
 eng:EndAuraPass()
@@ -212,19 +216,18 @@ WoW.byNameBlind = false
 
 PriestlyAccountDB.shadowMode = "instance"
 WoW.instanceName = "Scholomance"
+WoW.instanceMapID = 289
 PriestlyAccountDB.shadowInstances["Scholomance"] = true
-TC.CheckCurrentInstance()
-H.check(Priestly_ShouldShowShadow(nil, nil) == true, "in a checked instance")
-H.check(TC.inShadowInstance() == true, "and the detector agrees")
+H.check(shows(nil, nil) == true, "in a checked instance")
 
 WoW.instanceName = "Onyxia's Lair"
-TC.CheckCurrentInstance()
-H.check(Priestly_ShouldShowShadow(nil, nil) == false, "in an unchecked instance")
+WoW.instanceMapID = 249
+H.check(shows(nil, nil) == false, "in an unchecked instance")
 
 WoW.instanceName = ""
 WoW.instanceType = nil
-TC.CheckCurrentInstance()
-H.check(Priestly_ShouldShowShadow(nil, nil) == false, "out in the world")
+WoW.instanceMapID = 0
+H.check(shows(nil, nil) == false, "out in the world")
 
 -- Eleven returns on 70009, nine on 69913. Nothing here reads past the second,
 -- and this says so out loud rather than leaving the stub free to model a
@@ -237,30 +240,23 @@ H.eq(select("#", GetInstanceInfo()), 11, "GetInstanceInfo returns the tuple this
 WoW.instanceName = "Eastern Kingdoms"
 WoW.instanceType = "none"
 PriestlyAccountDB.shadowInstances["Eastern Kingdoms"] = true   -- worst case
-TC.CheckCurrentInstance()
-H.check(TC.inShadowInstance() == false,
+H.check(shows(nil, nil) == false,
     "a continent name with instanceType 'none' is not an instance")
 
 WoW.instanceName = "Scholomance"
 WoW.instanceType = "party"
+WoW.instanceMapID = 289
 PriestlyAccountDB.shadowInstances["Scholomance"] = true
-TC.CheckCurrentInstance()
-H.check(TC.inShadowInstance() == true, "...but a real instance still counts")
+H.check(shows(nil, nil) == true, "...but a real instance still counts")
 WoW.instanceType = nil
 
 ------------------------------------------------------------
 -- Matched on the client's instance ID, not on its NAME
 --
 -- The name is localized: a French client returns French instance names, so
--- name matching has been broken for everyone not playing in English since the
--- feature existed. It is also unverifiable - almost every zone in the list is
--- above the current level cap, and a name one character off fails SILENTLY,
--- with the mode simply never firing.
---
--- The ID is identical in every locale and either matches or does not. Only
--- one is measured so far (Ruins of Lordaeron, 2999, with `/pprobe here`), so
--- the name stays as the fallback for entries whose ID nobody has stood in
--- yet.
+-- name matching was broken for everyone not playing in English. Five of the
+-- list's names also differ from the client's own. The ID is identical in every
+-- locale, and every entry has one (Family/Instances.lua, #151).
 ------------------------------------------------------------
 
 -- A client that answers in another language, with the ID we know.
@@ -268,23 +264,20 @@ WoW.instanceName = "Ruines de Lordaeron"
 WoW.instanceType = "party"
 WoW.instanceMapID = 2999
 PriestlyAccountDB.shadowInstances["Ruins of Lordaeron"] = true
-TC.CheckCurrentInstance()
-H.check(TC.inShadowInstance() == true,
+H.check(shows(nil, nil) == true,
     "a localized instance name still matches, because the ID does")
 
 -- And the setting is still keyed on OUR name, so a player's choices survive.
 PriestlyAccountDB.shadowInstances["Ruins of Lordaeron"] = false
-TC.CheckCurrentInstance()
-H.check(TC.inShadowInstance() == false,
+H.check(shows(nil, nil) == false,
     "and the saved choice is read under the entry's own name, not the client's")
 
--- An ID we do not know falls back to the name, which is how every entry
--- behaves until somebody stands in it.
+-- An ID we do not know is not matched by its name: the entry has an ID, so
+-- this is another instance with a familiar name.
 PriestlyAccountDB.shadowInstances["Scholomance"] = true
 WoW.instanceName = "Scholomance"
 WoW.instanceMapID = 4242            -- nothing in the list claims this
-TC.CheckCurrentInstance()
-H.check(TC.inShadowInstance() == true, "an unknown ID falls back to matching the name")
+H.check(shows(nil, nil) == false, "a familiar name with an unknown ID is not a match")
 
 -- The ID WINS over the name. A client that reuses a name we know for a
 -- different instance must not be taken at its word.
@@ -292,8 +285,7 @@ WoW.instanceName = "Scholomance"
 WoW.instanceMapID = 2999
 PriestlyAccountDB.shadowInstances["Scholomance"] = true
 PriestlyAccountDB.shadowInstances["Ruins of Lordaeron"] = false
-TC.CheckCurrentInstance()
-H.check(TC.inShadowInstance() == false,
+H.check(shows(nil, nil) == false,
     "the ID decides which entry it is, and the name does not overrule it")
 
 WoW.instanceMapID = 0
@@ -311,17 +303,18 @@ WoW.instanceType = nil
 WoW.reset()
 PriestlyAccountDB = nil
 Priestly_EnsureDefaults()
-for k in pairs(TC.reportedUnknown()) do TC.reportedUnknown()[k] = nil end
 
 PriestlyAccountDB.shadowMode = "instance"
 WoW.instanceName = "Scholomance"
 WoW.instanceType = "party"
+WoW.instanceMapID = 289
 local before = #WoW.messages
-TC.CheckCurrentInstance()
+shows(nil, nil)
 H.eq(#WoW.messages, before, "a known instance says nothing")
 
 WoW.instanceName = "Some Unlisted Dungeon"
-TC.CheckCurrentInstance()
+WoW.instanceMapID = 0
+shows(nil, nil)
 H.check(#WoW.messages > before, "an instance the list does not know is reported")
 H.check(WoW.messages[#WoW.messages]:find("Some Unlisted Dungeon", 1, true) ~= nil,
     "and the message names it, so it can be reported and added")
@@ -333,21 +326,21 @@ H.check(WoW.messages[#WoW.messages]:find("Some Unlisted Dungeon", 1, true) ~= ni
 -- arrives when the mode is switched on.
 WoW.instanceName = "An Unlisted Dungeon With An Id"
 WoW.instanceMapID = 5150
-TC.CheckCurrentInstance()
+shows(nil, nil)
 H.check(WoW.messages[#WoW.messages]:find("5150", 1, true) ~= nil,
     "with the instance ID: " .. WoW.messages[#WoW.messages])
 WoW.instanceMapID = 0
 
 -- Once per session, not once per zone-in.
 before = #WoW.messages
-TC.CheckCurrentInstance()
+shows(nil, nil)
 H.eq(#WoW.messages, before, "and it does not repeat itself every time you zone in")
 
 -- Out in the world there is no instance to complain about.
 WoW.instanceName = "Eastern Kingdoms"
 WoW.instanceType = "none"
 before = #WoW.messages
-TC.CheckCurrentInstance()
+shows(nil, nil)
 H.eq(#WoW.messages, before, "standing outdoors is not an unknown instance")
 
 -- Battlegrounds and arenas report an instanceType, but their names have no
@@ -357,7 +350,7 @@ for _, kind in ipairs({ "pvp", "arena" }) do
     WoW.instanceName = "Some " .. kind .. " Place"
     WoW.instanceType = kind
     before = #WoW.messages
-    TC.CheckCurrentInstance()
+    shows(nil, nil)
     H.eq(#WoW.messages, before, "a " .. kind .. " instance is not reported as missing")
 end
 
@@ -369,12 +362,12 @@ for _, mode in ipairs({ "detect", "always" }) do
     WoW.instanceName = "Another Unlisted Dungeon"
     WoW.instanceType = "party"
     before = #WoW.messages
-    TC.CheckCurrentInstance()
+    shows(nil, nil)
     H.eq(#WoW.messages, before, "'" .. mode .. "' mode does not warn about the instance list")
 end
 
 PriestlyAccountDB.shadowMode = "instance"
-TC.CheckCurrentInstance()
+shows(nil, nil)
 H.check(#WoW.messages > before,
     "and the warning still arrives the first time the mode is actually on")
 

@@ -122,6 +122,17 @@ jobs:
         # runs every tests/test_*.lua, one process each, and counts skips.
         run: bash "$WOWTESTKIT/scripts/run.sh" ""
 
+      # Family/ is Buffy's Priest recipe, copied byte for byte at the Buffy
+      # commit family.pin names (#151, Buffy docs/FAMILY.md). The checker is
+      # Buffy's, exported with the files: it fetches Buffy, refuses a commit
+      # that isn't on Buffy's main, and compares git blob ids, so a missing,
+      # extra or edited Family/ file fails here. Never edit Family/ in Priestly:
+      # re-export from Buffy instead. A manual retry skips it like the tests:
+      # its tag may predate Family/, and the tag's own push run checked it.
+      - name: Family/ is Buffy's, at family.pin
+        if: inputs.tag == ''
+        run: bash tests/verify_family.sh
+
       # On a manual run GITHUB_REF is main, and the packager names the build
       # after whichever tag at HEAD it sorts first (release.sh 613-628 prefers
       # GITHUB_REF_NAME only on a tag push). An alpha promoted to a release

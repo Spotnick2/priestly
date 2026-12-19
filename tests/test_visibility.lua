@@ -397,10 +397,12 @@ H.eq(Priestly_WindowVisible(), true, "and that was not the player's doing")
 
 WoW.instanceName = "Scholomance"
 WoW.instanceType = "party"
+WoW.instanceMapID = 289
 WoW.dispatch("ZONE_CHANGED_NEW_AREA")
 settle()
 H.check(shown(), "zoning into a checked instance gives it a row and reopens it")
 WoW.instanceType = nil
+WoW.instanceMapID = 0
 
 ------------------------------------------------------------
 -- The solo toggle is honoured in combat, not dropped

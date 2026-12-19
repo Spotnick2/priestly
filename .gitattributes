@@ -1,1 +1,4 @@
 *.sh text eol=lf
+# Family/ is a byte-for-byte copy of Buffy's, checked by blob id (tests/verify_family.sh,
+# Buffy docs/FAMILY.md), so it is stored with LF whatever the checkout does.
+Family/*.lua text eol=lf

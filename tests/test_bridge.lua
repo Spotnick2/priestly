@@ -548,16 +548,24 @@ for _, case in ipairs({
     LibStub, Priestly = savedLibStub, savedPriestly
 end
 
--- The other two files stop before building anything, so a missing library is
--- one message rather than a cascade of errors and half-made frames.
+-- Every other file stops before building anything, so a missing library is one
+-- message rather than a cascade of errors and half-made frames. Each gets what
+-- the client gives it: the addon's name and one private table for the whole load
+-- (Family/ registers its recipe there, #151).
 Priestly = {}
 local frames = 0
 local realCreateFrame = CreateFrame
 CreateFrame = function(...) frames = frames + 1 return realCreateFrame(...) end
-for _, file in ipairs({ "PriestlyConfig.lua", "Priestly.lua" }) do
-    local ok, why = pcall(dofile, file)
-    H.check(ok, file .. " returns quietly when Priestly.API is missing: " .. tostring(why))
+local missingNs, stopped = {}, 0
+for _, file in ipairs(H.tocFiles()) do
+    if file ~= "PriestlyCompat.lua" then
+        local ok, why = pcall(function() assert(loadfile(file))("Priestly", missingNs) end)
+        H.check(ok, file .. " returns quietly when Priestly.API is missing: " .. tostring(why))
+        stopped = stopped + 1
+    end
 end
+H.eq(stopped, 6, "the recipe's three files, the adapter, the config and the addon")
+H.eq(missingNs.priest, nil, "and no recipe is built")
 H.eq(frames, 0, "and creates no frames")
 CreateFrame = realCreateFrame
 

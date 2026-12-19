@@ -123,11 +123,10 @@ H.eq(ids(T.ActiveDefs(groups, { 1 })), "fort,shadow", "the Prayer form counts to
 
 PriestlyAccountDB.shadowMode = "instance"
 WoW.instanceName = "Scholomance"
+WoW.instanceMapID = 289
 PriestlyAccountDB.shadowInstances["Scholomance"] = true
-TC.CheckCurrentInstance()
 H.eq(ids(T.ActiveDefs({}, {})), "fort,shadow", "'instance' shows it in a checked instance")
 PriestlyAccountDB.shadowInstances["Scholomance"] = false
-TC.CheckCurrentInstance()
 H.eq(ids(T.ActiveDefs({}, {})), "fort", "and hides it in an unchecked one")
 
 -- Availability still wins: not knowing Shadow Protection beats every mode.
@@ -141,9 +140,9 @@ H.eq(ids(T.ActiveDefs({}, {})), "fort",
 
 PriestlyAccountDB.shadowMode = "instance"
 WoW.instanceName = "Scholomance"
+WoW.instanceMapID = 289
 WoW.instanceType = "party"
 PriestlyAccountDB.shadowInstances["Scholomance"] = true
-TC.CheckCurrentInstance()
 H.eq(ids(T.ActiveDefs({}, {})), "fort",
     "nor can standing in a checked shadow instance, if the spell is unknown")
 WoW.instanceType = nil

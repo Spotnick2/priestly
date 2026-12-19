@@ -18,6 +18,7 @@
 --   R [ClassIcon] Name               ?  ← aura unreadable (combat secrecy)
 -- ============================================================================
 
+local _, ns = ...
 local addonName = "Priestly"
 
 -- ─── Compat layer (PriestlyCompat.lua, loaded first) ─────────────────────────
@@ -28,6 +29,15 @@ local API = Priestly.API
 -- failing further down, far from the cause.
 if not API then return end
 
+-- Buffy's Priest recipe (Family/Priest.lua, built for Priestly by
+-- PriestlyFamily.lua, #151): the buffs, who each row covers, the candles and
+-- the feather, the spec icon and the instance list. PriestlyFamily.lua has
+-- already said so in chat if it is missing.
+local PRIEST = ns.priest
+if not PRIEST then return end
+local F, host = ns.family, ns.host
+local DEFS = PRIEST.defs
+
 local VERSION = API.AddonVersion(addonName)
 
 -- ─── Sizes ───────────────────────────────────────────────────────────────────
@@ -36,104 +46,37 @@ local VERSION = API.AddonVersion(addonName)
 -- a popover lists, which is also how many pets share a pet row.
 local MAX_MEMBERS = 8
 
--- Reagent item IDs
-local HOLY_CANDLE_ID   = 17028   -- rank 1 Prayer of Fortitude
-local SACRED_CANDLE_ID = 17029   -- rank 2+ Fortitude, and Spirit and Shadow at any rank
-local LIGHT_FEATHER_ID = 17056   -- Levitate
-
--- Get item icon reliably (works even if item not in bags)
--- Library functions are looked up through API at call time, never copied into
--- a local when the file loads. API is the table LibGroupBuffs shares with
--- every addon that embeds it: if a newer copy loads after Priestly (Wildly and
--- Magely load later, alphabetically), it upgrades that table in place, and a
--- copy taken here would keep running the old version beside the new one.
--- tests/test_bridge.lua fails on a new capture.
-local function ItemIcon(...) return API.ItemIcon(...) end
-
--- The priest class icon: the spec icon when no spec spell is known, and a
--- popover member whose class the client does not report.
-local PRIEST_ICON = "Interface\\Icons\\ClassIcon_Priest"
-
--- ─── Buff definitions ────────────────────────────────────────────────────────
---
--- Spell IDs are the source of truth: names are resolved from them at runtime
--- (locale-proof), with the enUS literals as the fallback when the client does
--- not know the spell at all. The group "Prayer of X" spells may simply not
--- exist in this version - nothing here assumes they do.
---
--- `duration` is only a seed for the timer gradient. The real value is learned
--- from live auras (by the engine's BuffRem) because Forever's durations differ from
--- both TBC and Vanilla and are still moving during the beta.
-local DEFS = {
-    {
-        id          = "fort",
-        grpID       = 21562,
-        snglID      = 1243,
-        grp         = "Prayer of Fortitude",
-        sngl        = "Power Word: Fortitude",
-        fallbackIcon= "Interface\\Icons\\Spell_Holy_WordFortitude",
-        duration    = 3600,
-    },
-    {
-        id          = "spirit",
-        grpID       = 27681,
-        snglID      = 14752,
-        grp         = "Prayer of Spirit",
-        sngl        = "Divine Spirit",
-        fallbackIcon= "Interface\\Icons\\Spell_Holy_PrayerOfSpirit",
-        duration    = 3600,
-    },
-    {
-        id          = "shadow",
-        grpID       = 27683,
-        snglID      = 976,
-        grp         = "Prayer of Shadow Protection",
-        sngl        = "Shadow Protection",
-        fallbackIcon= "Interface\\Icons\\Spell_Holy_PrayerOfShadowProtection",
-        duration    = 600,
-        visibility  = "shadow",   -- also gated by the Shadow Protection mode
-    },
-}
-
 -- ─── The buff engine (LibGroupBuffs-1.0's Engine.lua) ─────────────────────
 --
 -- Aura reads and the combat-secrecy cache, durations, the roster, group stats,
 -- target picking, click mapping and UNIT_AURA filtering are shared with Wildly
--- and Magely. Priestly supplies what is its own: DEFS, its config, the Shadow
--- Protection mode and where learned durations are stored. The UI below calls
--- the engine through these thin locals, which look the method up at call time
--- so a newer embedded copy of the library is the one that runs.
--- Forever deliberately rejects class buffs on hunter and warlock pets, which
--- scale from their master instead: Fortitude (#106), Divine Spirit (owner
--- report, 2026-11-21) and Shadow Protection (the owner expects the same; not
--- yet tried). Filter all three rows, including the single-target click when a
--- Prayer is known. Other pet types have not been verified separately.
-local PET_FILTERED = { fort = true, spirit = true, shadow = true }
-local function EligibleMembers(def, members)
-    if not PET_FILTERED[def.id] then return members end
-    local out = {}
-    for _, member in ipairs(members) do
-        if member.class ~= "PET_HUNTER" and member.class ~= "PET_WARLOCK" then
-            out[#out + 1] = member
-        end
-    end
-    return out
-end
+-- and Magely. Priestly supplies the recipe's definitions, member filter and
+-- visibility rule, its own config, and where learned durations are stored. The
+-- recipe's `duration` is only a seed: the engine learns the real one from live
+-- auras. The UI below calls the engine through these thin locals, which look
+-- the method up at call time so a newer embedded copy of the library is the one
+-- that runs.
+
+-- When Shadow Protection shows: always, when somebody has it, or in the
+-- instances ticked for it (Family/Family.lua). Built once, because it remembers
+-- which unknown instances it has reported.
+local IsVisible = F.ShowRule(host, PRIEST)
 
 local engine = Priestly.GB.Engine({
     defs       = DEFS,
     bucketSize = MAX_MEMBERS,           -- pets are split into popover-sized buckets
     showSolo      = function() return Priestly_ShowSolo() end,
     trackPets     = function() return Priestly_TrackPets() end,
-    membersFor    = EligibleMembers,
+    membersFor    = PRIEST.membersFor,
     isBuffEnabled = function(defId) return Priestly_IsBuffEnabled(defId) end,
-    isVisible = function(def, groups, ord)
-        if def.visibility ~= "shadow" then return true end
-        return Priestly_ShouldShowShadow(groups, ord)
-    end,
+    isVisible     = IsVisible,
     learnDuration   = function(spell, secs) Priestly_LearnDuration(spell, secs) end,
     learnedDuration = function(spell) return Priestly_GetLearnedDuration(spell) end,
 })
+-- The recipe's rules read auras through this engine (PriestlyFamily.lua), so
+-- they join the aura pass the window opens around a rebuild instead of walking
+-- the roster a second time (#6).
+ns.engine = engine
 
 local ST_HAS     = Priestly.GB.STATES.HAS
 local ST_MISSING = Priestly.GB.STATES.MISSING
@@ -146,15 +89,9 @@ local PET_GROUP  = Priestly.GB.PET_GROUP
 -- still resolves their names by ID, so they are not unresolved (see above).
 local function RefreshSpellData()
     engine:RefreshSpells()
-    -- PriestlyConfig's "show Shadow Protection when someone has it" mode needs
-    -- the localized aura names, and it loads before this file. It needs the
-    -- engine too, to read those auras through whatever aura pass is open
-    -- rather than walking the roster a second time (#6) - and it cannot take
-    -- either at load, hence both being published here.
-    Priestly.engine = engine
-    for _, d in ipairs(DEFS) do
-        if d.id == "shadow" then Priestly.shadowAuraNames = d.names end
-    end
+    -- Reads Prayer of Fortitude's rank, tracked or not, so the library's record
+    -- of an unreadable one is current for the report and the warning below.
+    PRIEST.refresh()
 end
 
 local function ClickSpells(def) return engine:ClickSpells(def) end
@@ -213,22 +150,13 @@ local FROM_NOTE = {
     unknown    = " (provenance unknown)",
 }
 
--- Forward-declared: the report and the once-a-session warning both ask for
--- the rank, and both are written above the function that reads it. A local
--- declared further down is a GLOBAL inside a closure written above it, which
--- the strict-global stub catches at the first call rather than at load.
-local GetPrayerRank
-
 function Priestly_PrintSpellReport()
     if not DEFAULT_CHAT_FRAME then return end
-    -- Asked for here, before the report is built. Whether a rank could be
-    -- read is recorded as a SIDE EFFECT of reading it, and the only thing
-    -- that reads one is the reagent footer - which is not drawn while the
-    -- window is shut. So a solo priest whose candle vanished, who opens no
-    -- window and types /priestly help to find out why, would get a report
-    -- with nothing in it about the rank: silent in exactly the case someone
-    -- is asking.
-    GetPrayerRank()
+    -- Asked for here, before the report is built. Whether a rank could be read
+    -- is recorded as a side effect of reading it, and a solo priest whose candle
+    -- vanished, who opens no window and types /priestly help to find out why,
+    -- must not get a report with nothing in it about the rank.
+    PRIEST.refresh()
     local report = engine:SpellReport()
     local API = Priestly.API
     DEFAULT_CHAT_FRAME:AddMessage("|cff99ddff[Priestly]|r Spell names, as this client gave them:")
@@ -294,10 +222,8 @@ local function WarnIfRankUnreadable()
     -- Fortitude counts none whatever its rank. Not spent here, so turning it
     -- on later (Priestly_OnConfigChanged) still warns.
     if Priestly_IsBuffEnabled and not Priestly_IsBuffEnabled("fort") then return end
-    -- Asked for here: whether a rank could be read is recorded as a side
-    -- effect of reading one, and the only thing that reads one is the reagent
-    -- footer, which is not drawn while the window is shut.
-    GetPrayerRank()
+    -- Read now, as Priestly_PrintSpellReport does and for the same reason.
+    PRIEST.refresh()
     local report = engine:SpellReport()
     if not report.ranks then return end
     g_WarnedRank = true
@@ -361,125 +287,21 @@ local function SetConfig(key, value)
     if Priestly_SetConfig then Priestly_SetConfig(key, value) end
 end
 
-local function KnowsSpell(...) return API.KnowsSpell(...) end
-
--- Returns the icon for the player's spec.
--- Shadow (Shadowform) > Discipline (Power Infusion) > Holy (Circle of Healing).
--- The old talent-tree fallback is gone: GetNumTalentTabs / GetTalentTabInfo do
--- not exist on Mainline and nothing confirmed replaces them for Vanilla trees.
-local SPEC_ICON_SPELLS = {
-    { id = 15473, icon = "Interface\\Icons\\Spell_Shadow_ShadowWordPain" },   -- Shadowform
-    { id = 10060, icon = "Interface\\Icons\\Spell_Holy_WordFortitude" },      -- Power Infusion
-    { id = 724,   icon = "Interface\\Icons\\Spell_Holy_SummonLightwell" },    -- Lightwell
-}
-
-local function GetSpecIcon()
-    for _, s in ipairs(SPEC_ICON_SPELLS) do
-        if KnowsSpell(s.id) then return s.icon end
-    end
-    return PRIEST_ICON
-end
-
--- ─── Data ────────────────────────────────────────────────────────────────────
-
--- Highest rank of Prayer of Fortitude known: 0 if none, nil if the client
--- described the rank in a way we could not read (see CandleItems).
-function GetPrayerRank()
-    local fort = DEFS[1]
-    -- Gated on the NAME, not on hasGroup. The library clears its record of an
-    -- unreadable rank when asked about a spell that is no longer in the book,
-    -- and it can only do that if it is asked - returning early for a Prayer
-    -- the priest does not know left the old failure standing, so a report
-    -- went on naming a rank problem for a spell they had never learned.
-    if not fort.grp then return 0 end
-    return (API.GetSpellRank(fort.grp))
-end
-
--- The candles the priest's known Prayers burn, one entry per item (#49):
---
--- | Prayer            | Level | Candle |
--- |-------------------|-------|--------|
--- | Fortitude rank 1  | 48    | Holy   |
--- | Shadow Protection | 56    | Sacred |
--- | Fortitude rank 2  | 60    | Sacred |
--- | Spirit            | 60    | Sacred |
---
--- So a priest at 56-59 burns both. Deciding from Fortitude's rank alone
--- counted Holy Candles while the Shadow Prayer spent Sacred ones.
---
--- Fortitude's candle is decided from its RANK. A nil rank means the client
--- described the rank in words we could not read a number out of, so we do not
--- know which: Fortitude then names no candle, because a guess counts the wrong
--- item in the player's bags with nothing saying why. /priestly help says what
--- the client actually told us (#64).
---
--- Spirit and Shadow burn a Sacred Candle at every rank, so knowing the Prayer
--- is the whole condition: asked by ID, never through the rank, which would
--- drop the candle on an unreadable subtext and report a rank that decides
--- nothing.
---
--- Fortitude and Spirit count only while their row is tracked, as in Buffy.
--- Shadow has no "off": every mode (always, detect, instance) can bring its
--- row up, and the candles must already be in the bags when it does.
-local function CandleItems()
-    local items = {}
-    local fortRank = 0          -- nil when unreadable
-    if Priestly_IsBuffEnabled("fort") then fortRank = GetPrayerRank() end
-    if fortRank == 1 then items[#items + 1] = HOLY_CANDLE_ID end
-    if (fortRank and fortRank > 1)
-        or (Priestly_IsBuffEnabled("spirit") and KnowsSpell(DEFS[2].grpID))
-        or KnowsSpell(DEFS[3].grpID) then
-        items[#items + 1] = SACRED_CANDLE_ID
-    end
-    return items
-end
-
--- ─── Reagent footer ──────────────────────────────────────────────────────────
--- What the footer shows, decided from what the priest actually knows. The old
--- "level >= 48" gate was a TBC content assumption; knowing the spell at all is
--- the real condition, and at the current cap nobody knows a Prayer. The
--- library draws the buttons, counts and tooltips.
-
-local LEVITATE_ID = 1706
-
-local function FooterItems()
-    local items = {}
-    for _, candleID in ipairs(CandleItems()) do
-        items[#items + 1] = {
-            itemID = candleID, icon = ItemIcon(candleID), usedBy = "the group Prayers",
-            color = function(count)
-                if count >= 50 then return 0.20, 1.00, 0.20 end
-                if count >= 25 then return 1.00, 0.88, 0.10 end
-                return 1.00, 0.22, 0.10
-            end,
-        }
-    end
-    if KnowsSpell(LEVITATE_ID) then
-        items[#items + 1] = {
-            itemID = LIGHT_FEATHER_ID, icon = ItemIcon(LIGHT_FEATHER_ID), usedBy = "Levitate",
-            color = function(count)
-                if count > 0 then return 1.00, 1.00, 1.00 end
-                return 0.50, 0.50, 0.50
-            end,
-        }
-    end
-    return items
-end
-
 -- ─── The window (LibGroupBuffs-1.0's UI.lua) ─────────────────────────────────
 --
 -- Rows, popover, clicks, dragging, the ticker and what combat defers are shared
--- with Wildly and Magely. Priestly supplies its title, spec icon, reagents and
--- config. WHEN the window opens is the library's too, through the policy object
--- built below; the events and slash commands here report what happened.
+-- with Wildly and Magely. Priestly supplies its title and config, and the
+-- recipe's spec icon and reagents. WHEN the window opens is the library's too,
+-- through the policy object built below; the events and slash commands here
+-- report what happened.
 local ui = Priestly.GB.UI({
     engine  = engine,                   -- owner is the instance's: GB.UI fills it in
     title   = "|cff99ddffPriestly|r",
     version = VERSION,
     minimizable = true,
-    appearance = function() return { icon = GetSpecIcon() } end,
-    unknownClassIcon = PRIEST_ICON,
-    footerItems = FooterItems,
+    appearance = PRIEST.appearance,
+    unknownClassIcon = PRIEST.icon,
+    footerItems = PRIEST.footerItems,
     alpha       = function() return Priestly_GetFrameAlpha and Priestly_GetFrameAlpha() or 0.96 end,
     scale       = function() return Priestly_GetFrameScale and Priestly_GetFrameScale() or 1.00 end,
     -- `Priestly_FrameLocked and` is not decoration: if PriestlyConfig fails to
@@ -536,6 +358,7 @@ local vis = Priestly.GB.Visibility({
     getPreference = function() return Priestly_WindowVisible() end,
     setPreference = function(v) Priestly_SetWindowVisible(v) end,
 })
+ns.vis = vis     -- the recipe's reopen gate asks it first (PriestlyFamily.lua)
 
 -- Refusal memory (LibGroupBuffs r39, #97). When the client refuses a buff cast
 -- out of combat with "A more powerful spell is already active" (a world buff,
@@ -607,25 +430,19 @@ Priestly.RegisterEvents(evtFrame,
 -- In detect mode an aura is what gives Shadow Protection its row, so a window
 -- that closed itself for want of rows has to be asked again when one arrives
 -- (#150): a scheduled refresh does nothing for a closed window. Through the
--- policy object, never ui:Open, so a manual close still wins. In combat it
--- waits for PLAYER_REGEN_ENABLED, after the library's own combat-end work.
--- Only in detect mode: in the other two an aura cannot add a row, and each
--- one would rebuild a window that closes again (Codex, plan review).
--- Out of combat, only when the unit that changed now has Shadow Protection:
--- the engine's filter passes every removal and update (they arrive as
--- instance IDs), and each reopen request rebuilds a window that closes again
--- after scanning the whole roster (PR #152 Codex review). A refused read asks
--- anyway. In combat nothing can be read, so any relevant aura latches, and
--- combat's end asks once.
+-- policy object, never ui:Open, so a manual close still wins.
+--
+-- Out of combat the shared gate decides (F.AuraMayReopen): the policy first,
+-- then only a learned, enabled, detect-mode buff that is now on the unit whose
+-- aura changed. In combat nothing can be read, so any relevant aura latches
+-- while a detect-mode window wants to open, and PLAYER_REGEN_ENABLED asks once,
+-- after the library's own combat-end work.
 local auraVisibilityPending = false
-local function ShadowDetects()
-    return (PriestlyAccountDB and PriestlyAccountDB.shadowMode or "detect") == "detect"
-end
-local function ShadowAuraOn(unit)
-    local names = Priestly.shadowAuraNames
-    if not names then return false end
-    local status = engine:ReadAura(unit, names)
-    return status == "HAS" or status == "BLOCKED"
+local function AnyDetects()
+    for _, def in ipairs(DEFS) do
+        if F.Mode(host, PRIEST, def) == "detect" then return true end
+    end
+    return false
 end
 
 evtFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
@@ -669,16 +486,12 @@ evtFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
 
     elseif event == "UNIT_AURA" then
         if AuraEventIsRelevant(arg1, arg2) then
-            if not ui:IsVisible() and ShadowDetects() then
-                -- The policy first: after a manual close, or on a non-priest,
-                -- it refuses anyway, and the read would walk the unit's
-                -- auras for nothing on every change (PR #152 Codex review).
-                if not vis:WantsOpen() then
-                    -- nothing to reopen
-                elseif InCombatLockdown() then auraVisibilityPending = true
-                elseif ShadowAuraOn(arg1) then vis:ContentChanged() end
-            else
+            if ui:IsVisible() then
                 ui:ScheduleRefresh()
+            elseif InCombatLockdown() then
+                if AnyDetects() and vis:WantsOpen() then auraVisibilityPending = true end
+            elseif F.AuraMayReopen(host, PRIEST, arg1) then
+                vis:ContentChanged()
             end
         end
 
@@ -882,12 +695,13 @@ Priestly._test = {
     DurationFor      = DurationFor,
     PruneAuraCache   = PruneAuraCache,
     IsValidTarget    = IsValidTarget,
-    GetPrayerRank    = GetPrayerRank,
     -- The once-a-session latches, so a test can exercise a warning without
     -- depending on which earlier section already spent it.
     ResetWarnings    = function() g_WarnedUnresolved, g_WarnedRank = false, false end,
-    CandleItems      = CandleItems,
-    FooterItems      = FooterItems,
+    CandleItems      = PRIEST.candleItems,
+    FooterItems      = PRIEST.footerItems,
+    IsVisible        = IsVisible,
+    ns               = ns,
     AuraEventIsRelevant = AuraEventIsRelevant,
     auraCache        = function() return engine.cache end,
     engine           = engine,

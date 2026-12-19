@@ -202,7 +202,7 @@ H.check(pcall(WoW.dispatch, "GROUP_ROSTER_UPDATE"), "roster update with an empty
 WoW.groupMembers = 2
 
 -- And the config's own event frame.
-H.check(pcall(TC.CheckCurrentInstance), "instance detection runs")
+H.check(pcall(WoW.dispatch, "ZONE_CHANGED_NEW_AREA"), "the zone handler runs")
 
 ------------------------------------------------------------
 -- Slash commands
@@ -550,7 +550,12 @@ WoW.Know(21562, "Prayer of Fortitude", "Rang zwei")
 WoW.Know(1706, "Levitate")
 T.RefreshSpellData()
 T.UpdateUI()
-H.eq(T.GetPrayerRank(), nil, "a rank written in words reads as unknown")
+-- The recipe's refresh returns nothing (Buffy's FAMILY.md): the candles chosen
+-- and the library's own record of the rank are what it can be judged by.
+H.eq(#T.CandleItems(), 0, "a rank written in words names no candle")
+local ranks = T.engine:SpellReport().ranks
+H.check(ranks and #ranks == 1 and ranks[1].name == "Prayer of Fortitude"
+    and ranks[1].subtext == "Rang zwei", "and the library recorded what the client said")
 H.eq(T.footerButton(17028), nil, "so no Holy Candle is offered")
 H.eq(T.footerButton(17029), nil, "and no Sacred Candle either - we do not know which")
 H.check(T.footerButton(17056) ~= nil,
@@ -562,7 +567,8 @@ WoW.Know(21562, "Prayer of Fortitude", "Rank 2")
 WoW.Know(1706, "Levitate")
 T.RefreshSpellData()
 T.UpdateUI()
-H.eq(T.GetPrayerRank(), 2, "a readable rank reads")
+H.eq(table.concat(T.CandleItems(), ","), "17029", "a readable rank 2 names the Sacred Candle")
+H.eq(T.engine:SpellReport().ranks, nil, "and the library's record of the unreadable one is cleared")
 H.check(T.footerButton(17029) ~= nil, "and the right candle is offered again")
 
 WoW.clearTooltip()

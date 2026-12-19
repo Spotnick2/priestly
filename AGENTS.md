@@ -41,17 +41,26 @@ There is no build system, compiler or package manager. The BigWigs packager hand
   (`lib:New`, exposed as `Priestly.GB`) and its compat layer as `Priestly.API`, and holds Priestly's
   one reporter, which prints everything the library has to say — the settings checks and rejected
   events. No API code lives here any more.
-- `PriestlyConfig.lua` — options panel, defaults, instance database, exported config helpers.
-- `Priestly.lua` — `DEFS`, the reagent footer items, the spec icon, event handling, slash commands
-  and the test seam. Everything else is LibGroupBuffs (one file, `LibGroupBuffs.lua`, since r26;
+- `Family/Family.lua`, `Family/Instances.lua`, `Family/Priest.lua` — **Buffy's** Priest recipe, a
+  byte-for-byte copy at the Buffy commit `family.pin` names (#151): `DEFS`, the pet filter, the
+  candles and the feather, the spec icon, the instance list, and when Shadow Protection shows.
+  **Never edit them here**; see "Who owns what".
+- `family.pin` — that Buffy commit and the files copied, written by Buffy's export script. Not
+  packaged.
+- `PriestlyFamily.lua` — the adapter: builds the host the recipe reads settings through and calls
+  the recipe once, into the addon's private table (`ns.priest`, `ns.host`), never a global.
+- `PriestlyConfig.lua` — options panel, defaults, the saved tables and every write to them,
+  exported config helpers.
+- `Priestly.lua` — the engine and the window built from the recipe, chat text, event handling,
+  slash commands and the test seam. Everything else is LibGroupBuffs (one file, `LibGroupBuffs.lua`, since r26;
   the names below are its sections, and each is built through `Priestly.GB`):
   - `Engine` is the buff logic (aura cache, roster, stats, targeting, click mapping,
-    `UNIT_AURA` filtering). Priestly builds one engine with `DEFS`, `MAX_MEMBERS` as the pet
-    bucket size, its config accessors, the Shadow Protection mode as `isVisible` and its duration
-    store, and calls it through thin locals (`BuffRem`, `GroupStat`, `PickTarget`, ...).
+    `UNIT_AURA` filtering). Priestly builds one engine with the recipe's definitions and
+    member filter, `MAX_MEMBERS` as the pet bucket size, its config accessors, the shared
+    `F.ShowRule` as `isVisible` and its duration store, and calls it through thin locals (`BuffRem`, `GroupStat`, `PickTarget`, ...).
   - `UI` is the window (rows, popover, secure buttons, dragging, ticker, and what combat
     defers), drawn in LibGlass-1.0's material.
-    Priestly builds one `ui` with its title, spec icon (`appearance`), `FooterItems()` and config
+    Priestly builds one `ui` with its title, the recipe's spec icon and footer, and its config
     accessors, and its events and slash commands call `ui:Update()`, `ui:Open(delay)`,
     `ui:Close(manual)`, `ui:ScheduleRefresh()`, `ui:OnCombatEnd()`, `ui:ResetPosition()` and so on.
   - `Visibility` decides **when** the window opens and when it must not. Priestly builds one
@@ -64,7 +73,9 @@ There is no build system, compiler or package manager. The BigWigs packager hand
     what grew the copies. What stays Priestly's is whether a notification is worth making at all.
   A change to how buffs are read, targeted or drawn belongs in the library.
 - `tests/` — Lua 5.1 unit tests, no game client. See `tests/README.md`.
-- `Tools/deploy.ps1` — deploy to the local Forever AddOns folder, both libraries included, at their
+- `Tools/deploy.ps1` — deploy to the local Forever AddOns folder: Priestly's files as the TOC lists
+  them, `Family/` included (a listed file that's missing stops it before anything is copied, and one
+  the TOC no longer names is removed), and both libraries, at their
   `.pkgmeta` pins (`-SiblingLibs` for the checkouts next to this repository).
 - `Tools/PriestlyProbe/` — throwaway in-game API probe, a **ForeverProbe module** (`/fp pp`; its
   procedures are `/fp steps pp smoke|auras|secure|click|persist`; `smoke` is the priest check an
@@ -75,7 +86,8 @@ There is no build system, compiler or package manager. The BigWigs packager hand
   (`tests/test_probe.lua`) load the host from that checkout, so CI skips them
   (`FOREVERPROBE_OPTIONAL=1`) and they run locally only. Delete once `docs/FOREVER-PROBE.md` is
   settled.
-- `.github/workflows/` — package-check: tests against the pinned libraries, dry-run package, and a
+- `.github/workflows/` — package-check: tests against the pinned libraries, `Family/` checked
+  against Buffy at `family.pin`, dry-run package, and a
   check that the zip is exactly the addon plus both libraries at their pins (`tests/check_package.py`,
   Buffy's validator, with `tests/package.txt`). On a tag it then
   publishes that zip as a GitHub Release and on Wago Addons (see Packaging).
@@ -133,8 +145,34 @@ and the ignore rules all agree.
 - **Priestly keeps the product:** its TOC and identity, slash commands, `PriestlyAccountDB` and
   `PriestlyDB` with every write to them, migrations, the options panel and its chat text.
 
-Priestly will carry a pinned, byte-for-byte copy of Buffy's `Family/` files (#151, last in the
-family's order). Until then, the class code in `Priestly.lua` is still Priestly's own copy.
+**Since #151, `Family/` is Buffy's**, a byte-for-byte copy at the commit `family.pin` names. CI's
+`tests/verify_family.sh` (Buffy's checker, exported with the files) fails on a missing, extra or
+edited file, or a commit that isn't on Buffy's `main`. It reads the **committed** tree, so commit
+before running it. `.gitattributes` stores the files with LF, because the check compares git blobs.
+To take a newer recipe:
+1. From Buffy's checkout: `bash Tools/family/export.sh ../Priestly PRIEST`. It rewrites `Family/`,
+   `family.pin` and `tests/verify_family.sh`, and commits nothing.
+2. Run the suite. `tests/test_family.lua` holds Priestly to what its players see: its defaults
+   equal to the recipe's, and a scripted session over seven saved-data fixtures giving exactly
+   `tests/family_parity_431d444.txt`, recorded on Priestly before #151. A difference there is a
+   change players will see: check it, and record the new text only with the reason in the PR.
+3. One Priestly PR: the pin bump and whatever the adapter needs.
+
+**The adapter, `PriestlyFamily.lua`:**
+- `host.Get` reads `PriestlyAccountDB` live, and answers **only for the keys in `SUPPORTED`**, the
+  settings Priestly offers. Anything else is nil even when a saved table holds it: a leftover
+  `shadowInBG` would otherwise turn on a setting no Priestly control can turn off. A new setting
+  goes in both `DEFAULTS` and `SUPPORTED`; the test compares them.
+- `ReadAura` and `WantsOpen` are late-bound to `ns.engine` and `ns.vis`, which `Priestly.lua` sets.
+- `UnknownInstance` words the message about an unlisted instance; the shared rule decides when.
+- It refuses to start, naming what's missing in one chat line, without any of the three files, the
+  shared rules, or recipe interface 1. `PriestlyConfig.lua` and `Priestly.lua` then stop at their
+  first lines, before any saved data is touched.
+
+`PRIEST.refresh()` reads Prayer of Fortitude's rank and returns nothing: judge it by
+`PRIEST.candleItems()` and the engine's `SpellReport().ranks`. `DEFAULTS` stays Priestly's own list.
+The recipe's other settings are Buffy's, and Priestly never seeds them.
+
 **A class or host-policy fix found here is filed on Buffy, or made there first**, so it reaches
 every addon in the family, not only this one. The rest goes to the repo that owns it: a fix in the
 engine or the window (the secure click, aura reads, visibility) to LibGroupBuffs, and one in the
@@ -153,10 +191,15 @@ Load order from `Priestly.toc`:
    mistake) and a code this build does not know read as "failed to load completely", and an
    active copy with no `Refusal` (another addon's r26/r27) is read from the libraries' markers
    instead. `New`'s own text goes only into the developers' `error()`, as `lib:New said: …`. The
-   bridge prints one chat line and stops, and the two files below stop when `Priestly.API` is nil.
-   Nothing else may touch a moved API directly.
-4. `PriestlyConfig.lua` — `PriestlyAccountDB` defaults, instance database, `Priestly_*` helpers.
-5. `Priestly.lua` — UI and event logic; calls the config helpers.
+   bridge prints one chat line and stops, and Priestly's files below stop when `Priestly.API` is
+   nil. Nothing else may touch a moved API directly.
+4. `Family/Family.lua` — Buffy's: creates `ns.family` (the recipe interface and the shared rules) in
+   the private table the client gives each of Priestly's files.
+5. `Family/Instances.lua`, `Family/Priest.lua` — Buffy's: the instance registry, then the recipe,
+   registered as a factory.
+6. `PriestlyFamily.lua` — calls it with Priestly's host, into `ns.priest`.
+7. `PriestlyConfig.lua` — `PriestlyAccountDB` defaults, the options panel, `Priestly_*` helpers.
+8. `Priestly.lua` — UI and event logic; calls the config helpers.
 
 Constructors are **dot calls on the instance**: `GB.Engine(host)`, `GB.UI(host)`,
 `GB.Settings(spec)`, `GB.Visibility(spec)`; shared data is `GB.STATES`, `GB.PET_GROUP`,
@@ -191,7 +234,7 @@ calls exists there):
 | `IsMouseOver(frame)` | `MouseIsOver` (absent on this client) |
 
 `PriestlyConfig.lua` exposes: `Priestly_EnsureDefaults`, `Priestly_ShowSolo`, `Priestly_TrackPets`,
-`Priestly_IsBuffEnabled`, `Priestly_ShouldShowShadow`, `Priestly_GetFrameAlpha`,
+`Priestly_IsBuffEnabled`, `Priestly_GetFrameAlpha`,
 `Priestly_OpenConfig`, `Priestly_LearnDuration`, `Priestly_GetLearnedDuration`,
 `Priestly_PopoverSide`, `Priestly_FrameLocked`, `Priestly_ShowClickHints`,
 `Priestly_AdoptCharacterSettings`, `Priestly_ConfigPanelBuilt`, `Priestly_WindowVisible`,
@@ -231,8 +274,8 @@ for the row's stats, targets, `_members` and popover, so a host filter can never
 disagree.
 
 `Priestly.lua` exposes: `Priestly_ScheduleRefresh`, `Priestly_ForceRebuild`,
-`Priestly_OnSoloToggle`, `Priestly_ApplyAlpha`, and `Priestly.shadowAuraNames` (localized Shadow
-Protection aura names, which the config's "detect" mode reads).
+`Priestly_OnSoloToggle` and `Priestly_ApplyAlpha`. To its own files only, it sets `ns.engine` and
+`ns.vis`, which the recipe's host reads.
 
 **SavedVariables were broken through 69977 and are FIXED in 70009** — the installed build. Saved
 tables load back again, account-wide and per-character, measured from launch counters read at
@@ -406,7 +449,8 @@ Priestly never calls LibGlass itself. Its repo owns the code, the textures (34 a
   combat belongs *inside* the same `pcall`.
 - **The `UNIT_AURA` payload is secret data too**, not just the auras it describes: `isFullUpdate`
   arrives as a secret boolean and `updatedAuraInstanceIDs` as a secret table.
-- `GetInstanceInfo()` names in `INSTANCE_DB` are unverified until those zones are reachable.
+- Instances are matched by the map ID in `Family/Instances.lua`, never by name. The IDs come from
+  the client's Map table; only Ruins of Lordaeron (2999) has also been measured in game.
 
 ## Secure UI Rules
 
@@ -459,16 +503,17 @@ Secure *snippets* are broken on this client (`loadstring_untainted` is missing, 
 
 ## Common Change Patterns
 
-Adding a buff:
+Adding or changing a buff, an instance or a candle:
 
-1. Add a `DEFS` entry in `Priestly.lua` with `id`, `grpID`, `snglID`, enUS `grp`/`sngl` fallback
-   names, `fallbackIcon`, a `duration` seed, and `visibility` if it is conditionally shown.
-2. Add a config toggle default in `PriestlyConfig.lua` and extend `Priestly_IsBuffEnabled(id)`.
+1. Change it in Buffy's `Family/` first, with its test, then re-export ("Who owns what").
+2. A buff with a toggle: add its key (the recipe's `enabledKeys`) to `DEFAULTS` in
+   `PriestlyConfig.lua` and to `SUPPORTED` in `PriestlyFamily.lua`, and its checkbox to the panel.
 3. Add a case to `tests/test_availability.lua`.
 
 Adding a config option:
 
-1. Add the default to `DEFAULTS`, and write it only through `Priestly_SetConfig`.
+1. Add the default to `DEFAULTS` and the key to `SUPPORTED` (`PriestlyFamily.lua`), and write it only
+   through `Priestly_SetConfig`.
 2. Add the widget in the relevant tab (use `MakeCheckButton` / `SafeFrame`, never a raw
    `CreateFrame` with a template that might not exist).
 3. Expose a `Priestly_*` helper if `Priestly.lua` needs it.
@@ -686,7 +731,8 @@ pwsh Tools\deploy.ps1
 ## Packaging
 
 `.pkgmeta` packages the addon as `Priestly`, uses `CHANGELOG.md` as the manual changelog, and
-excludes `.github`, `docs`, `screenshots`, `tests`, `Tools`, `README.md`, `CHANGELOG.md`, `LICENSE`.
+excludes `.github`, `docs`, `screenshots`, `tests`, `Tools`, `README.md`, `CHANGELOG.md`, `LICENSE`,
+`family.pin`.
 
 **Publishing is CurseForge's own packager, triggered by a repository webhook** — not a GitHub
 Actions workflow. The webhook posts to `curseforge.com/api/projects/1489106/package` on push, and
