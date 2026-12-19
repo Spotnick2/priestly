@@ -5,7 +5,7 @@
 -- buyer (Buffy.lua, "A vendor visit (#130)"), with the same split of work:
 -- LibGroupBuffs r49 reads the facts, Buffy's F.PlanRestock (Family/Family.lua)
 -- decides what to buy and in which calls, and this file makes the calls, keeps
--- one pending record per candle and says what arrived.
+-- one pending record per candle and says what the bags gained.
 --
 -- "Buffy always" (the owner, Buffy #130): while Buffy is loaded Priestly buys
 -- nothing, even with Buffy's own restock off, so two addons never restock the
@@ -39,16 +39,17 @@ function ns.BuffyLoaded()
 end
 
 -- Settles once everything asked for has arrived, or at the timeout with what
--- did. Until then a bag update (any bag, any reason) leaves the record be. Never
--- says more than was asked for: the same candle bought by hand isn't Priestly's.
+-- did. Until then a bag update (any bag, any reason) leaves the record be. Says
+-- what the bags gained, never "Bought": the client doesn't say which purchase an
+-- item came from, so candles bought by hand meanwhile count too (Codex on Magely
+-- #114; the family's wording).
 local function Settle(itemID, record, timedOut)
     local gained = API.CountItem(itemID) - record.before
     if gained < record.requested and not timedOut then return end
     pending[itemID] = nil
-    gained = math.min(gained, record.requested)
     if gained > 0 and DEFAULT_CHAT_FRAME then
-        DEFAULT_CHAT_FRAME:AddMessage("|cff99ddff[Priestly]|r Bought " .. gained .. " "
-            .. (restock.names[itemID] or "candles") .. ".")
+        DEFAULT_CHAT_FRAME:AddMessage("|cff99ddff[Priestly]|r Restock: " .. gained .. " more "
+            .. (restock.names[itemID] or "candles") .. " in your bags.")
     end
 end
 

@@ -193,7 +193,8 @@ To take a newer recipe:
 
 **The candle restock, `PriestlyRestock.lua` (#122):**
 - LibGroupBuffs r49 reads the facts, Buffy's `F.PlanRestock` decides what to buy and in which calls,
-  and this file makes the calls, keeps one pending record per candle and reports what arrived. A
+  and this file makes the calls, keeps one pending record per candle and reports what the bags
+  gained, in the family's wording ("Restock: N more ... in your bags."), never "Bought". A
   change to what is bought goes to Buffy's `Family/` first.
 - **It spends the player's gold, so it fails closed:** off by default, and an unknown fact (gold, bag
   room, rank, whether Buffy is loaded) buys nothing. `/priestly adopt` never carries
