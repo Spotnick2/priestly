@@ -441,18 +441,12 @@ Priestly.RegisterEvents(evtFrame,
 -- (#150): a scheduled refresh does nothing for a closed window. Through the
 -- policy object, never ui:Open, so a manual close still wins.
 --
--- Out of combat the shared gate decides (F.AuraMayReopen): the policy first,
--- then only a learned, enabled, detect-mode buff that is now on the unit whose
--- aura changed. In combat nothing can be read, so any relevant aura latches
--- while a detect-mode window wants to open, and PLAYER_REGEN_ENABLED asks once,
--- after the library's own combat-end work.
+-- What to do is Buffy's shared decision (F.AuraAction, Buffy #128): refresh a
+-- shown window, ask again for a hidden one when a learned, enabled, detect-mode
+-- buff is now on the unit whose aura changed, or, in combat, where nothing can
+-- be read, remember to ask once after the fight. The latch is Priestly's own,
+-- and only PLAYER_REGEN_ENABLED clears it.
 local auraVisibilityPending = false
-local function AnyDetects()
-    for _, def in ipairs(DEFS) do
-        if F.Mode(host, PRIEST, def) == "detect" then return true end
-    end
-    return false
-end
 
 evtFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
     if event == "PLAYER_LOGIN" then
@@ -494,12 +488,15 @@ evtFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
         vis:ReadyCheck()
 
     elseif event == "UNIT_AURA" then
+        -- The engine first, whatever the window does: it also clears remembered
+        -- cast refusals, and keeps the secret payload inside the library.
         if AuraEventIsRelevant(arg1, arg2) then
-            if ui:IsVisible() then
+            local action = F.AuraAction(host, PRIEST, arg1, ui:IsVisible(), InCombatLockdown())
+            if action == "refresh" then
                 ui:ScheduleRefresh()
-            elseif InCombatLockdown() then
-                if AnyDetects() and vis:WantsOpen() then auraVisibilityPending = true end
-            elseif F.AuraMayReopen(host, PRIEST, arg1) then
+            elseif action == "latch" then
+                auraVisibilityPending = true
+            elseif action == "reopen" then
                 vis:ContentChanged()
             end
         end

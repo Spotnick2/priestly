@@ -137,4 +137,101 @@ T.ui.Open = realOpen
 H.eq(opens, 0, "an aura outside detect mode does not rebuild the window")
 H.eq(T.ui:IsVisible(), false, "and the window stays hidden")
 
+------------------------------------------------------------
+-- What latches in combat, and what one latch costs (F.AuraAction, Buffy #128)
+------------------------------------------------------------
+
+-- Counts rebuild requests from a hidden, settled window.
+local function counted(mode)
+    setup(mode)
+    local counter = { opens = 0 }
+    local real = T.ui.Open
+    T.ui.Open = function(...) counter.opens = counter.opens + 1; return real(...) end
+    counter.stop = function() T.ui.Open = real end
+    return counter
+end
+local function aurasInCombat(n)
+    H.secrecy(true)
+    WoW.SetAura("player", "Shadow Protection", 600, 600)
+    for i = 1, n do
+        WoW.dispatch("UNIT_AURA", "player", { updatedAuraInstanceIDs = { i } })
+    end
+    settle()
+end
+local function endCombat()
+    H.secrecy(false)
+    WoW.dispatch("PLAYER_REGEN_ENABLED")
+    settle()
+end
+
+local c = counted("detect")
+aurasInCombat(5)
+H.eq(c.opens, 0, "five auras in combat ask nothing during the fight")
+endCombat()
+H.eq(c.opens, 1, "and once after it")
+H.eq(T.ui:IsVisible(), true, "which opens the window")
+c.stop()
+
+c = counted("instance")
+aurasInCombat(5)
+endCombat()
+H.eq(c.opens, 0, "no buff in detect mode: nothing to ask after the fight")
+H.eq(T.ui:IsVisible(), false, "and the window stays hidden")
+c.stop()
+
+-- Detect mode, but a spell this priest hasn't learned can't give a row. It used
+-- to latch on the mode alone.
+c = counted("detect")
+WoW.knownSpells[H.SPELL.SHADOW_SINGLE] = nil
+WoW.dispatch("SPELLS_CHANGED")
+settle()
+c.opens = 0
+aurasInCombat(5)
+endCombat()
+H.eq(c.opens, 0, "an unlearned Shadow Protection latches nothing")
+c.stop()
+
+setup("detect")
+aurasInCombat(2)
+T.CloseUI(true)
+endCombat()
+H.eq(T.ui:IsVisible(), false, "a close by hand during the fight wins over the latch")
+
+-- The latch stays through a later aura that asks nothing (nil doesn't clear it).
+setup("detect")
+aurasInCombat(1)
+Priestly_SetConfig("shadowMode", "instance")
+WoW.dispatch("UNIT_AURA", "player", { updatedAuraInstanceIDs = { 9 } })
+Priestly_SetConfig("shadowMode", "detect")
+settle()
+endCombat()
+H.eq(T.ui:IsVisible(), true, "a latch set earlier survives an aura that asks nothing")
+
+-- Detect mode turned on in combat, after an aura that didn't latch: the
+-- setting's own rebuild opens the window after the fight.
+setup("instance")
+aurasInCombat(1)
+Priestly_SetConfig("shadowMode", "detect")
+Priestly_ForceRebuild()   -- what the options page does after the write
+settle()
+endCombat()
+H.eq(T.ui:IsVisible(), true, "detect mode set in combat opens the window after it")
+
+-- A shown window is refreshed, not asked to open again, in combat or out.
+setup("always")
+H.eq(T.ui:IsVisible(), true, "always: the window is shown")
+local refreshes, reopens = 0, 0
+local realRefresh, realAsk = T.ui.ScheduleRefresh, T.ui.Open
+T.ui.ScheduleRefresh = function(...) refreshes = refreshes + 1; return realRefresh(...) end
+T.ui.Open = function(...) reopens = reopens + 1; return realAsk(...) end
+WoW.dispatch("UNIT_AURA", "player", { updatedAuraInstanceIDs = { 1 } })
+H.eq(refreshes, 1, "an aura refreshes a shown window")
+H.secrecy(true)
+WoW.dispatch("UNIT_AURA", "player", { updatedAuraInstanceIDs = { 2 } })
+H.secrecy(false)
+H.eq(refreshes, 2, "in combat too")
+H.eq(reopens, 0, "and never asks it to open again")
+T.ui.ScheduleRefresh, T.ui.Open = realRefresh, realAsk
+settle()
+
 H.done("test_detect_visibility")

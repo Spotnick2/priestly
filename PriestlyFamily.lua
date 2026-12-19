@@ -39,7 +39,7 @@ local function MissingPart()
         return "recipe interface " .. FAMILY_API .. " (found " .. tostring(F.API) .. ")"
     end
     if type(F.Mode) ~= "function" or type(F.ShowRule) ~= "function"
-        or type(F.AuraMayReopen) ~= "function" then
+        or type(F.AuraAction) ~= "function" then
         return "Family/Family.lua's visibility rules"
     end
     if type(F.PlanRestock) ~= "function" then return "Family/Family.lua's restock planner" end
