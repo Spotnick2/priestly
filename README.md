@@ -105,7 +105,7 @@ ones your Prayers use, up to the target for each type (80 to start with, 1 to 20
   options. Prayer of Shadow Protection's are bought whenever you know it.
 * It buys what your gold pays for and what fits in your bags. If Priestly can't read your gold, your
   bag space or a Prayer's rank, it doesn't guess: that purchase isn't made.
-* Chat says what arrived.
+* Chat says how many more candles are in your bags. Any you bought by hand in the meantime count too.
 * **While Buffy is loaded, Priestly buys nothing**, even with Buffy's own restocking off. Your choice
   is kept for when Buffy isn't loaded.
 

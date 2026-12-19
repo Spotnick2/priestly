@@ -40,7 +40,7 @@ local function calls()
 end
 local function reports()
     local n = 0
-    for _, m in ipairs(WoW.messages) do if m:find("Bought", 1, true) then n = n + 1 end end
+    for _, m in ipairs(WoW.messages) do if m:find("Restock:", 1, true) then n = n + 1 end end
     return n
 end
 local function said(text)
@@ -231,7 +231,7 @@ do
     H.eq(calls(), "20", "no call after one that raised an error")
     WoW.itemCounts[HOLY] = 40
     bags()
-    H.check(said("Bought 20 Holy Candles"), "and the 20 asked for are reported")
+    H.check(said("Restock: 20 more Holy Candles in your bags."), "and the 20 asked for are reported")
 end
 
 ------------------------------------------------------------
@@ -251,7 +251,7 @@ bags()
 H.eq(reports(), 0, "40 of 60 arrived: not yet")
 WoW.itemCounts[HOLY] = 80
 bags()
-H.check(said("[Priestly]|r Bought 60 Holy Candles."), "said once all 60 are in the bags")
+H.check(said("[Priestly]|r Restock: 60 more Holy Candles in your bags."), "said once all 60 are in the bags")
 bags()
 WoW.flushTimers()
 H.eq(reports(), 1, "and only once")
@@ -263,7 +263,7 @@ open()
 WoW.itemCounts[HOLY] = 50
 bags()
 WoW.flushTimers()
-H.check(said("Bought 30 Holy Candles"), "at the timeout, what did arrive")
+H.check(said("Restock: 30 more Holy Candles in your bags."), "at the timeout, what did arrive")
 setup()
 open()
 WoW.flushTimers()
@@ -275,7 +275,18 @@ setup()
 open()
 WoW.itemCounts[HOLY] = 85
 bags()
-H.check(said("Bought 60 Holy Candles") and not said("Bought 65"), "five bought by hand aren't Priestly's")
+H.check(said("Restock: 65 more Holy Candles in your bags."), "60 bought and 5 by hand: the bags' gain")
+H.check(not said("Bought"), "never said to be bought by Priestly")
+
+-- 40 of the 60 arrived and 20 were bought by hand: the client can't tell them
+-- apart, so the record settles on the bags' 60 and "Bought 60" would be wrong.
+setup()
+open()
+WoW.itemCounts[HOLY] = 20 + 40 + 20
+bags()
+H.check(said("Restock: 60 more Holy Candles in your bags."), "40 bought and 20 by hand: 60 more in the bags")
+H.check(not said("Bought"), "not Bought 60")
+H.eq(reports(), 1, "said once")
 
 -- An older purchase's timer doesn't settle a newer one.
 setup()
@@ -293,7 +304,7 @@ H.eq(total(), 40, "the first one's timer left its record")
 H.eq(reports(), 0, "and said nothing for it")
 WoW.itemCounts[HOLY] = 80
 bags()
-H.check(said("Bought 40 Holy Candles"), "reported when it arrives")
+H.check(said("Restock: 40 more Holy Candles in your bags."), "reported when it arrives")
 
 -- Two candles settle apart.
 setup(BOTH)
@@ -302,10 +313,10 @@ open()
 H.eq(total(HOLY) .. "," .. total(SACRED), "60,80", "both are bought")
 WoW.itemCounts[SACRED] = 80
 bags()
-H.check(said("Bought 80 Sacred Candles") and not said("Holy Candles"), "Sacred arrived, Holy has not")
+H.check(said("Restock: 80 more Sacred Candles in your bags.") and not said("Holy Candles"), "Sacred arrived, Holy has not")
 WoW.itemCounts[HOLY] = 80
 bags()
-H.check(said("Bought 60 Holy Candles"), "then Holy")
+H.check(said("Restock: 60 more Holy Candles in your bags."), "then Holy")
 WoW.flushTimers()
 H.eq(reports(), 2, "one report each")
 
@@ -327,7 +338,7 @@ H.eq(total(), 60, "without Buffy it buys again: asked at each visit")
 WoW.loadedAddons.Buffy = true
 WoW.itemCounts[HOLY] = 80
 bags()
-H.check(said("Bought 60 Holy Candles"), "a purchase already made is still reported")
+H.check(said("Restock: 60 more Holy Candles in your bags."), "a purchase already made is still reported")
 
 -- A client that can't say whether Buffy is loaded: not a licence to spend.
 for name, broken in pairs({

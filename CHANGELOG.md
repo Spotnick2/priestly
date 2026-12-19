@@ -14,7 +14,7 @@
 - **Priestly can buy your candles**, if you turn on "Buy candles at vendors to reach target" in the
   options. It is off by default. Opening a vendor who sells them then buys the candles your Prayers
   use, up to the number you set (80 of each type to start with), within your gold and bag space, and
-  says in chat what arrived. While Buffy is loaded, Priestly buys nothing, even with Buffy's own
+  says in chat how many more are in your bags. While Buffy is loaded, Priestly buys nothing, even with Buffy's own
   restocking off.
 
 ### Fixed
