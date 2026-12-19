@@ -453,6 +453,8 @@ Priestly_EnsureDefaults()
 H.eq(PriestlyAccountDB.buffDuration, false, "an older account is backfilled")
 H.eq(PriestlyAccountDB.groupMode, "always", "with every key")
 H.eq(PriestlyAccountDB.groupMinCount, 3, "and the count")
+H.eq(PriestlyAccountDB.autoBuyCandles, false, "buying candles off")
+H.eq(PriestlyAccountDB.candleTarget, 80, "and its target")
 H.eq(PriestlyAccountDB.trackFort, false, "and keeps what it had")
 
 -- A value no page can write goes back to its default, through the one hook
@@ -468,7 +470,8 @@ end
 for _, case in ipairs({
     { "buffDuration", "yes" }, { "buffDuration", 1 }, { "groupMode", "sometimes" }, { "groupMode", true },
     { "groupMinCount", 0 }, { "groupMinCount", 41 }, { "groupMinCount", 2.5 }, { "groupMinCount", "3" },
-    { "groupMinCount", 0 / 0 }, { "shadowMode", "sometimes" }, { "shadowMode", false },
+    { "groupMinCount", 0 / 0 }, { "autoBuyCandles", 1 }, { "autoBuyCandles", "true" }, { "candleTarget", 0 },
+    { "candleTarget", 201 }, { "candleTarget", 79.5 }, { "candleTarget", "80" }, { "candleTarget", 0 / 0 }, { "shadowMode", "sometimes" }, { "shadowMode", false },
 }) do
     local value, reported = login(case[1], case[2])
     H.eq(value, TC.DEFAULTS[case[1]], case[1] .. " = " .. tostring(case[2]) .. " is repaired")
@@ -476,7 +479,7 @@ for _, case in ipairs({
 end
 for _, case in ipairs({
     { "buffDuration", true }, { "groupMode", "never" }, { "groupMode", "min" }, { "groupMinCount", 1 },
-    { "groupMinCount", 40 }, { "shadowMode", "always" }, { "shadowMode", "instance" },
+    { "groupMinCount", 40 }, { "autoBuyCandles", true }, { "candleTarget", 1 }, { "candleTarget", 200 }, { "shadowMode", "always" }, { "shadowMode", "instance" },
 }) do
     local value, reported = login(case[1], case[2])
     H.eq(value, case[2], case[1] .. " = " .. tostring(case[2]) .. " is kept")

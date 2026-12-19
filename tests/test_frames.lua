@@ -814,6 +814,16 @@ do
     Priestly_SetConfig("groupMode", "always")
     Priestly_SetConfig("groupMinCount", 3)
     Priestly_SetConfig("buffDuration", false)
+    -- Vendors (#122): off, on, and on with Buffy loaded.
+    H.check(said:find("candles are not bought for you", 1, true), "help says nothing is bought")
+    Priestly_SetConfig("autoBuyCandles", true)
+    said = saidBy(function() SlashCmdList["PRIESTLY"]("help") end)
+    H.check(said:find("candles bought up to 80 of each type", 1, true), "or up to how many")
+    WoW.loadedAddons.Buffy = true
+    said = saidBy(function() SlashCmdList["PRIESTLY"]("help") end)
+    H.check(said:find("nothing is bought while Buffy is loaded", 1, true), "or that Buffy's presence stops it")
+    WoW.loadedAddons.Buffy = nil
+    Priestly_SetConfig("autoBuyCandles", false)
     WoW.reset()
     H.TeachSpells({ "FORT_SINGLE" })
     T.RefreshSpellData()

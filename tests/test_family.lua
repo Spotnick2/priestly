@@ -94,7 +94,7 @@ for key, value in pairs(PRIEST.defaults) do
         PriestlyAccountDB[key] = nil
     end
 end
-H.check(extras >= 5 and PRIEST.defaults.shadowInBG ~= nil,
+H.check(extras >= 3 and PRIEST.defaults.shadowInBG ~= nil,
     "the recipe has Buffy's settings beside Priestly's: " .. extras)
 for _, key in ipairs({ "pos", "learnedDurations", "seededFrom", "playerChose", "flavor" }) do
     PriestlyAccountDB[key] = PriestlyAccountDB[key] or "x"
@@ -132,7 +132,7 @@ else
     H.eq(value, PRIEST.defaults[key], "the recipe has Priestly's default for " .. key)
     shared = shared + 1
 end end
-H.eq(shared, 10, "and ten settings come from the recipe")
+H.eq(shared, 12, "and twelve settings come from the recipe")
 WoW.reset()
 PriestlyAccountDB, PriestlyDB = nil, nil
 Priestly_EnsureDefaults()
@@ -316,6 +316,9 @@ for _, part in ipairs({ "Settings", "ClassSheet", "InstancePicker" }) do
 end
 partial("another recipe interface", nil, "recipe interface 1", function(other, file)
     if file == "Family/Family.lua" then other.family.API = 2 end
+end)
+partial("an older Family.lua without the planner", nil, "restock planner", function(other, file)
+    if file == "Family/Family.lua" then other.family.PlanRestock = nil end
 end)
 partial("an older Family.lua without the rules", nil, "visibility rules", function(other, file)
     if file == "Family/Family.lua" then other.family.ShowRule = nil end

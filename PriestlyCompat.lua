@@ -28,9 +28,10 @@ Priestly = Priestly or {}
 -- where the refusal memory came (RefusalEvents, #97). r44 and r45 are where the
 -- window asks its host what a group's left click may cast (buffDuration,
 -- groupMin: #162), and r48 is where "who needs it" counts anybody on this
--- client, which gives no range for a group spell. Keep this
+-- client, which gives no range for a group spell. r49 has the vendor facts the
+-- candle restock buys on (Money, BagRoom, MerchantItemMaxStack: #122). Keep this
 -- equal to the MINOR .pkgmeta pins; tests/test_manifest.lua checks that.
-local NEEDS_MINOR = 48
+local NEEDS_MINOR = 49
 
 -- Priestly's own record of the events this client rejected, for
 -- `/dump Priestly.eventFailures`. The library also keeps it, as

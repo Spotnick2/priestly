@@ -35,7 +35,8 @@ own when someone gets it.
 ## Your candles, counted
 
 A counter for each candle your Prayers use, Holy and Sacred, and Light Feathers once you know
-Levitate, so you notice before you run out.
+Levitate, so you notice before you run out. Priestly can also buy the candles for you at a vendor, up
+to a number you set. That is off until you turn it on.
 
 ## New in v2.2.0
 

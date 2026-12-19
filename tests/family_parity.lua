@@ -217,10 +217,11 @@ local function reads(T, members)
     }
 end
 
--- Settings added since the record (#162). The session leaves them out of what it
+-- Settings added since the record (#162, #122). The session leaves them out of what it
 -- writes down, so the record still says what it did on 431d444: everything that
 -- was there then reads and saves the same. test_config.lua tests these.
-local ADDED = { buffDuration = true, groupMode = true, groupMinCount = true }
+local ADDED = { buffDuration = true, groupMode = true, groupMinCount = true,
+    autoBuyCandles = true, candleTarget = true }
 
 return function(T, TC, H)
     local out = {}

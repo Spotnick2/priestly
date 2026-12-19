@@ -42,6 +42,7 @@ local function MissingPart()
         or type(F.AuraMayReopen) ~= "function" then
         return "Family/Family.lua's visibility rules"
     end
+    if type(F.PlanRestock) ~= "function" then return "Family/Family.lua's restock planner" end
     if type(F.instances) ~= "table" then return "Family/Instances.lua" end
     if type(F.recipes.PRIEST) ~= "function" then return "Family/Priest.lua" end
     -- The options pages' files (PriestlyOptions.lua).
@@ -72,6 +73,7 @@ local SUPPORTED = {
     showSolo = true, trackPets = true, frameAlpha = true, frameScale = true,
     popoverSide = true, lockFrame = true, showClickHints = true,
     buffDuration = true, groupMode = true, groupMinCount = true,
+    autoBuyCandles = true, candleTarget = true,
 }
 
 -- Looked up when the recipe asks, because what they read comes later: the saved

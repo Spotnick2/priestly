@@ -25,7 +25,9 @@
 -- F.InstancePicker(O, host, C, canvas) returns the picker:
 --   picker.Open(def, onSaved)  stage def's choices and show; onSaved runs after a Save
 --   picker.Close()             discard and hide
---   picker.Save()              write what changed, then close
+--   picker.Save()              write what changed, then close. The Save button calls it
+--                              through the table, so a host may wrap it (Priestly does, to
+--                              count any Save as the player's choice; priestly #165)
 --   picker.UseRecommended()    stage the class's recommendation for every instance
 --   picker.SetFilter(f)        "all" | "Raids" | "Dungeons" | "selected"
 -- ============================================================================
