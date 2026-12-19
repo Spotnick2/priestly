@@ -742,8 +742,6 @@ pwsh Tools\deploy.ps1
   interface number, so "it loaded" proves nothing).
 - `/priestly help | config | show | hide | reset`; drag the frame, `/reload`, confirm the position.
 - Rows appear for whatever the priest actually knows; no Prayer wiring when no Prayer is known.
-- Adding a file to the TOC needs a full client exit in game, not `/reload`: the client loads only
-  files that existed when it started.
 - Left-click and right-click both cast, out of combat and in combat, on a live party member.
 - Enter combat: timers keep counting from the cache instead of flipping red; a member with no
   cached state shows `?`, not `MISS`.
