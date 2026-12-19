@@ -30,6 +30,7 @@ $expected = @("Priestly.toc") + @(Get-Content -LiteralPath (Join-Path $RepoRoot 
 
 $script:passed = 0
 $script:failed = 0
+$letter = $null
 function Check {
     param([bool]$Ok, [string]$What)
     if ($Ok) { $script:passed++ } else { $script:failed++; Write-Host "  FAIL: $What" -ForegroundColor Red }
@@ -45,7 +46,18 @@ try {
         dots     = "$temp\other\..\dots"
         slash    = "$temp\slash\"
     }
+    # A drive root, from a folder on that drive: a temporary drive letter for
+    # $temp\root, taken away below. "X:\" cut to "X:" means that folder instead.
+    $letter = [char[]](90..68) | Where-Object { -not (Test-Path "${_}:\") -and -not (Get-PSDrive -Name $_ -ErrorAction SilentlyContinue) } |
+        Select-Object -First 1
+    New-Item -ItemType Directory -Path (Join-Path $temp "root\sub") -Force | Out-Null
+    & subst.exe "${letter}:" (Join-Path $temp "root")
+    if ($LASTEXITCODE -ne 0) { $letter = $null }
+    Check ($null -ne $letter) "a temporary drive letter for the drive root case"
+    if ($letter) { $cases.root = "${letter}:\" }
+
     foreach ($name in $cases.Keys) {
+        if ($name -eq "root") { Set-Location -LiteralPath "${letter}:\sub" }
         $dest = Join-Path $temp "$name\Priestly"
         # What an older deploy left: the purge must still take these away.
         New-Item -ItemType Directory -Path (Join-Path $dest "Family\old") -Force | Out-Null
@@ -69,6 +81,7 @@ try {
     }
 } finally {
     Pop-Location
+    if ($letter) { & subst.exe "${letter}:" /d }
     Remove-Item -LiteralPath $temp -Recurse -Force
 }
 

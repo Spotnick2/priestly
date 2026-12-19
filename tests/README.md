@@ -93,9 +93,9 @@ exactly that.
   **`pins.ps1`** (dot-sourced by `run.ps1` and `Tools/deploy.ps1`) says whether
   a local checkout is at its pin.
 - **`test_deploy.ps1`** — runs `Tools/deploy.ps1` into temporary folders, through an absolute path,
-  a relative one, one holding `..` and one ending in a slash: each deploy must hold exactly the
-  files the TOC lists, with stale ones purged (#151, ported from Wildly #95). `run.ps1` runs it
-  last. CI doesn't: it runs on Linux.
+  a relative one, one holding `..`, one ending in a slash and a drive root (a `subst` letter,
+  removed after): each deploy must hold exactly the files the TOC lists, with stale ones purged
+  (#151, ported from Wildly #95). `run.ps1` runs it last. CI doesn't: it runs on Linux.
 - Internals that are file-local are reached through a **test seam**:
   `Priestly._test` at the end of `Priestly.lua` and `Priestly._testConfig` at
   the end of `PriestlyConfig.lua`. Both are harmless in game.
