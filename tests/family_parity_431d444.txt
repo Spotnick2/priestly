@@ -1,0 +1,1178 @@
+== v2.2.0 account
+{
+  after = {
+    alpha = 0.95999999999999996
+    candles = "17028,17029"
+    clickHints = true
+    covers = {
+      fort = "party1,party2,partypet2,player"
+      shadow = "party1,party2,partypet2,player"
+      spirit = "party1,party2,partypet2,player"
+    }
+    footer = {
+      1 = "17028 icon:17028 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+      2 = "17029 icon:17029 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+      3 = "17056 icon:17056 0.50/0.50/0.50 1.00/1.00/1.00 1.00/1.00/1.00"
+    }
+    fort = true
+    fortDuration = 1800
+    locked = false
+    popoverSide = "auto"
+    rows = {
+      Eastern Kingdoms = "fort,spirit"
+      Onyxia's Lair = "fort,spirit,shadow"
+      Scholomance = "fort,spirit,shadow"
+      Warsong Gulch = "fort,spirit"
+    }
+    rowsWithShadowUp = {
+      Eastern Kingdoms = "fort,spirit"
+      Onyxia's Lair = "fort,spirit,shadow"
+      Scholomance = "fort,spirit,shadow"
+      Warsong Gulch = "fort,spirit"
+    }
+    scale = 1
+    shadow = true
+    showSolo = false
+    spirit = true
+    trackPets = true
+    visible = true
+  }
+  always = {
+    Eastern Kingdoms = "fort,spirit,shadow"
+    Onyxia's Lair = "fort,spirit,shadow"
+    Scholomance = "fort,spirit,shadow"
+    Warsong Gulch = "fort,spirit,shadow"
+  }
+  atLogin = {
+    reads = {
+      alpha = 0.95999999999999996
+      candles = "17028,17029"
+      clickHints = true
+      covers = {
+        fort = "party1,party2,partypet2,player"
+        shadow = "party1,party2,partypet2,player"
+        spirit = "party1,party2,partypet2,player"
+      }
+      footer = {
+        1 = "17028 icon:17028 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+        2 = "17029 icon:17029 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+        3 = "17056 icon:17056 0.50/0.50/0.50 1.00/1.00/1.00 1.00/1.00/1.00"
+      }
+      fort = true
+      fortDuration = 3600.0030000000002
+      locked = false
+      popoverSide = "auto"
+      rows = {
+        Eastern Kingdoms = "fort,spirit"
+        Onyxia's Lair = "fort,spirit"
+        Scholomance = "fort,spirit"
+        Warsong Gulch = "fort,spirit"
+      }
+      rowsWithShadowUp = {
+        Eastern Kingdoms = "fort,spirit,shadow"
+        Onyxia's Lair = "fort,spirit,shadow"
+        Scholomance = "fort,spirit,shadow"
+        Warsong Gulch = "fort,spirit,shadow"
+      }
+      scale = 1
+      shadow = true
+      showSolo = false
+      spirit = true
+      trackPets = true
+      visible = true
+    }
+    reported = ""
+  }
+  said = {}
+  savedAccount = {
+    flavor = "forever"
+    frameAlpha = 0.95999999999999996
+    frameScale = 1
+    learnedDurations = {
+      Power Word: Fortitude = 1800
+      Shadow Protection = 600
+      interface = "16001"
+    }
+    lockFrame = false
+    playerChose = true
+    popoverSide = "auto"
+    pos = {
+      point = "TOPLEFT"
+      relPoint = "TOPLEFT"
+      x = 412.5
+      y = -233
+    }
+    seededFrom = "Karuzo Elegia"
+    shadowInstances = {
+      Alcaz Prison = false
+      Blackfathom Deeps = false
+      Blackmaw Hold = false
+      Blackrock Depths = false
+      Blackrock Spire = false
+      City of Dalaran = false
+      Dire Maul = true
+      Excavation Site: Wetlands = false
+      Gnomeregan = false
+      Hyjal Summit = true
+      Krol'Dok Stronghold = false
+      Maraudon = false
+      Onyxia's Lair = true
+      Ragefire Chasm = true
+      Razorfen Downs = true
+      Razorfen Kraul = false
+      Ruins of Lordaeron = false
+      Scarlet Monastery = true
+      Scholomance = true
+      Shadowfang Keep = true
+      Shaper's Terrace = false
+      Stratholme = true
+      The Barrow Deeps = false
+      The Deadmines = false
+      The Drowned City = false
+      The Hall of Thanes = false
+      The Stockade = false
+      The Temple of Atal'Hakkar = true
+      Uldaman = false
+      Wailing Caverns = false
+      Zul'Farrak = true
+    }
+    shadowMode = "always"
+    showClickHints = true
+    showSolo = false
+    svLoadCheck = {
+      build = "71091"
+      loads = true
+      stamp = "2026-12-10 12:35:44"
+    }
+    trackFort = true
+    trackPets = true
+    trackSpirit = true
+  }
+  savedCharacter = {
+    svLoadCheck = {
+      build = "71091"
+      loads = true
+      stamp = "2026-12-10 12:35:44"
+    }
+    visible = true
+  }
+}
+== changed settings
+{
+  after = {
+    alpha = 0.55000000000000004
+    candles = "17028,17029"
+    clickHints = false
+    covers = {
+      fort = "party1,party2,partypet2,player"
+      shadow = "party1,party2,partypet2,player"
+      spirit = "party1,party2,partypet2,player"
+    }
+    footer = {
+      1 = "17028 icon:17028 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+      2 = "17029 icon:17029 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+      3 = "17056 icon:17056 0.50/0.50/0.50 1.00/1.00/1.00 1.00/1.00/1.00"
+    }
+    fort = true
+    fortDuration = 1800
+    locked = true
+    popoverSide = "left"
+    rows = {
+      Eastern Kingdoms = "fort"
+      Onyxia's Lair = "fort,shadow"
+      Scholomance = "fort"
+      Warsong Gulch = "fort"
+    }
+    rowsWithShadowUp = {
+      Eastern Kingdoms = "fort"
+      Onyxia's Lair = "fort,shadow"
+      Scholomance = "fort"
+      Warsong Gulch = "fort"
+    }
+    scale = 1.5
+    shadow = true
+    showSolo = true
+    spirit = false
+    trackPets = false
+    visible = false
+  }
+  always = {
+    Eastern Kingdoms = "fort,shadow"
+    Onyxia's Lair = "fort,shadow"
+    Scholomance = "fort,shadow"
+    Warsong Gulch = "fort,shadow"
+  }
+  atLogin = {
+    reads = {
+      alpha = 0.55000000000000004
+      candles = "17029"
+      clickHints = false
+      covers = {
+        fort = "party1,party2,partypet2,player"
+        shadow = "party1,party2,partypet2,player"
+        spirit = "party1,party2,partypet2,player"
+      }
+      footer = {
+        1 = "17029 icon:17029 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+        2 = "17056 icon:17056 0.50/0.50/0.50 1.00/1.00/1.00 1.00/1.00/1.00"
+      }
+      fort = false
+      locked = true
+      popoverSide = "left"
+      rows = {
+        Eastern Kingdoms = ""
+        Onyxia's Lair = "shadow"
+        Scholomance = ""
+        Warsong Gulch = ""
+      }
+      rowsWithShadowUp = {
+        Eastern Kingdoms = ""
+        Onyxia's Lair = "shadow"
+        Scholomance = ""
+        Warsong Gulch = ""
+      }
+      scale = 1.5
+      shadow = true
+      showSolo = true
+      spirit = false
+      trackPets = false
+      visible = false
+    }
+    reported = ""
+  }
+  said = {}
+  savedAccount = {
+    flavor = "forever"
+    frameAlpha = 0.55000000000000004
+    frameScale = 1.5
+    learnedDurations = {
+      Power Word: Fortitude = 1800
+      interface = "16001"
+    }
+    lockFrame = true
+    playerChose = true
+    popoverSide = "left"
+    shadowInstances = {
+      Alcaz Prison = false
+      Blackfathom Deeps = false
+      Blackmaw Hold = false
+      Blackrock Depths = false
+      Blackrock Spire = false
+      City of Dalaran = false
+      Dire Maul = true
+      Excavation Site: Wetlands = false
+      Gnomeregan = false
+      Hyjal Summit = true
+      Krol'Dok Stronghold = false
+      Maraudon = false
+      Onyxia's Lair = true
+      Ragefire Chasm = true
+      Razorfen Downs = true
+      Razorfen Kraul = false
+      Ruins of Lordaeron = false
+      Scarlet Monastery = true
+      Scholomance = false
+      Shadowfang Keep = true
+      Shaper's Terrace = false
+      Stratholme = true
+      The Barrow Deeps = false
+      The Deadmines = false
+      The Drowned City = false
+      The Hall of Thanes = false
+      The Stockade = false
+      The Temple of Atal'Hakkar = true
+      Uldaman = false
+      Wailing Caverns = false
+      Zul'Farrak = true
+    }
+    shadowMode = "always"
+    showClickHints = false
+    showSolo = true
+    trackFort = true
+    trackPets = false
+    trackSpirit = false
+  }
+  savedCharacter = {
+    visible = false
+  }
+}
+== per-character profile
+{
+  after = {
+    alpha = 0.5
+    candles = "17028,17029"
+    clickHints = true
+    covers = {
+      fort = "party1,party2,partypet2,player"
+      shadow = "party1,party2,partypet2,player"
+      spirit = "party1,party2,partypet2,player"
+    }
+    footer = {
+      1 = "17028 icon:17028 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+      2 = "17029 icon:17029 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+      3 = "17056 icon:17056 0.50/0.50/0.50 1.00/1.00/1.00 1.00/1.00/1.00"
+    }
+    fort = true
+    fortDuration = 1800
+    locked = false
+    popoverSide = "auto"
+    rows = {
+      Eastern Kingdoms = "fort,spirit"
+      Onyxia's Lair = "fort,spirit,shadow"
+      Scholomance = "fort,spirit,shadow"
+      Warsong Gulch = "fort,spirit"
+    }
+    rowsWithShadowUp = {
+      Eastern Kingdoms = "fort,spirit"
+      Onyxia's Lair = "fort,spirit,shadow"
+      Scholomance = "fort,spirit,shadow"
+      Warsong Gulch = "fort,spirit"
+    }
+    scale = 1
+    shadow = true
+    showSolo = false
+    spirit = true
+    trackPets = true
+    visible = false
+  }
+  always = {
+    Eastern Kingdoms = "fort,spirit,shadow"
+    Onyxia's Lair = "fort,spirit,shadow"
+    Scholomance = "fort,spirit,shadow"
+    Warsong Gulch = "fort,spirit,shadow"
+  }
+  atLogin = {
+    reads = {
+      alpha = 0.5
+      candles = "17028,17029"
+      clickHints = true
+      covers = {
+        fort = "party1,party2,partypet2,player"
+        shadow = "party1,party2,partypet2,player"
+        spirit = "party1,party2,partypet2,player"
+      }
+      footer = {
+        1 = "17028 icon:17028 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+        2 = "17029 icon:17029 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+        3 = "17056 icon:17056 0.50/0.50/0.50 1.00/1.00/1.00 1.00/1.00/1.00"
+      }
+      fort = true
+      locked = false
+      popoverSide = "auto"
+      rows = {
+        Eastern Kingdoms = "fort,spirit,shadow"
+        Onyxia's Lair = "fort,spirit,shadow"
+        Scholomance = "fort,spirit,shadow"
+        Warsong Gulch = "fort,spirit,shadow"
+      }
+      rowsWithShadowUp = {
+        Eastern Kingdoms = "fort,spirit,shadow"
+        Onyxia's Lair = "fort,spirit,shadow"
+        Scholomance = "fort,spirit,shadow"
+        Warsong Gulch = "fort,spirit,shadow"
+      }
+      scale = 1
+      shadow = true
+      showSolo = false
+      spirit = true
+      trackPets = true
+      visible = false
+    }
+    reported = ""
+  }
+  said = {
+    1 = "|cff99ddff[Priestly]|r Your settings are shared by all your characters again, starting from Karuzo Elegia's. |cffffffff/priestly adopt|r on another character uses that one's instead."
+  }
+  savedAccount = {
+    flavor = "forever"
+    frameAlpha = 0.5
+    frameScale = 1
+    learnedDurations = {
+      Power Word: Fortitude = 1800
+      interface = "16001"
+    }
+    lockFrame = false
+    playerChose = true
+    popoverSide = "auto"
+    pos = {
+      point = "CENTER"
+      relPoint = "CENTER"
+      x = 10
+      y = 20
+    }
+    seededFrom = "Karuzo Elegia"
+    shadowInstances = {
+      Alcaz Prison = false
+      Blackfathom Deeps = false
+      Blackmaw Hold = false
+      Blackrock Depths = false
+      Blackrock Spire = false
+      City of Dalaran = false
+      Dire Maul = true
+      Excavation Site: Wetlands = false
+      Gnomeregan = true
+      Hyjal Summit = true
+      Krol'Dok Stronghold = false
+      Maraudon = false
+      Onyxia's Lair = true
+      Ragefire Chasm = true
+      Razorfen Downs = true
+      Razorfen Kraul = false
+      Ruins of Lordaeron = false
+      Scarlet Monastery = true
+      Scholomance = true
+      Shadowfang Keep = true
+      Shaper's Terrace = false
+      Stratholme = true
+      The Barrow Deeps = true
+      The Deadmines = false
+      The Drowned City = false
+      The Hall of Thanes = false
+      The Stockade = false
+      The Temple of Atal'Hakkar = true
+      Uldaman = false
+      Wailing Caverns = false
+      Zul'Farrak = true
+    }
+    shadowMode = "always"
+    showClickHints = true
+    showSolo = false
+    svLoadCheck = {
+      build = "70009"
+      loads = true
+      stamp = "2026-09-25 01:00:00"
+    }
+    trackFort = true
+    trackPets = true
+    trackSpirit = true
+  }
+  savedCharacter = {
+    adoptOffered = true
+    flavor = "forever"
+    frameAlpha = 0.5
+    frameScale = 1
+    lockFrame = false
+    popoverSide = "auto"
+    pos = {
+      point = "CENTER"
+      relPoint = "CENTER"
+      x = 10
+      y = 20
+    }
+    shadowInstances = {
+      Alcaz Prison = false
+      Blackfathom Deeps = false
+      Blackmaw Hold = false
+      Blackrock Depths = false
+      Blackrock Spire = false
+      City of Dalaran = false
+      Dire Maul = true
+      Excavation Site: Wetlands = false
+      Gnomeregan = true
+      Hyjal Summit = true
+      Krol'Dok Stronghold = false
+      Maraudon = false
+      Onyxia's Lair = false
+      Ragefire Chasm = true
+      Razorfen Downs = true
+      Razorfen Kraul = false
+      Ruins of Lordaeron = false
+      Scarlet Monastery = true
+      Scholomance = true
+      Shadowfang Keep = true
+      Shaper's Terrace = false
+      Stratholme = true
+      The Barrow Deeps = true
+      The Deadmines = false
+      The Drowned City = false
+      The Hall of Thanes = false
+      The Stockade = false
+      The Temple of Atal'Hakkar = true
+      Uldaman = false
+      Wailing Caverns = false
+      Zul'Farrak = true
+    }
+    shadowMode = "always"
+    showClickHints = true
+    showSolo = false
+    trackFort = true
+    trackPets = true
+    trackSpirit = true
+    visible = false
+  }
+  savedCheck = {
+    svLoadCheck = {
+      build = "70009"
+      loads = true
+      stamp = "2026-09-25 01:00:00"
+    }
+  }
+}
+== second character, adopting
+{
+  adopted = 11
+  after = {
+    alpha = 0.95999999999999996
+    candles = "17028,17029"
+    clickHints = true
+    covers = {
+      fort = "party1,party2,partypet2,player"
+      shadow = "party1,party2,partypet2,player"
+      spirit = "party1,party2,partypet2,player"
+    }
+    footer = {
+      1 = "17028 icon:17028 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+      2 = "17029 icon:17029 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+      3 = "17056 icon:17056 0.50/0.50/0.50 1.00/1.00/1.00 1.00/1.00/1.00"
+    }
+    fort = true
+    fortDuration = 1800
+    locked = false
+    popoverSide = "right"
+    rows = {
+      Eastern Kingdoms = "fort"
+      Onyxia's Lair = "fort,shadow"
+      Scholomance = "fort,shadow"
+      Warsong Gulch = "fort"
+    }
+    rowsWithShadowUp = {
+      Eastern Kingdoms = "fort"
+      Onyxia's Lair = "fort,shadow"
+      Scholomance = "fort,shadow"
+      Warsong Gulch = "fort"
+    }
+    scale = 1
+    shadow = true
+    showSolo = false
+    spirit = false
+    trackPets = true
+  }
+  always = {
+    Eastern Kingdoms = "fort,shadow"
+    Onyxia's Lair = "fort,shadow"
+    Scholomance = "fort,shadow"
+    Warsong Gulch = "fort,shadow"
+  }
+  atLogin = {
+    afterAdopt = {
+      alpha = 0.95999999999999996
+      candles = "17028,17029"
+      clickHints = true
+      covers = {
+        fort = "party1,party2,partypet2,player"
+        shadow = "party1,party2,partypet2,player"
+        spirit = "party1,party2,partypet2,player"
+      }
+      footer = {
+        1 = "17028 icon:17028 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+        2 = "17029 icon:17029 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+        3 = "17056 icon:17056 0.50/0.50/0.50 1.00/1.00/1.00 1.00/1.00/1.00"
+      }
+      fort = true
+      locked = false
+      popoverSide = "right"
+      rows = {
+        Eastern Kingdoms = "fort"
+        Onyxia's Lair = "fort"
+        Scholomance = "fort"
+        Warsong Gulch = "fort"
+      }
+      rowsWithShadowUp = {
+        Eastern Kingdoms = "fort,shadow"
+        Onyxia's Lair = "fort,shadow"
+        Scholomance = "fort,shadow"
+        Warsong Gulch = "fort,shadow"
+      }
+      scale = 1
+      shadow = true
+      showSolo = false
+      spirit = false
+      trackPets = true
+    }
+    reads = {
+      alpha = 0.29999999999999999
+      candles = "17028,17029"
+      clickHints = true
+      covers = {
+        fort = "party1,party2,partypet2,player"
+        shadow = "party1,party2,partypet2,player"
+        spirit = "party1,party2,partypet2,player"
+      }
+      footer = {
+        1 = "17028 icon:17028 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+        2 = "17029 icon:17029 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+        3 = "17056 icon:17056 0.50/0.50/0.50 1.00/1.00/1.00 1.00/1.00/1.00"
+      }
+      fort = true
+      locked = false
+      popoverSide = "auto"
+      rows = {
+        Eastern Kingdoms = "fort,spirit"
+        Onyxia's Lair = "fort,spirit"
+        Scholomance = "fort,spirit"
+        Warsong Gulch = "fort,spirit"
+      }
+      rowsWithShadowUp = {
+        Eastern Kingdoms = "fort,spirit,shadow"
+        Onyxia's Lair = "fort,spirit,shadow"
+        Scholomance = "fort,spirit,shadow"
+        Warsong Gulch = "fort,spirit,shadow"
+      }
+      scale = 1
+      shadow = true
+      showSolo = false
+      spirit = true
+      trackPets = true
+    }
+    reported = ""
+  }
+  said = {
+    1 = "|cff99ddff[Priestly]|r This character has its own settings saved from before they were shared. The shared ones are the ones already set up; |cffffffff/priestly adopt|r uses this character's for everyone instead."
+  }
+  savedAccount = {
+    flavor = "forever"
+    frameAlpha = 0.95999999999999996
+    frameScale = 1
+    learnedDurations = {
+      Power Word: Fortitude = 1800
+      interface = "16001"
+    }
+    lockFrame = false
+    playerChose = true
+    popoverSide = "right"
+    seededFrom = "Karuzo Elegia"
+    shadowInstances = {
+      Alcaz Prison = false
+      Blackfathom Deeps = false
+      Blackmaw Hold = false
+      Blackrock Depths = false
+      Blackrock Spire = false
+      City of Dalaran = false
+      Dire Maul = true
+      Excavation Site: Wetlands = false
+      Gnomeregan = false
+      Hyjal Summit = true
+      Krol'Dok Stronghold = false
+      Maraudon = false
+      Onyxia's Lair = true
+      Ragefire Chasm = true
+      Razorfen Downs = true
+      Razorfen Kraul = false
+      Ruins of Lordaeron = false
+      Scarlet Monastery = true
+      Scholomance = true
+      Shadowfang Keep = true
+      Shaper's Terrace = false
+      Stratholme = true
+      The Barrow Deeps = false
+      The Deadmines = false
+      The Drowned City = false
+      The Hall of Thanes = false
+      The Stockade = false
+      The Temple of Atal'Hakkar = true
+      Uldaman = false
+      Wailing Caverns = false
+      Zul'Farrak = true
+    }
+    shadowMode = "always"
+    showClickHints = true
+    showSolo = false
+    trackFort = true
+    trackPets = true
+    trackSpirit = false
+  }
+  savedCharacter = {
+    adoptOffered = true
+    flavor = "forever"
+    frameAlpha = 0.95999999999999996
+    frameScale = 1
+    lockFrame = false
+    popoverSide = "right"
+    shadowInstances = {
+      Alcaz Prison = false
+      Blackfathom Deeps = false
+      Blackmaw Hold = false
+      Blackrock Depths = false
+      Blackrock Spire = false
+      City of Dalaran = false
+      Dire Maul = true
+      Excavation Site: Wetlands = false
+      Gnomeregan = false
+      Hyjal Summit = true
+      Krol'Dok Stronghold = false
+      Maraudon = false
+      Onyxia's Lair = false
+      Ragefire Chasm = true
+      Razorfen Downs = true
+      Razorfen Kraul = false
+      Ruins of Lordaeron = false
+      Scarlet Monastery = true
+      Scholomance = true
+      Shadowfang Keep = true
+      Shaper's Terrace = false
+      Stratholme = true
+      The Barrow Deeps = false
+      The Deadmines = false
+      The Drowned City = false
+      The Hall of Thanes = false
+      The Stockade = false
+      The Temple of Atal'Hakkar = true
+      Uldaman = false
+      Wailing Caverns = false
+      Zul'Farrak = true
+    }
+    shadowMode = "detect"
+    showClickHints = true
+    showSolo = false
+    trackFort = true
+    trackPets = true
+    trackSpirit = false
+  }
+}
+== TBC profile
+{
+  after = {
+    alpha = 0.80000000000000004
+    candles = "17028,17029"
+    clickHints = true
+    covers = {
+      fort = "party1,party2,partypet2,player"
+      shadow = "party1,party2,partypet2,player"
+      spirit = "party1,party2,partypet2,player"
+    }
+    footer = {
+      1 = "17028 icon:17028 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+      2 = "17029 icon:17029 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+      3 = "17056 icon:17056 0.50/0.50/0.50 1.00/1.00/1.00 1.00/1.00/1.00"
+    }
+    fort = true
+    fortDuration = 1800
+    locked = false
+    popoverSide = "auto"
+    rows = {
+      Eastern Kingdoms = "fort,spirit"
+      Onyxia's Lair = "fort,spirit,shadow"
+      Scholomance = "fort,spirit"
+      Warsong Gulch = "fort,spirit"
+    }
+    rowsWithShadowUp = {
+      Eastern Kingdoms = "fort,spirit"
+      Onyxia's Lair = "fort,spirit,shadow"
+      Scholomance = "fort,spirit"
+      Warsong Gulch = "fort,spirit"
+    }
+    scale = 1
+    shadow = true
+    showSolo = false
+    spirit = true
+    trackPets = true
+  }
+  always = {
+    Eastern Kingdoms = "fort,spirit,shadow"
+    Onyxia's Lair = "fort,spirit,shadow"
+    Scholomance = "fort,spirit,shadow"
+    Warsong Gulch = "fort,spirit,shadow"
+  }
+  atLogin = {
+    reads = {
+      alpha = 0.80000000000000004
+      candles = "17028,17029"
+      clickHints = true
+      covers = {
+        fort = "party1,party2,partypet2,player"
+        shadow = "party1,party2,partypet2,player"
+        spirit = "party1,party2,partypet2,player"
+      }
+      footer = {
+        1 = "17028 icon:17028 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+        2 = "17029 icon:17029 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+        3 = "17056 icon:17056 0.50/0.50/0.50 1.00/1.00/1.00 1.00/1.00/1.00"
+      }
+      fort = true
+      locked = false
+      popoverSide = "auto"
+      rows = {
+        Eastern Kingdoms = "fort,spirit"
+        Onyxia's Lair = "fort,spirit"
+        Scholomance = "fort,spirit"
+        Warsong Gulch = "fort,spirit"
+      }
+      rowsWithShadowUp = {
+        Eastern Kingdoms = "fort,spirit"
+        Onyxia's Lair = "fort,spirit"
+        Scholomance = "fort,spirit"
+        Warsong Gulch = "fort,spirit"
+      }
+      scale = 1
+      shadow = true
+      showSolo = false
+      spirit = true
+      trackPets = true
+    }
+    reported = ""
+  }
+  said = {}
+  savedAccount = {
+    flavor = "forever"
+    frameAlpha = 0.80000000000000004
+    frameScale = 1
+    learnedDurations = {
+      Power Word: Fortitude = 1800
+      interface = "16001"
+    }
+    lockFrame = false
+    playerChose = true
+    popoverSide = "auto"
+    shadowInstances = {
+      Alcaz Prison = false
+      Blackfathom Deeps = false
+      Blackmaw Hold = false
+      Blackrock Depths = false
+      Blackrock Spire = false
+      City of Dalaran = false
+      Dire Maul = true
+      Excavation Site: Wetlands = false
+      Gnomeregan = false
+      Hyjal Summit = true
+      Krol'Dok Stronghold = false
+      Maraudon = false
+      Onyxia's Lair = true
+      Ragefire Chasm = true
+      Razorfen Downs = true
+      Razorfen Kraul = false
+      Ruins of Lordaeron = false
+      Scarlet Monastery = true
+      Scholomance = false
+      Shadowfang Keep = true
+      Shaper's Terrace = false
+      Stratholme = true
+      The Barrow Deeps = false
+      The Deadmines = false
+      The Drowned City = false
+      The Hall of Thanes = false
+      The Stockade = false
+      The Temple of Atal'Hakkar = true
+      Uldaman = false
+      Wailing Caverns = false
+      Zul'Farrak = true
+    }
+    shadowMode = "always"
+    showClickHints = true
+    showSolo = false
+    trackFort = true
+    trackPets = true
+    trackSpirit = true
+  }
+  savedCharacter = {}
+}
+== leftover shadowInBG
+{
+  after = {
+    alpha = 0.95999999999999996
+    candles = "17028,17029"
+    clickHints = true
+    covers = {
+      fort = "party1,party2,partypet2,player"
+      shadow = "party1,party2,partypet2,player"
+      spirit = "party1,party2,partypet2,player"
+    }
+    footer = {
+      1 = "17028 icon:17028 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+      2 = "17029 icon:17029 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+      3 = "17056 icon:17056 0.50/0.50/0.50 1.00/1.00/1.00 1.00/1.00/1.00"
+    }
+    fort = true
+    fortDuration = 1800
+    locked = false
+    popoverSide = "auto"
+    rows = {
+      Eastern Kingdoms = "fort,spirit"
+      Onyxia's Lair = "fort,spirit,shadow"
+      Scholomance = "fort,spirit,shadow"
+      Warsong Gulch = "fort,spirit"
+    }
+    rowsWithShadowUp = {
+      Eastern Kingdoms = "fort,spirit"
+      Onyxia's Lair = "fort,spirit,shadow"
+      Scholomance = "fort,spirit,shadow"
+      Warsong Gulch = "fort,spirit"
+    }
+    scale = 1
+    shadow = true
+    showSolo = false
+    spirit = true
+    trackPets = true
+    visible = true
+  }
+  always = {
+    Eastern Kingdoms = "fort,spirit,shadow"
+    Onyxia's Lair = "fort,spirit,shadow"
+    Scholomance = "fort,spirit,shadow"
+    Warsong Gulch = "fort,spirit,shadow"
+  }
+  atLogin = {
+    reads = {
+      alpha = 0.95999999999999996
+      candles = "17028,17029"
+      clickHints = true
+      covers = {
+        fort = "party1,party2,partypet2,player"
+        shadow = "party1,party2,partypet2,player"
+        spirit = "party1,party2,partypet2,player"
+      }
+      footer = {
+        1 = "17028 icon:17028 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+        2 = "17029 icon:17029 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+        3 = "17056 icon:17056 0.50/0.50/0.50 1.00/1.00/1.00 1.00/1.00/1.00"
+      }
+      fort = true
+      locked = false
+      popoverSide = "auto"
+      rows = {
+        Eastern Kingdoms = "fort,spirit"
+        Onyxia's Lair = "fort,spirit"
+        Scholomance = "fort,spirit,shadow"
+        Warsong Gulch = "fort,spirit"
+      }
+      rowsWithShadowUp = {
+        Eastern Kingdoms = "fort,spirit"
+        Onyxia's Lair = "fort,spirit"
+        Scholomance = "fort,spirit,shadow"
+        Warsong Gulch = "fort,spirit"
+      }
+      scale = 1
+      shadow = true
+      showSolo = false
+      spirit = true
+      trackPets = true
+      visible = true
+    }
+    reported = ""
+  }
+  said = {}
+  savedAccount = {
+    flavor = "forever"
+    frameAlpha = 0.95999999999999996
+    frameScale = 1
+    learnedDurations = {
+      Power Word: Fortitude = 1800
+      interface = "16001"
+    }
+    lockFrame = false
+    playerChose = true
+    popoverSide = "auto"
+    shadowInBG = true
+    shadowInstances = {
+      Alcaz Prison = false
+      Blackfathom Deeps = false
+      Blackmaw Hold = false
+      Blackrock Depths = false
+      Blackrock Spire = false
+      City of Dalaran = false
+      Dire Maul = true
+      Excavation Site: Wetlands = false
+      Gnomeregan = false
+      Hyjal Summit = true
+      Krol'Dok Stronghold = false
+      Maraudon = false
+      Onyxia's Lair = true
+      Ragefire Chasm = true
+      Razorfen Downs = true
+      Razorfen Kraul = false
+      Ruins of Lordaeron = false
+      Scarlet Monastery = true
+      Scholomance = true
+      Shadowfang Keep = true
+      Shaper's Terrace = false
+      Stratholme = true
+      The Barrow Deeps = false
+      The Deadmines = false
+      The Drowned City = false
+      The Hall of Thanes = false
+      The Stockade = false
+      The Temple of Atal'Hakkar = true
+      Uldaman = false
+      Wailing Caverns = false
+      Zul'Farrak = true
+    }
+    shadowMode = "always"
+    showClickHints = true
+    showSolo = false
+    trackFort = true
+    trackPets = true
+    trackSpirit = true
+  }
+  savedCharacter = {
+    visible = true
+  }
+}
+== first login
+{
+  after = {
+    alpha = 0.95999999999999996
+    candles = "17028,17029"
+    clickHints = true
+    covers = {
+      fort = "party1,party2,partypet2,player"
+      shadow = "party1,party2,partypet2,player"
+      spirit = "party1,party2,partypet2,player"
+    }
+    footer = {
+      1 = "17028 icon:17028 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+      2 = "17029 icon:17029 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+      3 = "17056 icon:17056 0.50/0.50/0.50 1.00/1.00/1.00 1.00/1.00/1.00"
+    }
+    fort = true
+    fortDuration = 1800
+    locked = false
+    popoverSide = "auto"
+    rows = {
+      Eastern Kingdoms = "fort,spirit"
+      Onyxia's Lair = "fort,spirit,shadow"
+      Scholomance = "fort,spirit,shadow"
+      Warsong Gulch = "fort,spirit"
+    }
+    rowsWithShadowUp = {
+      Eastern Kingdoms = "fort,spirit"
+      Onyxia's Lair = "fort,spirit,shadow"
+      Scholomance = "fort,spirit,shadow"
+      Warsong Gulch = "fort,spirit"
+    }
+    scale = 1
+    shadow = true
+    showSolo = false
+    spirit = true
+    trackPets = true
+  }
+  always = {
+    Eastern Kingdoms = "fort,spirit,shadow"
+    Onyxia's Lair = "fort,spirit,shadow"
+    Scholomance = "fort,spirit,shadow"
+    Warsong Gulch = "fort,spirit,shadow"
+  }
+  atLogin = {
+    reads = {
+      alpha = 0.95999999999999996
+      candles = "17028,17029"
+      clickHints = true
+      covers = {
+        fort = "party1,party2,partypet2,player"
+        shadow = "party1,party2,partypet2,player"
+        spirit = "party1,party2,partypet2,player"
+      }
+      footer = {
+        1 = "17028 icon:17028 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+        2 = "17029 icon:17029 1.00/0.22/0.10 1.00/0.88/0.10 0.20/1.00/0.20"
+        3 = "17056 icon:17056 0.50/0.50/0.50 1.00/1.00/1.00 1.00/1.00/1.00"
+      }
+      fort = true
+      locked = false
+      popoverSide = "auto"
+      rows = {
+        Eastern Kingdoms = "fort,spirit"
+        Onyxia's Lair = "fort,spirit"
+        Scholomance = "fort,spirit"
+        Warsong Gulch = "fort,spirit"
+      }
+      rowsWithShadowUp = {
+        Eastern Kingdoms = "fort,spirit,shadow"
+        Onyxia's Lair = "fort,spirit,shadow"
+        Scholomance = "fort,spirit,shadow"
+        Warsong Gulch = "fort,spirit,shadow"
+      }
+      scale = 1
+      shadow = true
+      showSolo = false
+      spirit = true
+      trackPets = true
+    }
+    reported = ""
+  }
+  said = {}
+  savedAccount = {
+    flavor = "forever"
+    frameAlpha = 0.95999999999999996
+    frameScale = 1
+    learnedDurations = {
+      Power Word: Fortitude = 1800
+      interface = "16001"
+    }
+    lockFrame = false
+    playerChose = true
+    popoverSide = "auto"
+    shadowInstances = {
+      Alcaz Prison = false
+      Blackfathom Deeps = false
+      Blackmaw Hold = false
+      Blackrock Depths = false
+      Blackrock Spire = false
+      City of Dalaran = false
+      Dire Maul = true
+      Excavation Site: Wetlands = false
+      Gnomeregan = false
+      Hyjal Summit = true
+      Krol'Dok Stronghold = false
+      Maraudon = false
+      Onyxia's Lair = true
+      Ragefire Chasm = true
+      Razorfen Downs = true
+      Razorfen Kraul = false
+      Ruins of Lordaeron = false
+      Scarlet Monastery = true
+      Scholomance = true
+      Shadowfang Keep = true
+      Shaper's Terrace = false
+      Stratholme = true
+      The Barrow Deeps = false
+      The Deadmines = false
+      The Drowned City = false
+      The Hall of Thanes = false
+      The Stockade = false
+      The Temple of Atal'Hakkar = true
+      Uldaman = false
+      Wailing Caverns = false
+      Zul'Farrak = true
+    }
+    shadowMode = "always"
+    showClickHints = true
+    showSolo = false
+    trackFort = true
+    trackPets = true
+    trackSpirit = true
+  }
+  savedCharacter = {}
+}
+== instance list
+{
+  1 = "The Barrow Deeps / Raids / false / 10 player. NEW in Forever. No Shadow damage seen on any of its five encounters in the logs checked: Frost (Well of Sorrow, Chillhowl), Nature (Khalith the Dreadspinner), Arcane (Amethrax)."
+  2 = "Hyjal Summit / Raids / true / 20 player. NEW in Forever. Kathris the Haunted deals almost only Shadow damage, and Anara Chillwind about a fifth; the other encounters little or none. Note this is Forever's own raid, not the TBC one of the same name."
+  3 = "Onyxia's Lair / Raids / false / 40 player. Primarily Fire damage (Breath, Fireball)."
+  4 = "Ragefire Chasm / Dungeons / true / Levels 13-18. Jergosh the Invoker casts Shadow Bolt and Curse of Weakness."
+  5 = "The Hall of Thanes / Dungeons / false / Levels 13-18. NEW in Forever. Encounters are not catalogued yet."
+  6 = "Ruins of Lordaeron / Dungeons / false / Levels 15-20. NEW in Forever. Encounters are not catalogued yet."
+  7 = "Wailing Caverns / Dungeons / false / Levels 15-25. Primarily Nature and poison damage."
+  8 = "The Deadmines / Dungeons / false / Levels 18-23. Primarily physical and Fire damage."
+  9 = "Shadowfang Keep / Dungeons / true / Levels 22-30. Arugal (Shadow Bolt, Void Bolt), Wolf Master Nandos, and shadow casters throughout."
+  10 = "The Stockade / Dungeons / false / Levels 22-30. Primarily physical damage."
+  11 = "Excavation Site: Wetlands / Dungeons / false / Levels 24-29. NEW in Forever. Encounters are not catalogued yet."
+  12 = "Blackfathom Deeps / Dungeons / false / Levels 24-32. Twilight Lord Kelris casts Mind Blast; the rest is Nature and Frost."
+  13 = "City of Dalaran / Dungeons / false / Levels 28-33. NEW in Forever. Encounters are not catalogued yet."
+  14 = "Scarlet Monastery / Dungeons / true / Levels 28-45, all four wings. Bloodmage Thalnos (Shadow Bolt) in the Graveyard; the Armory and Cathedral are physical. One entry because GetInstanceInfo() reports every wing under the same name."
+  15 = "Gnomeregan / Dungeons / false / Levels 29-38. Primarily Nature, Fire and mechanical damage."
+  16 = "Razorfen Kraul / Dungeons / false / Levels 30-40. Primarily Nature and poison damage."
+  17 = "The Drowned City / Dungeons / false / Levels 35-40. NEW in Forever. Encounters are not catalogued yet."
+  18 = "Krol'Dok Stronghold / Dungeons / false / Levels 40-45. NEW in Forever. Encounters are not catalogued yet."
+  19 = "Razorfen Downs / Dungeons / true / Levels 40-50. Amnennar the Coldbringer deals Shadow and Frost damage; the rest is Nature."
+  20 = "Uldaman / Dungeons / false / Levels 42-52. Primarily physical, Nature and Arcane damage."
+  21 = "Zul'Farrak / Dungeons / true / Levels 44-54. Witch Doctor Zum'rah casts Shadow Bolt; the rest is Nature and physical."
+  22 = "Maraudon / Dungeons / false / Levels 45-57, all entrances. Princess Theradras has a Shadow component; the rest is Nature. One entry: GetInstanceInfo() does not distinguish the entrances."
+  23 = "Alcaz Prison / Dungeons / false / Levels 48-53. NEW in Forever. Encounters are not catalogued yet."
+  24 = "The Temple of Atal'Hakkar / Dungeons / true / Levels 50-60. Shade of Eranikus (Shadow Bolt Volley), Jammal'an the Prophet (Shadow Bolt). Known to players as the Sunken Temple."
+  25 = "Blackrock Depths / Dungeons / false / Levels 52-60. Ambassador Flamelash and scattered shadow casters. Generally not required."
+  26 = "Blackrock Spire / Dungeons / false / Levels 55-60, Lower and Upper. Some shadow casters, generally not required. One entry because both halves share an instance name."
+  27 = "Blackmaw Hold / Dungeons / false / Levels 55-60. NEW in Forever. Encounters are not catalogued yet."
+  28 = "Dire Maul / Dungeons / true / Levels 58-60, all wings. Immol'thar (Shadow Bolt, Portal of Immol'thar); the West wing warlocks cast Shadow throughout."
+  29 = "Scholomance / Dungeons / true / Levels 58-60. Darkmaster Gandling, Rattlegore, and heavy shadow trash throughout."
+  30 = "Stratholme / Dungeons / true / Levels 58-60, both sides. Baron Rivendare (Shadow Bolt), Baroness Anastari (Shadow Bolt), undead shadow casters throughout."
+  31 = "Shaper's Terrace / Dungeons / false / Levels 58-60. NEW in Forever. Encounters are not catalogued yet."
+}

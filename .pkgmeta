@@ -39,6 +39,9 @@ ignore:
   - README.curseforge.md
   - CHANGELOG.md
   - LICENSE
+  # Which Buffy commit Family/ was copied from: repository metadata, checked
+  # by tests/verify_family.sh in CI, not something the client reads.
+  - family.pin
   # The library's own .pkgmeta ignores its tests and notes, and the BigWigs
   # packager honours that - which is why CI's zip check passes. CurseForge's
   # packager, which builds the release from the tag webhook, does NOT: the

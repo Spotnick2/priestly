@@ -14,6 +14,12 @@ dofile("tests/wow_stubs.lua")
 local H = dofile("tests/harness.lua")
 local T, TC = H.loadAddon()
 
+-- The engine's visibility rule for the Shadow Protection row: the shared
+-- F.ShowRule over Priestly's host (#151).
+local shadowDef
+for _, d in ipairs(T.DEFS) do if d.id == "shadow" then shadowDef = d end end
+local function shows(groups, ord) return T.IsVisible(shadowDef, groups, ord) end
+
 WoW.reset()
 PriestlyAccountDB = nil
 Priestly_EnsureDefaults()
@@ -181,35 +187,37 @@ runHandler("PriestlyAlphaSlider", "OnShow")
 WoW.flushTimers()                                -- the OnShow hook defers its work
 
 ------------------------------------------------------------
--- The bulk buttons must refresh the frame, not just the detector
+-- The bulk buttons must refresh the frame
 --
 -- In "instance" mode, whether the current instance is checked decides whether
 -- the Shadow Protection row exists. Select All / Deselect All / Reset Defaults
--- used to update the detector and stop there, so the row stayed stale until
--- something unrelated rebuilt the UI.
+-- once asked for no refresh, so the row stayed stale until something unrelated
+-- rebuilt the UI.
 ------------------------------------------------------------
 
 PriestlyAccountDB.shadowMode = "instance"
 WoW.instanceName = "Scholomance"
 WoW.instanceType = "party"
+WoW.instanceMapID = 289
 
 queued(function() click(instBox("Scholomance")) end, "ticking one instance")
 
 queued(function() click("PriestlyInstanceContainerAll") end, "Select All")
 for _, entry in ipairs(TC.INSTANCE_DB) do
-    H.check(PriestlyAccountDB.shadowInstances[entry.name] == true, "Select All checked " .. entry.name)
+    H.check(PriestlyAccountDB.shadowInstances[entry.key] == true, "Select All checked " .. entry.key)
 end
-H.check(TC.inShadowInstance() == true, "and the detector caught up")
+H.check(shows() == true, "and the row shows here")
 
 queued(function() click("PriestlyInstanceContainerNone") end, "Deselect All")
-H.check(TC.inShadowInstance() == false, "nothing is a shadow instance now")
+H.check(shows() == false, "nothing is a shadow instance now")
 
 queued(function() click("PriestlyInstanceContainerDefaults") end, "Reset Defaults")
 H.eq(PriestlyAccountDB.shadowInstances["Scholomance"], true, "Reset Defaults restored the default")
 H.eq(PriestlyAccountDB.shadowInstances["Onyxia's Lair"], false, "...including the unchecked ones")
-H.check(TC.inShadowInstance() == true, "and the detector caught up again")
+H.check(shows() == true, "and the row shows here again")
 
 WoW.instanceType = nil
+WoW.instanceMapID = 0
 
 ------------------------------------------------------------
 -- Layout measurement before the text has been laid out

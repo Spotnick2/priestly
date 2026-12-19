@@ -12,5 +12,9 @@
 Libs\LibGlass-1.0\LibGlass-1.0.xml
 Libs\LibGroupBuffs-1.0\LibGroupBuffs-1.0.xml
 PriestlyCompat.lua
+Family/Family.lua
+Family/Instances.lua
+Family/Priest.lua
+PriestlyFamily.lua
 PriestlyConfig.lua
 Priestly.lua

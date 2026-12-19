@@ -91,9 +91,13 @@ H.check(not tostring(directive("SavedVariables")):find("PriestlyDB", 1, true),
 --
 -- LibGlass-1.0 first: LibGroupBuffs' lib:New refuses to make an instance
 -- while LibGlass is missing or half-loaded. Then LibGroupBuffs-1.0, then
--- PriestlyCompat, which asks it for Priestly's instance; both other files take
--- file-local aliases from that at load time. Anything out of order and they
--- get nil.
+-- PriestlyCompat, which asks it for Priestly's instance; the files after it take
+-- file-local aliases from that at load time. Then Buffy's Priest recipe (#151):
+-- Family.lua first, which makes the private table's ns.family, the instance
+-- registry the recipe builds its list from, and the recipe, then the adapter
+-- that calls it, before both files that read its result. Anything out of order
+-- and they get nil. The Family/ paths take "/": the client reads either, and
+-- the tests, the deploy and CI load them as given.
 ------------------------------------------------------------
 
 local entries = {}
@@ -106,9 +110,19 @@ local LIB_XML = "Libs\\LibGroupBuffs-1.0\\LibGroupBuffs-1.0.xml"
 H.eq(entries[1], GLASS_XML, "the glass material loads first, through its own XML")
 H.eq(entries[2], LIB_XML, "then the shared library that draws with it")
 H.eq(entries[3], "PriestlyCompat.lua", "then the bridge that asks it for Priestly's instance")
-H.eq(entries[4], "PriestlyConfig.lua", "then the config, which reads Priestly.API at file scope")
-H.eq(entries[5], "Priestly.lua", "then the addon proper")
-H.eq(#entries, 5, "and nothing else loads")
+H.eq(entries[4], "Family/Family.lua", "then the recipe registry and the shared rules, Buffy's")
+H.eq(entries[5], "Family/Instances.lua", "then the instance registry")
+H.eq(entries[6], "Family/Priest.lua", "then the Priest recipe, which registers a factory")
+H.eq(entries[7], "PriestlyFamily.lua", "then the adapter that calls it")
+H.eq(entries[8], "PriestlyConfig.lua", "then the config, which reads the recipe at file scope")
+H.eq(entries[9], "Priestly.lua", "then the addon proper")
+H.eq(#entries, 9, "and nothing else loads")
+-- Exactly what family.pin names, so a re-export that adds a file adds it to
+-- the TOC in the same PR.
+local pin = assert(H.readFile("family.pin"), "family.pin is missing")
+H.eq(pin:match("\nfiles=([^\n]*)"), table.concat({ entries[4], entries[5], entries[6] }, " "),
+    "family.pin names the three Family/ files the TOC loads, in its order")
+H.check((pin:match("\nsha=(%x+)") or ""):len() == 40, "and a full Buffy commit")
 
 ------------------------------------------------------------
 -- Both libraries are embedded, pinned, and never committed
@@ -251,7 +265,7 @@ local function ignored(name)
     return false
 end
 
-for _, name in ipairs({ "AGENTS.md", "CLAUDE.md", "tests", "Tools", "docs", ".github" }) do
+for _, name in ipairs({ "AGENTS.md", "CLAUDE.md", "tests", "Tools", "docs", ".github", "family.pin" }) do
     H.check(ignored(name), name .. " stays out of the release zip")
 end
 

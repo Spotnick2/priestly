@@ -191,6 +191,24 @@ function Deploy-Priestly {
     # Its revision is printed with the copy below; pins.ps1 already asked git.
     $revision = (Test-Pin -Name "LibGroupBuffs" -Path "Libs/LibGroupBuffs-1.0" -Root $libRoot).Revision
 
+    # Priestly's own files are what the TOC loads (#151): the root files and
+    # Buffy's Family/ recipe, each at the path the TOC gives it. The library
+    # lines are .xml and deploy below. Every listed file must exist before
+    # anything is copied: a TOC naming a missing file would load half an addon.
+    $addonFiles = @(Get-Content -LiteralPath (Join-Path $RepoRoot "Priestly.toc") |
+        ForEach-Object { $_.Trim() } |
+        Where-Object { $_ -and -not $_.StartsWith("#") -and $_ -like "*.lua" } |
+        ForEach-Object { $_.Replace([char]92, [char]47) })
+    if ($addonFiles.Count -eq 0) { throw "Priestly.toc lists no Lua files; nothing was deployed" }
+    foreach ($f in $addonFiles) {
+        if ($f -like "Libs/*" -or $f -like "*..*" -or [System.IO.Path]::IsPathRooted($f)) {
+            throw "Priestly.toc lists $f, which is not one of Priestly's own files; nothing was deployed"
+        }
+        if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot $f) -PathType Leaf)) {
+            throw "Priestly.toc lists $f, which is not in the repository; nothing was deployed"
+        }
+    }
+
     # LibGlass first, by its own deploy: a refusal there must leave the
     # deployed Priestly untouched.
     & pwsh -NoProfile -File (Join-Path $glassRoot "Tools\deploy.ps1") -Addon Priestly -AddOnsPath $AddOnsPath -Lua $Lua
@@ -199,22 +217,32 @@ function Deploy-Priestly {
     Write-Host "Deploying Priestly -> $dest" -ForegroundColor Cyan
     if (-not (Test-Path $dest)) { New-Item -ItemType Directory -Path $dest | Out-Null }
 
-    $files = @("Priestly.toc") + (Get-ChildItem -LiteralPath $RepoRoot -Filter "*.lua" |
-        Select-Object -ExpandProperty Name)
+    $files = @("Priestly.toc") + $addonFiles
     foreach ($f in $files) {
-        $src = Join-Path $RepoRoot $f
-        if (-not (Test-Path $src)) { continue }
-        Copy-AddonFile -Source $src -Destination (Join-Path $dest $f)
+        $target = Join-Path $dest $f
+        $dir = Split-Path -Parent $target
+        if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+        Copy-AddonFile -Source (Join-Path $RepoRoot $f) -Destination $target
         Write-Host "  $f"
     }
 
-    # Purge files that no longer exist in the repo (e.g. a removed Lua file that
-    # the TOC no longer lists but the client would still find).
+    # Purge what the TOC no longer lists, so the client cannot find it: a root
+    # file (a removed Lua file), and anything under Family/ that a re-export
+    # dropped. Libs/ is the libraries', replaced whole below and by LibGlass.
     Get-ChildItem -LiteralPath $dest -File | Where-Object { $files -notcontains $_.Name } |
         ForEach-Object {
             Write-Host "  removing stale $($_.Name)" -ForegroundColor DarkYellow
             Remove-Item -LiteralPath $_.FullName -Force
         }
+    $familyDest = Join-Path $dest "Family"
+    if (Test-Path -LiteralPath $familyDest) {
+        Get-ChildItem -LiteralPath $familyDest -File -Recurse |
+            Where-Object { $files -notcontains ("Family/" + $_.FullName.Substring($familyDest.Length + 1).Replace([char]92, [char]47)) } |
+            ForEach-Object {
+                Write-Host "  removing stale Family/$($_.Name)" -ForegroundColor DarkYellow
+                Remove-Item -LiteralPath $_.FullName -Force
+            }
+    }
 
     # The embedded library. The subtree is ours, so it is replaced whole: a file
     # the library no longer ships must not linger where the client can load it.

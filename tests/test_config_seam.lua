@@ -511,11 +511,11 @@ local function defaultsOnlyCharacter()
     for key, value in pairs(TC.DEFAULTS) do t[key] = value end
     t.flavor = "forever"
     t.shadowInstances = {}
-    for _, entry in ipairs(TC.INSTANCE_DB) do t.shadowInstances[entry.name] = entry.default end
+    for _, entry in ipairs(TC.INSTANCE_DB) do t.shadowInstances[entry.key] = entry.default end
     t.shadowInstances["The Barrow Deeps"] = true
     return t
 end
-H.eq(TC.INSTANCE_DB[1].name, "The Barrow Deeps", "the first raid is The Barrow Deeps")
+H.eq(TC.INSTANCE_DB[1].key, "The Barrow Deeps", "the first raid is The Barrow Deeps")
 H.eq(TC.INSTANCE_DB[1].default, false, "no longer pre-ticked (#161)")
 
 WoW.reset()
@@ -592,7 +592,7 @@ H.eq(PriestlyAccountDB.shadowInstances["Scholomance"], true,
 -- (The Barrow Deeps, first in the list, has a former default: #161).
 local STEADY
 for _, entry in ipairs(TC.INSTANCE_DB) do
-    if entry.name == "Hyjal Summit" then STEADY = entry end
+    if entry.key == "Hyjal Summit" then STEADY = entry end
 end
 assert(STEADY, "Hyjal Summit is in INSTANCE_DB")
 
@@ -601,7 +601,7 @@ assert(STEADY, "Hyjal Summit is in INSTANCE_DB")
 WoW.reset()
 PriestlyAccountDB = nil
 local justOneInstance = defaultsOnlyCharacter()
-justOneInstance.shadowInstances[STEADY.name] = not STEADY.default
+justOneInstance.shadowInstances[STEADY.key] = not STEADY.default
 PriestlyDB = justOneInstance
 Priestly_EnsureDefaults()
 H.check(PriestlyAccountDB[TC.SEED_MARKER] ~= nil,
@@ -627,7 +627,7 @@ WoW.reset()
 PriestlyAccountDB, PriestlyDB = nil, defaultsOnlyCharacter()
 Priestly_EnsureDefaults()                         -- the alt
 Priestly_SetConfig("frameAlpha", 0.23)            -- chosen in the options panel
-Priestly_SetShadowInstance(STEADY.name, not STEADY.default)
+Priestly_SetShadowInstance(STEADY.key, not STEADY.default)
 
 PriestlyDB = configuredCharacter()                -- the old profile arrives
 before = #WoW.messages
@@ -673,7 +673,7 @@ H.eq(PriestlyAccountDB[TC.SEED_MARKER], nil, "nothing seeded over it")
 WoW.reset()
 PriestlyAccountDB, PriestlyDB = nil, defaultsOnlyCharacter()
 Priestly_EnsureDefaults()
-local firstInstance = TC.INSTANCE_DB[1].name
+local firstInstance = TC.INSTANCE_DB[1].key
 Priestly_SetShadowInstance(firstInstance, TC.INSTANCE_DB[1].default)
 PriestlyDB = configuredCharacter({ frameAlpha = 0.66 })
 Priestly_EnsureDefaults()

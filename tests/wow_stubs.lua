@@ -99,7 +99,7 @@ WoW.allowGlobal(
     "Priestly_ScheduleRefresh", "Priestly_ForceRebuild", "Priestly_ApplyAlpha",
     "Priestly_OnSoloToggle", "Priestly_LearnDuration", "Priestly_GetLearnedDuration",
     "Priestly_EnsureDefaults", "Priestly_ShowSolo", "Priestly_TrackPets",
-    "Priestly_IsBuffEnabled", "Priestly_ShouldShowShadow", "Priestly_GetFrameAlpha",
+    "Priestly_IsBuffEnabled", "Priestly_GetFrameAlpha",
     "Priestly_OpenConfig", "Priestly_SetConfig", "Priestly_FrameLocked",
     "Priestly_GetFrameScale",
     "Priestly_PopoverSide", "Priestly_ShowClickHints", "Priestly_WindowVisible",

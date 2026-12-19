@@ -3,6 +3,7 @@
 -- Registers through Retail's Settings framework (WoW: Forever 1.60.1)
 -- ============================================================================
 
+local _, ns = ...
 local ADDON_NAME = "Priestly"
 local API = Priestly.API
 
@@ -11,8 +12,18 @@ local API = Priestly.API
 -- failing further down, far from the cause.
 if not API then return end
 
+-- Buffy's Priest recipe, through PriestlyFamily.lua (#151), which has already
+-- said so in chat if it is missing.
+local PRIEST = ns.priest
+if not PRIEST then return end
+
 -- ─── Default configuration ──────────────────────────────────────────────────
 
+-- The settings Priestly stores, and only those. The recipe's defaults also name
+-- Buffy's (shadowInBG, growDirection, autoBuyCandles, ...), which Priestly
+-- doesn't offer and never seeds. The values the two share are checked equal in
+-- tests/test_family.lua, so a re-export that changes one is a decision here.
+-- A key added here is added to PriestlyFamily.lua's SUPPORTED too.
 local DEFAULTS = {
     trackFort       = true,
     trackSpirit     = true,
@@ -206,126 +217,18 @@ function Priestly_SetShadowInstance(name, tracked)
     settings:SetIn("shadowInstances", name, tracked)
 end
 
--- ─── Instance databases ─────────────────────────────────────────────────────
--- { "Instance Name", "category", defaultEnabled, "Tooltip: boss encounters" }
--- Instance names must match GetInstanceInfo() return values.
-
--- What is reachable on Forever, not what existed in Vanilla. The legacy raids
--- beyond Onyxia's Lair are not listed because they are not in the game.
+-- ─── The instance list ──────────────────────────────────────────────────────
 --
--- Dungeons are ordered by level, which is how a player thinks about them.
--- Entries marked NEW are Forever's own content: nothing is known about their
--- encounters, so they carry an honest tooltip rather than an invented one.
+-- Buffy's: the instances and their map IDs from Family/Instances.lua, the
+-- defaults and tooltips from Family/Priest.lua. Each entry's `key` is the name
+-- its saved choice lives under, the one Priestly has always saved, and `label`
+-- the text to show when it differs.
 --
--- A checked instance describes the INSTANCE, not the player: whether its bosses
+-- A ticked instance describes the INSTANCE, not the player: whether its bosses
 -- deal meaningful shadow damage. It says nothing about whether the buff is
--- available, because ActiveDefs already refuses to build a row for a spell the
--- priest has not learned - so checking a level 22 dungeon costs a level 22
--- priest nothing, and is simply correct for the level 60 one running it.
---
--- MULTI-WING INSTANCES ARE ONE ENTRY. Scarlet Monastery, Maraudon, Dire Maul,
--- Stratholme and Blackrock Spire each have several entrances, but
--- GetInstanceInfo() reports one name for all of them - so a key per wing would
--- give several that never match anything.
---
--- CAUTION: these names are the keys matched against GetInstanceInfo(), and a
--- name that is wrong fails silently - so CheckCurrentInstance announces any
--- instance it does not recognise, turning that into a report rather than a
--- mystery.
---
--- MEASURED so far, with `/pprobe here`:
---   "Ruins of Lordaeron"  instanceMapID 2999, party, 5 players  (2026-09-20)
---
--- Everything else is unverified. Most is above the current level cap and
--- cannot be measured yet. Blizzard's roster writes "The Hall of Thanes" and
--- "Alcaz Prison", which is what is used here - but a forum roster is not the
--- client, and only GetInstanceInfo() settles it.
--- Note the apostrophes are ASCII ('), not typographic - a detail that costs
--- nothing to get right and everything to get wrong. `/pprobe here` inside an
--- instance prints the exact string. Issue #12 covers matching on map ID
--- instead, which is both verifiable and locale-proof.
-local INSTANCE_DB = {
-    -- ── Raids, by size ───────────────────────────────────────────────
-    -- The two Forever raids' defaults come from three logged raid nights (#161,
-    -- Buffy's docs/RAID-DAMAGE.md): no Shadow damage seen in The Barrow Deeps,
-    -- Kathris and Anara in Hyjal. The tooltips are Buffy's (Buffy #110).
-    { name = "The Barrow Deeps", category = "Raids", default = false,
-      tooltip = "10 player. NEW in Forever. No Shadow damage seen on any of its five encounters in the "
-      .. "logs checked: Frost (Well of Sorrow, Chillhowl), Nature (Khalith the Dreadspinner), Arcane "
-      .. "(Amethrax)." },
-    { name = "Hyjal Summit", category = "Raids", default = true,
-      tooltip = "20 player. NEW in Forever. Kathris the Haunted deals almost only Shadow damage, and "
-      .. "Anara Chillwind about a fifth; the other encounters little or none. Note this is Forever's "
-      .. "own raid, not the TBC one of the same name." },
-    { name = "Onyxia's Lair", category = "Raids", default = false,
-      tooltip = "40 player. Primarily Fire damage (Breath, Fireball)." },
-
-    -- ── Dungeons, by level ───────────────────────────────────────────
-    { name = "Ragefire Chasm", category = "Dungeons", default = true,
-      tooltip = "Levels 13-18. Jergosh the Invoker casts Shadow Bolt and Curse of Weakness." },
-    { name = "The Hall of Thanes", category = "Dungeons", default = false,
-      tooltip = "Levels 13-18. NEW in Forever. Encounters are not catalogued yet." },
-    { name = "Ruins of Lordaeron", mapID = 2999, category = "Dungeons", default = false,
-      tooltip = "Levels 15-20. NEW in Forever. Encounters are not catalogued yet." },
-    { name = "Wailing Caverns", category = "Dungeons", default = false,
-      tooltip = "Levels 15-25. Primarily Nature and poison damage." },
-    { name = "The Deadmines", category = "Dungeons", default = false,
-      tooltip = "Levels 18-23. Primarily physical and Fire damage." },
-    { name = "Shadowfang Keep", category = "Dungeons", default = true,
-      tooltip = "Levels 22-30. Arugal (Shadow Bolt, Void Bolt), Wolf Master Nandos, and shadow casters "
-      .. "throughout." },
-    { name = "The Stockade", category = "Dungeons", default = false,
-      tooltip = "Levels 22-30. Primarily physical damage." },
-    { name = "Excavation Site: Wetlands", category = "Dungeons", default = false,
-      tooltip = "Levels 24-29. NEW in Forever. Encounters are not catalogued yet." },
-    { name = "Blackfathom Deeps", category = "Dungeons", default = false,
-      tooltip = "Levels 24-32. Twilight Lord Kelris casts Mind Blast; the rest is Nature and Frost." },
-    { name = "City of Dalaran", category = "Dungeons", default = false,
-      tooltip = "Levels 28-33. NEW in Forever. Encounters are not catalogued yet." },
-    { name = "Scarlet Monastery", category = "Dungeons", default = true,
-      tooltip = "Levels 28-45, all four wings. Bloodmage Thalnos (Shadow Bolt) in the Graveyard; the "
-      .. "Armory and Cathedral are physical. One entry because GetInstanceInfo() reports every "
-      .. "wing under the same name." },
-    { name = "Gnomeregan", category = "Dungeons", default = false,
-      tooltip = "Levels 29-38. Primarily Nature, Fire and mechanical damage." },
-    { name = "Razorfen Kraul", category = "Dungeons", default = false,
-      tooltip = "Levels 30-40. Primarily Nature and poison damage." },
-    { name = "The Drowned City", category = "Dungeons", default = false,
-      tooltip = "Levels 35-40. NEW in Forever. Encounters are not catalogued yet." },
-    { name = "Krol'Dok Stronghold", category = "Dungeons", default = false,
-      tooltip = "Levels 40-45. NEW in Forever. Encounters are not catalogued yet." },
-    { name = "Razorfen Downs", category = "Dungeons", default = true,
-      tooltip = "Levels 40-50. Amnennar the Coldbringer deals Shadow and Frost damage; the rest is Nature." },
-    { name = "Uldaman", category = "Dungeons", default = false,
-      tooltip = "Levels 42-52. Primarily physical, Nature and Arcane damage." },
-    { name = "Zul'Farrak", category = "Dungeons", default = true,
-      tooltip = "Levels 44-54. Witch Doctor Zum'rah casts Shadow Bolt; the rest is Nature and physical." },
-    { name = "Maraudon", category = "Dungeons", default = false,
-      tooltip = "Levels 45-57, all entrances. Princess Theradras has a Shadow component; the rest is "
-      .. "Nature. One entry: GetInstanceInfo() does not distinguish the entrances." },
-    { name = "Alcaz Prison", category = "Dungeons", default = false,
-      tooltip = "Levels 48-53. NEW in Forever. Encounters are not catalogued yet." },
-    { name = "The Temple of Atal'Hakkar", category = "Dungeons", default = true,
-      tooltip = "Levels 50-60. Shade of Eranikus (Shadow Bolt Volley), Jammal'an the Prophet (Shadow "
-      .. "Bolt). Known to players as the Sunken Temple." },
-    { name = "Blackrock Depths", category = "Dungeons", default = false,
-      tooltip = "Levels 52-60. Ambassador Flamelash and scattered shadow casters. Generally not required." },
-    { name = "Blackrock Spire", category = "Dungeons", default = false,
-      tooltip = "Levels 55-60, Lower and Upper. Some shadow casters, generally not required. One entry "
-      .. "because both halves share an instance name." },
-    { name = "Blackmaw Hold", category = "Dungeons", default = false,
-      tooltip = "Levels 55-60. NEW in Forever. Encounters are not catalogued yet." },
-    { name = "Dire Maul", category = "Dungeons", default = true,
-      tooltip = "Levels 58-60, all wings. Immol'thar (Shadow Bolt, Portal of Immol'thar); the West wing "
-      .. "warlocks cast Shadow throughout." },
-    { name = "Scholomance", category = "Dungeons", default = true,
-      tooltip = "Levels 58-60. Darkmaster Gandling, Rattlegore, and heavy shadow trash throughout." },
-    { name = "Stratholme", category = "Dungeons", default = true,
-      tooltip = "Levels 58-60, both sides. Baron Rivendare (Shadow Bolt), Baroness Anastari (Shadow Bolt), "
-      .. "undead shadow casters throughout." },
-    { name = "Shaper's Terrace", category = "Dungeons", default = false,
-      tooltip = "Levels 58-60. NEW in Forever. Encounters are not catalogued yet." },
-}
+-- available, because the engine already refuses to build a row for a spell the
+-- priest has not learned.
+local INSTANCE_DB = PRIEST.instances
 
 -- Where an instance's default changed. A default fills only a choice nobody
 -- saved, so a changed one never touches saved data. But LooksConfigured reads
@@ -387,7 +290,7 @@ local function LooksConfigured(t, perCharacter)
     if t.pos ~= nil then return true end
     if type(t.shadowInstances) == "table" then
         local default = {}
-        for _, entry in ipairs(INSTANCE_DB) do default[entry.name] = entry.default end
+        for _, entry in ipairs(INSTANCE_DB) do default[entry.key] = entry.default end
         for name, tracked in pairs(t.shadowInstances) do
             -- A name this build does not know is a TBC-era choice, and the
             -- player made it; anything else counts only if it differs.
@@ -560,7 +463,7 @@ function Priestly_EnsureDefaults()
     -- about, and the durations it learned, neither of which mean anything here.
     if PriestlyAccountDB.flavor ~= FLAVOR then
         local known = {}
-        for _, entry in ipairs(INSTANCE_DB) do known[entry.name] = true end
+        for _, entry in ipairs(INSTANCE_DB) do known[entry.key] = true end
         for name in pairs(PriestlyAccountDB.shadowInstances) do
             if not known[name] then PriestlyAccountDB.shadowInstances[name] = nil end
         end
@@ -569,16 +472,16 @@ function Priestly_EnsureDefaults()
     end
 
     -- Deliberately NOT pruning unknown keys on every load. An entry the current
-    -- list does not name is inert - nothing reads shadowInstances except
-    -- CheckCurrentInstance, which looks up the zone you are standing in - so
+    -- list does not name is inert - nothing reads shadowInstances except the
+    -- visibility rule, which looks up the zone you are standing in - so
     -- pruning buys tidiness and costs real data: install an older build once,
     -- or hand-edit an instance the list is missing, and every choice for those
     -- entries is gone with no way to get it back.
 
     -- Backfill instances added since this profile was written
     for _, entry in ipairs(INSTANCE_DB) do
-        if PriestlyAccountDB.shadowInstances[entry.name] == nil then
-            PriestlyAccountDB.shadowInstances[entry.name] = entry.default
+        if PriestlyAccountDB.shadowInstances[entry.key] == nil then
+            PriestlyAccountDB.shadowInstances[entry.key] = entry.default
         end
     end
 
@@ -597,7 +500,7 @@ end
 -- ─── Learned buff durations ─────────────────────────────────────────────────
 --
 -- Forever's durations match neither TBC nor Vanilla and are still moving
--- during the beta, so the values in DEFS are only seeds: whatever a live aura
+-- during the beta, so the recipe's values are only seeds: whatever a live aura
 -- reports wins. Replacement goes in BOTH directions - pinning "the longest we
 -- ever saw" would survive a duration nerf and quietly mis-colour every bar -
 -- and the whole table is discarded when the client's Interface changes. Not at
@@ -639,87 +542,6 @@ function Priestly_GetLearnedDuration(spellName)
     return store and store[spellName] or nil
 end
 
--- ─── Instance-based shadow detection ────────────────────────────────────────
-
-local g_InShadowInstance = false
-
--- Instances we have already complained about, so the message appears once per
--- session rather than on every zone-in.
-local g_ReportedUnknown = {}
-
--- Which INSTANCE_DB entry we are standing in, by the client's own id where
--- we have one and by name otherwise.
---
--- The id is the point of the exercise: it is identical in every locale, and a
--- French client returns French instance names, so name matching has been
--- broken for everyone not playing in English since the feature existed. It is
--- also verifiable - a name one character off fails silently, while an id
--- either matches or does not, and `/pprobe here` prints it.
---
--- Only one id is measured so far (Ruins of Lordaeron, 2999): almost every
--- zone in the list is above the current level cap. So the name is still the
--- fallback, and an entry gains its id the day somebody stands in it.
-local function FindInstanceEntry(name, mapID)
-    if mapID and mapID ~= 0 then
-        for _, entry in ipairs(INSTANCE_DB) do
-            if entry.mapID == mapID then return entry end
-        end
-    end
-    for _, entry in ipairs(INSTANCE_DB) do
-        if entry.name == name then return entry end
-    end
-end
-
-local function CheckCurrentInstance()
-    -- Out in the world this returns the CONTINENT ("Eastern Kingdoms" while
-    -- standing in Undercity), not an empty string, so the name alone is not a
-    -- test for "am I in an instance". instanceType is "none" outdoors and
-    -- "party"/"raid" inside one - gate on that rather than relying on the
-    -- continent never matching an entry in INSTANCE_DB.
-    local name, instanceType = GetInstanceInfo()
-    local mapID = select(8, GetInstanceInfo())
-    if not name or name == "" or instanceType == "none" then
-        g_InShadowInstance = false
-        return
-    end
-
-    -- Saved settings stay keyed on the entry's NAME, which is Priestly's own
-    -- English constant and not the string the client hands back. So a player's
-    -- choices survive this change, and survive an id being filled in later.
-    local entry = FindInstanceEntry(name, mapID)
-    local saved = PriestlyAccountDB and PriestlyAccountDB.shadowInstances
-    g_InShadowInstance = (entry and saved and saved[entry.name] == true) or false
-
-    -- The list is keyed on exact instance names that mostly cannot be verified
-    -- until the level cap rises, and a wrong key fails SILENTLY - the mode
-    -- simply never fires, with nothing to explain why. So say something. This
-    -- turns an invisible bug into a bug report, and the players standing in
-    -- these instances are the only ones who can measure them.
-    --
-    -- Narrowly, though. Battlegrounds and arenas report an instanceType too,
-    -- and asking for their names would be asking for entries that do not
-    -- belong in a shadow-damage list. And a player who has not chosen "by
-    -- instance" is being warned about a feature they are not using - worse,
-    -- being marked as already told, so the warning would never appear when
-    -- they did turn it on.
-    local relevantType = (instanceType == "party" or instanceType == "raid")
-    local modeActive = PriestlyAccountDB and PriestlyAccountDB.shadowMode == "instance"
-    if relevantType and modeActive and not entry and not g_ReportedUnknown[name] then
-        g_ReportedUnknown[name] = true
-        if DEFAULT_CHAT_FRAME then
-            -- The id as well as the name, because the id is the half that can
-            -- be trusted: it is the same in every language, and pasting it
-            -- into a report is enough to add the entry correctly for
-            -- everybody. The name alone only fixes English clients.
-            DEFAULT_CHAT_FRAME:AddMessage(
-                "|cff99ddff[Priestly]|r does not recognise this instance: |cffffffff\"" ..
-                tostring(name) .. "\"|r (id |cffffffff" .. tostring(mapID) ..
-                "|r) - Shadow Protection's \"by instance\" mode cannot " ..
-                "work here. Please report that id so it can be added.")
-        end
-    end
-end
-
 -- `/priestly adopt`: use THIS character's pre-70009 settings everywhere.
 -- Only reachable for someone who configured this character under a
 -- per-character release; for everyone else there is nothing to adopt and it
@@ -736,7 +558,6 @@ function Priestly_AdoptCharacterSettings()
     -- The flavor migration may prune what was just copied, so run it before
     -- anything reads the result.
     Priestly_EnsureDefaults()
-    CheckCurrentInstance()
 
     -- Report every key, so anything watching settings sees them all - the
     -- list is snapshotted first, because the hook is an extension point and
@@ -750,52 +571,23 @@ function Priestly_AdoptCharacterSettings()
     return applied, Priestly_ConfigPanelBuilt()
 end
 
-function Priestly_ShouldShowShadow(groups, ord)
-    if not PriestlyAccountDB then return false end
-    local mode = PriestlyAccountDB.shadowMode or "detect"
-    if mode == "always" then return true end
-    if mode == "detect" then
-        -- Names come from Priestly.lua's DEFS, which resolves them from spell
-        -- IDs at runtime, so this stays correct in every locale.
-        local names = Priestly.shadowAuraNames
-        -- Through the engine, so these reads join the aura pass the window
-        -- opens around a rebuild. This runs from ActiveDefs, immediately
-        -- before the rows ask about the same members: on a 40-man raid where
-        -- nobody has the buff, that used to be a second walk of every member
-        -- (#6).
-        --
-        -- No guard on either of those. RefreshSpellData publishes
-        -- Priestly.engine BEFORE Priestly.shadowAuraNames, so `names` being
-        -- set is already proof the engine is; and ReadAura arrived in r25,
-        -- which PriestlyCompat's NEEDS_MINOR refuses to start below. Both
-        -- checks were here while the pin was r24 and both are dead now.
-        if groups and ord and names then
-            local eng = Priestly.engine
-            for _, gn in ipairs(ord) do
-                for _, m in ipairs(groups[gn] or {}) do
-                    local status = eng:ReadAura(m.unit, names)
-                    if status == "HAS" then return true end
-                    -- A refused read is not evidence that nobody has it; making
-                    -- the row vanish mid-fight would be worse than leaving it.
-                    if status == "BLOCKED" then return true end
-                end
-            end
-        end
-        return false
-    end
-    if mode == "instance" then return g_InShadowInstance end
-    return false
-end
-
 function Priestly_TrackPets()
     return PriestlyAccountDB and PriestlyAccountDB.trackPets ~= false
 end
 
 function Priestly_IsBuffEnabled(defId)
     if not PriestlyAccountDB then return true end
-    if defId == "fort"   then return PriestlyAccountDB.trackFort   ~= false end
-    if defId == "spirit" then return PriestlyAccountDB.trackSpirit  ~= false end
-    return true
+    -- Shadow Protection has no toggle of its own: its mode decides.
+    local key = PRIEST.enabledKeys[defId]
+    return key == nil or PriestlyAccountDB[key] ~= false
+end
+
+-- The mode the Shadow Protection row follows, as the shared rule reads it: a
+-- saved value that isn't a mode is the default, detect. The panel shows this one.
+local function ShadowMode()
+    for _, def in ipairs(PRIEST.defs) do
+        if def.id == "shadow" then return ns.family.Mode(ns.host, PRIEST, def) end
+    end
 end
 
 function Priestly_GetFrameAlpha()
@@ -847,7 +639,7 @@ function Priestly_HandleEnteringWorld(isInitialLogin, isReloadingUi)
     settings:HandleEnteringWorld(isInitialLogin, isReloadingUi)
 end
 
--- ─── Instance detection events ──────────────────────────────────────────────
+-- ─── Login and zoning ───────────────────────────────────────────────────────
 
 local detectFrame = CreateFrame("Frame", "PriestlyInstanceDetector")
 Priestly.RegisterEvents(detectFrame,
@@ -855,12 +647,10 @@ Priestly.RegisterEvents(detectFrame,
 detectFrame:SetScript("OnEvent", function(self, event, isInitialLogin, isReloadingUi)
     if event == "PLAYER_LOGIN" then
         Priestly_EnsureDefaults()
-        CheckCurrentInstance()
     else
         if event == "PLAYER_ENTERING_WORLD" then
             Priestly_HandleEnteringWorld(isInitialLogin, isReloadingUi)
         end
-        CheckCurrentInstance()
         -- A rebuild, not a refresh. A refresh never opens a closed window, and
         -- zoning is exactly when a row can APPEAR: with Shadow Protection set
         -- to "by instance", a window that closed itself outdoors for want of
@@ -1134,12 +924,12 @@ local function MakeRadioGroup(parent, yRef, options, currentKey, onSelect)
     return radios
 end
 
--- ─── Instance tab builder (shared between TBC and Vanilla) ──────────────────
+-- ─── Instance tab builder ───────────────────────────────────────────────────
 
 -- Changing which instances count can add or remove the Shadow Protection row,
 -- so every control that touches the list has to ask for the same refresh - the
--- bulk buttons used to update the detector and stop there, leaving the row
--- stale until something unrelated rebuilt the UI.
+-- bulk buttons once did not, leaving the row stale until something unrelated
+-- rebuilt the UI.
 local function BuildInstanceTab(parent, instanceDB, panelWidth)
     local scroll = SafeFrame("ScrollFrame", parent:GetName().."Scroll", parent,
         "UIPanelScrollFrameTemplate")
@@ -1192,7 +982,8 @@ local function BuildInstanceTab(parent, instanceDB, panelWidth)
         local startY = iy.v
 
         for idx, entry in ipairs(entries) do
-            local instName    = entry.name
+            local instKey     = entry.key
+            local instName    = entry.label or entry.key
             local tooltip     = entry.tooltip or ""
             local col = math.floor((idx - 1) / numRows)
             local row = (idx - 1) % numRows
@@ -1203,15 +994,14 @@ local function BuildInstanceTab(parent, instanceDB, panelWidth)
             -- give Naxxramas and Scholomance the same global name and _G would
             -- keep only one of them.
             local icb = MakeCheckButton(child,
-                "PriestlyInst_" .. parent:GetName() .. "_" .. instName:gsub("%W", ""),
+                "PriestlyInst_" .. parent:GetName() .. "_" .. instKey:gsub("%W", ""),
                 instName, COL_W - 28)
             icb:SetPoint("TOPLEFT", child, "TOPLEFT", xOff, yOff)
-            icb:SetChecked(PriestlyAccountDB.shadowInstances[instName] == true)
-            icb._instName = instName
+            icb:SetChecked(PriestlyAccountDB.shadowInstances[instKey] == true)
+            icb._instKey = instKey
 
             icb:SetScript("OnClick", function(self)
-                Priestly_SetShadowInstance(self._instName, self:GetChecked() and true or false)
-                CheckCurrentInstance()
+                Priestly_SetShadowInstance(self._instKey, self:GetChecked() and true or false)
                 RefreshShadowRow()
             end)
 
@@ -1219,7 +1009,7 @@ local function BuildInstanceTab(parent, instanceDB, panelWidth)
             if tooltip ~= "" then
                 icb:HookScript("OnEnter", function(self)
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                    GameTooltip:AddLine(self._instName, 1.0, 0.82, 0.22)
+                    GameTooltip:AddLine(instName, 1.0, 0.82, 0.22)
                     GameTooltip:AddLine(" ")
                     GameTooltip:AddLine("Shadow encounters:", 0.60, 0.60, 0.85)
                     -- Word-wrap the tooltip text
@@ -1245,10 +1035,9 @@ local function BuildInstanceTab(parent, instanceDB, panelWidth)
     btnAll:SetText("Select All")
     btnAll:SetScript("OnClick", function()
         for _, entry in ipairs(instanceDB) do
-            Priestly_SetShadowInstance(entry.name, true)
+            Priestly_SetShadowInstance(entry.key, true)
         end
         for _, cb in ipairs(allCheckboxes) do cb:SetChecked(true) end
-        CheckCurrentInstance()
         RefreshShadowRow()
     end)
 
@@ -1258,10 +1047,9 @@ local function BuildInstanceTab(parent, instanceDB, panelWidth)
     btnNone:SetText("Deselect All")
     btnNone:SetScript("OnClick", function()
         for _, entry in ipairs(instanceDB) do
-            Priestly_SetShadowInstance(entry.name, false)
+            Priestly_SetShadowInstance(entry.key, false)
         end
         for _, cb in ipairs(allCheckboxes) do cb:SetChecked(false) end
-        CheckCurrentInstance()
         RefreshShadowRow()
     end)
 
@@ -1271,19 +1059,18 @@ local function BuildInstanceTab(parent, instanceDB, panelWidth)
     btnDefaults:SetText("Reset Defaults")
     btnDefaults:SetScript("OnClick", function()
         for _, entry in ipairs(instanceDB) do
-            Priestly_SetShadowInstance(entry.name, entry.default)
+            Priestly_SetShadowInstance(entry.key, entry.default)
         end
         for _, cb in ipairs(allCheckboxes) do
-            if cb._instName then
+            if cb._instKey then
                 for _, entry in ipairs(instanceDB) do
-                    if entry.name == cb._instName then
+                    if entry.key == cb._instKey then
                         cb:SetChecked(entry.default)
                         break
                     end
                 end
             end
         end
-        CheckCurrentInstance()
         RefreshShadowRow()
     end)
 
@@ -1416,9 +1203,8 @@ local function BuildPanel(panel)
         { key = "always",   label = "Always show Shadow Protection" },
         { key = "detect",   label = "Show when detected on a group member" },
         { key = "instance", label = "Show by instance (configure in the |cff99ddffInstances|r tab)" },
-    }, PriestlyAccountDB.shadowMode, function(key)
+    }, ShadowMode(), function(key)
         Priestly_SetConfig("shadowMode", key)
-        CheckCurrentInstance()
         if Priestly_ForceRebuild then Priestly_ForceRebuild() end
     end)
 
@@ -1559,13 +1345,11 @@ end
 
 Priestly._testConfig = {
     TextHeight    = TextHeight,
-    reportedUnknown = function() return g_ReportedUnknown end,
     INSTANCE_DB   = INSTANCE_DB,
     DEFAULTS      = DEFAULTS,
     FLAVOR        = FLAVOR,
     DurationStore = DurationStore,
-    CheckCurrentInstance = CheckCurrentInstance,
-    inShadowInstance = function() return g_InShadowInstance end,
+    ShadowMode    = ShadowMode,
     -- The key that records which character the shared settings came from.
     -- Exported so a test names it once rather than spelling it everywhere.
     SEED_MARKER = SEED_MARKER,

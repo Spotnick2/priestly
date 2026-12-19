@@ -1,5 +1,21 @@
 # Priestly Changelog
 
+## Unreleased
+
+### Fixed
+- Shadow Protection's "by instance" mode now works in The Deadmines, The Stockade, The Temple of
+  Atal'Hakkar, Krol'Dok Stronghold and Shaper's Terrace. The game's own names for them differ from
+  the ones in Priestly's list, so ticking them did nothing. Instances are now recognized by the
+  game's ID for them, so the mode also works when the game isn't in English. Checked against the
+  game's data, not yet inside each instance.
+
+### Changed
+- Priestly's priest rules (the buffs, who each one covers, the candles, the instance list and when
+  Shadow Protection shows) now come from the code Buffy shares with it, so a fix to them reaches
+  both addons. Your settings and instance choices are kept as they are.
+- The message about an instance Priestly doesn't recognize now appears only when the window is
+  looking for rows there, not while you keep it closed or on another class.
+
 ## v2.2.0 - 2026-12-10
 
 ### Fixed
