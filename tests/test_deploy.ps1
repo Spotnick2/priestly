@@ -16,6 +16,11 @@ param(
 $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $deploy = Join-Path $RepoRoot "Tools\deploy.ps1"
+# Absolute before the Push-Location below: a caller's relative path would
+# otherwise be looked for in the temporary folder.
+$Lua = (Resolve-Path -LiteralPath $Lua).Path
+$Library = (Resolve-Path -LiteralPath $Library).Path
+$LibGlass = (Resolve-Path -LiteralPath $LibGlass).Path
 
 # Priestly's own files, as the TOC lists them. Libs/ is the libraries' to check.
 $expected = @("Priestly.toc") + @(Get-Content -LiteralPath (Join-Path $RepoRoot "Priestly.toc") |

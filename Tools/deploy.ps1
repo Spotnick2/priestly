@@ -68,10 +68,6 @@ if (-not (Test-Path $AddOnsPath)) {
     Write-Error "AddOns path not found: $AddOnsPath"
     exit 1
 }
-# Absolute and normalized once, here: the purge under Family/ compares against
-# FullName, which always is, so a relative path would make every file it has just
-# copied look stale.
-$AddOnsPath = (Get-Item -LiteralPath $AddOnsPath).FullName.TrimEnd([char]92, [char]47)
 
 # Every file the library needs in the addon folder - its XMLs and its Lua -
 # from tests/libfiles.lua, the one reader of its XML that the test harness,
@@ -240,6 +236,10 @@ function Deploy-Priestly {
         }
     $familyDest = Join-Path $dest "Family"
     if (Test-Path -LiteralPath $familyDest) {
+        # Resolved: it is cut off each file's FullName, which is absolute and
+        # normalized, so the path as typed (relative, or holding "..") would
+        # make every file just copied look stale.
+        $familyDest = (Get-Item -LiteralPath $familyDest).FullName
         Get-ChildItem -LiteralPath $familyDest -File -Recurse |
             Where-Object { $files -notcontains ("Family/" + $_.FullName.Substring($familyDest.Length + 1).Replace([char]92, [char]47)) } |
             ForEach-Object {
