@@ -48,7 +48,7 @@
   Defaults; Select All and Deselect All are gone.
 - In combat, a member last seen without a buff, or whose buff has run out since, is shown in a muted
   color, and as `?` once you have cast it on them, until their buffs can be read again. A buff that
-  still has time left keeps counting down.
+  still has time left keeps counting down. `/priestly help` explains the `?`.
 - `/priestly adopt` now updates options that are already open, without a `/reload`.
 - The message about an instance Priestly doesn't recognize now appears only when the window is
   looking for rows there, not while you keep it closed.
