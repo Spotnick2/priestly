@@ -165,6 +165,13 @@ To take a newer recipe:
    change players will see: check it, and record the new text only with the reason in the PR.
 3. One Priestly PR: the pin bump and whatever the adapter needs.
 
+**Which shared behaviours Priestly has adopted is recorded in Buffy, not here**, in its
+[`Tools/family/manifest.json`](https://github.com/Spotnick2/Buffy/blob/main/Tools/family/manifest.json)
+(procedure: [`docs/FAMILY.md`](https://github.com/Spotnick2/Buffy/blob/main/docs/FAMILY.md), "The
+family manifest"). Buffy's Family drift report checks `family.pin` on `main` against it. A merged
+adoption, or an exception (`n/a`, `excluded`), is recorded there by a Buffy PR. When you change
+`family.pin`, say so on the Buffy issue the manifest names for that behaviour.
+
 **The adapter, `PriestlyFamily.lua`:**
 - `host.Get` reads `PriestlyAccountDB` live, and answers **only for the keys in `SUPPORTED`**, the
   settings Priestly offers. Anything else is nil even when a saved table holds it: a leftover
