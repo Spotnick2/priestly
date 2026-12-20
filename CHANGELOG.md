@@ -34,6 +34,10 @@
   the ones in Priestly's list, so ticking them did nothing. Instances are now recognized by the
   game's ID for them, so the mode also works when the game isn't in English. Checked against the
   game's data, not yet inside each instance.
+- Once you knew a Prayer, the member list showed `?` beside every member instead of their range: on
+  Forever a Prayer has no range to a target, and Priestly read the range from it. It now reads the
+  single buff's range (30 yards), so members within it show as in range. Anyone farther away still
+  shows `?`, since the Prayer may reach them. Checked in offline tests; not yet checked in game.
 
 ### Changed
 - The options are new, with the same layout as Buffy's, on two pages: "Priestly" (your buffs, the

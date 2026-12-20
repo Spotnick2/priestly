@@ -49,6 +49,8 @@ to a number you set. That is off until you turn it on.
 - Picking The Deadmines, The Stockade, The Temple of Atal'Hakkar, Krol'Dok Stronghold or Shaper's
   Terrace for Shadow Protection did nothing. Priestly now recognizes them, and the list works in
   every game language.
+- Once you knew a Prayer, the member list couldn't tell who was in range. It now shows who is within
+  the single buff's 30 yards.
 - On a character that isn't a Priest, Priestly does nothing.
 
 ## Getting started

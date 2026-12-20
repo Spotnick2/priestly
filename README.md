@@ -65,7 +65,8 @@ This is the **World of Warcraft: Forever** edition (client 1.60.1, Interface `16
 ```
 
 If a member shows `?`, note where it appears: beside the class icon it means the
-spell's range is unknown; in place of a timer it means the buff cannot be read and
+spell's range is unknown, or, once you know the Prayer, that the member is farther than the
+single buff's 30 yards and the Prayer may still reach them; in place of a timer it means the buff cannot be read and
 either there is no cached observation or you have cast the buff on them since. These are
 independent, and neither proves a language problem. For a battleground report, include a
 screenshot showing the column, whether you are in combat, whether it recovers afterwards, and the
