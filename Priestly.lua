@@ -119,7 +119,8 @@ local g_IsPriest = false
 --   exitPending   "off" was asked in combat, so it ends when the fight does
 --   joined        the client said we joined a group meanwhile
 --   soloToggles   "Show while solo" was changed meanwhile: each value, in order
---   unplacing     EndPreview is giving the window's place back (see there)
+--   place         the real window's anchor and size, put back at the end
+--   unplacing     EndPreview is forgetting where the test window stood (see there)
 local preview
 -- Whether the real window has opened this session, and so has its place on screen.
 local placed = false
@@ -444,18 +445,25 @@ local function EndPreview()
         Say("The test window closes when you leave combat.")
         return
     end
-    -- The library fixes the window's edge at its first showing. When that was the test
-    -- window, the real one would open where eight groups start, hundreds of pixels off:
-    -- so it goes back to having no place, and takes the saved or the default one when it
-    -- opens. setPos and growDirection stand aside meanwhile, so nothing saved changes.
+    ui:SetPreview(nil)
+    ui:Close()
+    -- One frame draws both windows, and the library moves its anchor between edges by
+    -- the size it has: eight groups' would put the real window hundreds of pixels off,
+    -- after a new "Window growth" or a reset. So its own anchor and size come back first.
+    -- A window that hasn't opened yet goes back to having no place, and takes the saved
+    -- or the default one when it opens. setPos and growDirection stand aside meanwhile,
+    -- so nothing saved changes.
+    local main, place = ui:MainFrame(), preview.place
     if not placed then
         preview.unplacing = true
         ui:ResetPosition()
+    elseif place.point then
+        main:ClearAllPoints()
+        main:SetPoint(place.point, place.relativeTo or UIParent, place.relPoint, place.x, place.y)
     end
+    main:SetSize(place.width, place.height)
     local ended = preview
     preview = nil
-    ui:SetPreview(nil)
-    ui:Close()
     -- What the events left alone would have done.
     PruneAuraCache()
     engine:ClearRefusals()
@@ -472,7 +480,12 @@ local function StartPreview(groups)
         Say("The test window can only open outside combat.")
         return
     end
-    preview = preview or { soloToggles = {} }
+    if not preview then
+        local main, place = ui:MainFrame(), {}
+        place.point, place.relativeTo, place.relPoint, place.x, place.y = main:GetPoint()
+        place.width, place.height = main:GetWidth() or 0, main:GetHeight() or 0
+        preview = { soloToggles = {}, place = place }
+    end
     ui:SetPreview(groups)
     ui:Update()
     Say("Test window: " .. groups .. " full groups. Its rows cast nothing. "

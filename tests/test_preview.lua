@@ -398,4 +398,65 @@ slash("test off")
 settle()
 H.eq(place(), was, "a test over an open window brings it back in place")
 
+-- What moves the window does the same with a test around it as without: a growth
+-- chosen meanwhile, in combat or not, and a reset typed in it, which ends it. From a
+-- saved position and from none, at full height and minimized.
+local function moved(tested, position, from, act, minimized)
+    ui:SetMinimized(false)
+    firstOpening(0, position, from)
+    ui:SetMinimized(minimized)
+    settle()
+    if tested then slash("test 5") slash("test 8") settle() end
+    act(tested)
+    if tested then slash("test off") end
+    settle()
+    return place() .. string.format(" size %.2f saved %s", T.mainFrame():GetHeight(), dump(PriestlyAccountDB.pos))
+end
+local other = { down = "up", up = "down" }
+for _, position in ipairs({ { "TOPLEFT", "TOPLEFT", 300, -200 }, false }) do
+    for _, from in ipairs({ "down", "up" }) do
+        for name, act in pairs({
+            ["a new growth"] = function() host.SetConfig("growDirection", other[from]) end,
+            ["a new growth in combat"] = function()
+                WoW.inCombat = true
+                host.SetConfig("growDirection", other[from])
+                settle()
+                WoW.inCombat = false
+                WoW.dispatch("PLAYER_REGEN_ENABLED")
+                settle()
+            end,
+            ["a new size"] = function() host.SetConfig("frameScale", 1.5) end,
+            ["a reset"] = function() slash("reset") end,
+            ["a reset while closed"] = function() slash("hide") slash("reset") slash("show") end,
+        }) do
+            for _, minimized in ipairs({ false, true }) do
+                local with = moved(true, position, from, act, minimized)
+                H.eq(with, moved(false, position, from, act, minimized), name .. " during a test, from " .. from
+                    .. (position and "" or ", no position saved") .. (minimized and ", minimized" or "")
+                    .. ": the window is where it would be without one")
+            end
+        end
+        ui:SetMinimized(false)
+    end
+end
+
+-- And a reset typed in a test run before the window ever opened.
+local function resetFirst(tested)
+    ui:Close()
+    T.mainFrame():ClearAllPoints()
+    T.mainFrame():SetSize(0, 0)
+    ui.moved = false
+    T.ForgetPlaced()
+    login(0, { pos = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 300, y = -200 } })
+    if tested then slash("test 5") slash("test 8") settle() end
+    slash("reset")
+    WoW.SetUnit("party1", { name = "Friend", guid = "P1", class = "MAGE" })
+    WoW.groupMembers = 2
+    WoW.dispatch("GROUP_JOINED")
+    WoW.dispatch("GROUP_ROSTER_UPDATE")
+    settle()
+    return place() .. dump(PriestlyAccountDB.pos)
+end
+H.eq(resetFirst(true), resetFirst(false), "a reset in a test before the first opening is the same as without")
+
 H.done("test_preview")

@@ -220,9 +220,11 @@ adoption, or an exception (`n/a`, `excluded`), is recorded there by a Buffy PR. 
   replays them, then asks the visibility policy.
 - **Nothing is saved during a test.** `setPos` ignores the library then: it rewrites a position saved by
   its centre for the edge that stays, from the size on screen.
-- **A test before the window's first opening gives its place back** (`placed`, `unplacing`). The library
-  anchors the edge at the first showing, so the real window would open where eight groups start:
-  390 units too high in the tests.
+- **A test never decides where the real window stands.** One frame draws both, and the library moves its
+  anchor between edges by the size it has. So `EndPreview` puts back the real window's anchor and size
+  before anything else can move it (a changed *Window growth*, `/priestly reset`). If that window
+  hasn't opened this session (`placed`), it goes back to having no place. Without this the tests had
+  it 365 to 850 units off.
 
 **The class gate (#163):** on a character that isn't a Priest, Priestly builds nothing, writes
 nothing and says nothing but `/priestly`'s one line.
