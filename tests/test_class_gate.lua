@@ -15,6 +15,19 @@ local H = dofile("tests/harness.lua")
 PriestlyAccountDB, PriestlyDB, PriestlySVCheck = nil, nil, nil
 local T = H.loadAddon()
 
+-- The events registered on any frame now, sorted: the client calls Priestly for
+-- these and no others.
+local function registered()
+    local names, list = {}, {}
+    for _, set in pairs(WoW.events) do
+        for name, on in pairs(set) do if on then names[name] = true end end
+    end
+    for name in pairs(names) do list[#list + 1] = name end
+    table.sort(list)
+    return table.concat(list, " ")
+end
+H.eq(registered(), "PLAYER_LOGIN", "loading registers the login event and nothing else")
+
 -- Every call to these, by name. On another class there must be none.
 local calls = {}
 local function watch(object, label, names)
@@ -66,10 +79,11 @@ end
 
 -- The list above is every event Priestly registers, read from the frames, so a
 -- new event can't skip the gate unnoticed.
+local wanted = {}
 do
     local covered = { PLAYER_LOGIN = true }
     for _, event in ipairs(EVENTS) do covered[event[1]] = true end
-    local wanted, missing = {}, {}
+    local missing = {}
     for _, file in ipairs({ "Priestly.lua", "PriestlyConfig.lua", "PriestlyOptions.lua", "PriestlyRestock.lua" }) do
         for args in H.readFile(file):gmatch("RegisterEvents(%b())") do
             for name in args:gmatch('"([%u_]+)"') do wanted[name] = true end
@@ -114,6 +128,7 @@ session()
 H.eq(table.concat(calls, " "), "", "before login no event reaches the window")
 H.eq(PriestlyAccountDB, nil, "and nothing is saved")
 H.eq(PriestlyDB, nil, "for this character either")
+H.eq(registered(), "PLAYER_LOGIN", "and only login is registered")
 
 ------------------------------------------------------------
 -- A Warrior on a new account
@@ -124,6 +139,7 @@ local said = chatFrom(function()
     WoW.dispatch("PLAYER_LOGIN")
     session()
 end)
+H.eq(registered(), "PLAYER_LOGIN", "a Warrior's login registers no other event")
 H.eq(table.concat(calls, " "), "", "a Warrior's login and events reach nothing")
 H.eq(said, "", "and say nothing")
 H.eq(PriestlyAccountDB, nil, "no shared settings are written")
@@ -150,6 +166,7 @@ for _, case in ipairs({
         WoW.dispatch("PLAYER_LOGIN")
         session()
     end)
+    H.eq(registered(), "PLAYER_LOGIN", case[1] .. ": still only login is registered")
     H.eq(table.concat(calls, " "), "", case[1] .. ": still nothing runs")
     H.eq(said, "", case[1] .. ": nothing is said or offered")
     H.eq(dump(PriestlyAccountDB), account, case[1] .. ": the shared table is untouched")
@@ -181,6 +198,14 @@ H.check(WoW.settings.Priestly ~= nil, "the options pages are registered")
 H.eq(T.ui:IsVisible(), true, "the window opens in a group")
 H.check(said:find("Auto-opens when you join a group", 1, true), "and the login line says so: " .. said)
 
+-- A Priest is registered for everything the source names, the refusal events included.
+do
+    local names = { "PLAYER_LOGIN" }
+    for name in pairs(wanted) do if name ~= "PLAYER_LOGIN" then names[#names + 1] = name end end
+    table.sort(names)
+    H.eq(registered(), table.concat(names, " "), "a Priest's login registers every event")
+end
+
 calls = {}
 session()
 local seen = {}
@@ -204,5 +229,29 @@ Priestly_EnsureDefaults = function(...) runs = runs + 1; return real(...) end
 WoW.dispatch("PLAYER_LOGIN")
 Priestly_EnsureDefaults = real
 H.eq(runs, 1, "one login handler fills in the defaults, once")
+
+------------------------------------------------------------
+-- The options pages fail, or their file didn't load: the window still starts
+------------------------------------------------------------
+
+local realOptions = T.ns.RegisterOptions
+for _, case in ipairs({
+    { "the pages raise", function() error("settings broke") end, "settings broke" },
+    { "PriestlyOptions.lua didn't load", nil, "RegisterOptions" },
+}) do
+    T.ui:Close()
+    PriestlyAccountDB, PriestlyDB = nil, nil
+    as("Karuzo Elegia", "PRIEST")
+    T.ns.RegisterOptions = case[2]
+    WoW.errors = {}
+    said = chatFrom(function() WoW.dispatch("PLAYER_LOGIN") end)
+    WoW.flushTimers()
+    WoW.flushTimers()
+    H.eq(#WoW.errors, 1, case[1] .. ": the error is reported once")
+    H.check(tostring(WoW.errors[1]):find(case[3], 1, true), case[1] .. ": as it was raised: " .. tostring(WoW.errors[1]))
+    H.eq(T.ui:IsVisible(), true, case[1] .. ": the window still opens")
+    H.check(said:find("Auto-opens when you join a group", 1, true), case[1] .. ": and login finishes")
+end
+T.ns.RegisterOptions = realOptions
 
 H.done("test_class_gate")

@@ -209,10 +209,13 @@ To take a newer recipe:
 nothing and says nothing but `/priestly`'s one line.
 - `Priestly.lua` has the only `PLAYER_LOGIN` handler. It reads the class, then runs the defaults, the
   options pages (`ns.RegisterOptions`) and the window, in that order.
-- Every other event handler, here and in `PriestlyConfig.lua`, first asks `ns.IsPriest()` (false
-  until login has read a Priest), so an event before login does nothing either.
+- `PLAYER_LOGIN` is the only event registered at file load. The rest are registered from that
+  handler once it has read a Priest (`RegisterGameplayEvents`, `ns.RegisterZoneEvents`), so another
+  class never receives them. Never register one at file scope.
+- An error in the options pages is reported and costs only the pages: the window still starts.
 - Another class's old `PriestlyDB` is neither adopted, marked nor wiped.
-- `tests/test_class_gate.lua` sends every registered event. A new event goes in its list.
+- `tests/test_class_gate.lua` checks which events are registered, and sends every one. A new event
+  goes in its list.
 
 `PRIEST.refresh()` reads Prayer of Fortitude's rank and returns nothing: judge it by
 `PRIEST.candleItems()` and the engine's `SpellReport().ranks`. `DEFAULTS` stays Priestly's own list.

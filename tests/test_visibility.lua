@@ -54,9 +54,8 @@ end
 -- starting value from a wrong one. This section can, and it is the only one
 -- that can.
 --
--- Reachable: the events are registered at file scope, and unlike Wildly and
--- Magely, Priestly does not discard non-login events before it knows the
--- player's class - so the roster branch really does run here.
+-- Since #163 no roster event is registered before login, so nothing of
+-- Priestly's hears this one.
 ------------------------------------------------------------
 
 setup(0)

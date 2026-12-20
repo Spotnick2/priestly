@@ -137,6 +137,15 @@ C_AddOns.IsAddOnLoaded = function(name)
 end
 
 ------------------------------------------------------------
+-- WowTestKit #158: the client's error handler, which the kit doesn't stub.
+-- An error handed to it is kept in WoW.errors, and the code that caught it goes on.
+------------------------------------------------------------
+
+WoW.errors = {}
+local function recordError(err) WoW.errors[#WoW.errors + 1] = tostring(err) end
+rawset(_G, "geterrorhandler", function() return recordError end)
+
+------------------------------------------------------------
 -- WowTestKit #155: the Settings window and the two templates the options pages
 -- use (#162), which neither the kit nor the shared stub models yet. Copied from
 -- Buffy's tests/harness.lua at ebbbc5c; remove it when the kit has them.

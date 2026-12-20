@@ -687,14 +687,16 @@ end
 
 -- ─── Zoning ─────────────────────────────────────────────────────────────────
 --
--- PLAYER_LOGIN is Priestly.lua's alone. Until it has read a Priest there, and on
--- every other class, zoning does nothing: no rebuild, and no load-check marker
--- written into the saved tables (#163).
+-- Registered by Priestly.lua once its login handler has read a Priest: on any
+-- other class zoning does nothing, neither a rebuild nor a load-check marker
+-- written into the saved tables (#163). The login's own PLAYER_ENTERING_WORLD
+-- comes after PLAYER_LOGIN, so it still arrives here.
 
 local detectFrame = CreateFrame("Frame", "PriestlyInstanceDetector")
-Priestly.RegisterEvents(detectFrame, "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD")
+function ns.RegisterZoneEvents()
+    Priestly.RegisterEvents(detectFrame, "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD")
+end
 detectFrame:SetScript("OnEvent", function(self, event, isInitialLogin, isReloadingUi)
-    if not (ns.IsPriest and ns.IsPriest()) then return end
     if event == "PLAYER_ENTERING_WORLD" then
         Priestly_HandleEnteringWorld(isInitialLogin, isReloadingUi)
     end

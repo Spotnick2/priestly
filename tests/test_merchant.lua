@@ -50,7 +50,7 @@ end
 
 -- A priest at a Holy Candle vendor, 20 in the bags, with buying turned on.
 -- `known` is the Prayers: { key, rank } as H.SPELL names them.
-local function setup(known, settings)
+local function setup(known, settings, class)
     WoW.flushTimers()           -- settle what the last section left
     WoW.reset()
     WoW.loadedAddons = {}
@@ -58,7 +58,7 @@ local function setup(known, settings)
     Priestly_EnsureDefaults()
     Priestly_SetConfig("autoBuyCandles", true)
     for key, value in pairs(settings or {}) do Priestly_SetConfig(key, value) end
-    WoW.SetUnit("player", { name = "Karuzo Elegia", guid = "P0", class = "PRIEST" })
+    WoW.SetUnit("player", { name = "Karuzo Elegia", guid = "P0", class = class or "PRIEST" })
     for _, k in ipairs(known or { { "FORT_GROUP", "Rank 1" } }) do
         WoW.Know(H.SPELL[k[1]], H.NAME[k[1]], k[2] or "Rank 1")
     end
@@ -71,6 +71,12 @@ local function setup(known, settings)
 end
 local FORT_GROUP_2 = 21564   -- Prayer of Fortitude rank 2: a spell of its own, as in the client
 local BOTH = { { "FORT_GROUP", "Rank 1" }, { "SHADOW_GROUP", "Rank 1" } }
+
+-- Another class never buys, whatever is saved. First in this file: a session has
+-- one character, and a Priest's login registers the vendor event (#163).
+setup(nil, nil, "MAGE")
+open()
+H.eq(#WoW.purchases, 0, "a mage buys no candle")
 
 ------------------------------------------------------------
 -- Opt-in, and only the candles this priest's Prayers use
@@ -150,13 +156,6 @@ H.eq(#WoW.purchases, 0, "a vendor without candles sells nothing to Priestly")
 setup(nil, { candleTarget = 25 })
 open()
 H.eq(total(HOLY), 5, "the target is the player's")
-
--- Another class never buys, whatever is saved.
-setup()
-WoW.SetUnit("player", { name = "Karuzo Elegia", guid = "P0", class = "MAGE" })
-WoW.dispatch("PLAYER_LOGIN")
-open()
-H.eq(#WoW.purchases, 0, "a mage buys no candle")
 
 ------------------------------------------------------------
 -- What limits a purchase
