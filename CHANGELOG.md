@@ -6,7 +6,8 @@
 - **In a group, a left click on a row now casts the group Prayer every time, for a candle each**,
   even when everyone already has the buff. To hold it back when nobody needs it, turn on "Skip
   unnecessary group recasts" in the options. Solo, the left click now casts the single buff, except
-  for Shadow Protection, whose Prayer lasts twice as long.
+  for Shadow Protection, whose Prayer lasts twice as long, and for a Prayer whose single buff you
+  don't know.
 - **Priestly does nothing on a character that isn't a Priest:** no message at login, no options page
   and no saved settings. `/priestly` says so in one line. Settings an older version saved on such a
   character are left as they are.
@@ -15,8 +16,8 @@
 ### Added
 - **You choose what a left click in a group casts**, in the options under "Left click in a group":
   the group Prayer whenever you click, only when enough members need it (from 1 to 40), or never,
-  for single buffs only. If you know a Prayer but not its single buff, a click still casts the
-  Prayer, and the options say so.
+  for single buffs only. If you know a Prayer but not its single buff, either click still casts the
+  Prayer, for a candle, and the options say so.
 - **"Skip unnecessary group recasts"**, off by default. When on, a row's left click casts the Prayer
   only if someone is missing the buff or has under 10 minutes left. Out of combat, Shadow
   Protection's Prayer is also cast when everyone who has the buff has the shorter single. It covers
@@ -45,8 +46,9 @@
 - Shadow Protection's instances are now in their own dialog, behind "Edit instances". You can search
   and filter them, and nothing changes until you press Save. "Use recommended" replaces Reset
   Defaults; Select All and Deselect All are gone.
-- In combat, a member last seen without a buff is shown in a muted color, and as `?` once you have
-  cast it on them, until their buffs can be read again.
+- In combat, a member last seen without a buff, or whose buff has run out since, is shown in a muted
+  color, and as `?` once you have cast it on them, until their buffs can be read again. A buff that
+  still has time left keeps counting down.
 - `/priestly adopt` now updates options that are already open, without a `/reload`.
 - The message about an instance Priestly doesn't recognize now appears only when the window is
   looking for rows there, not while you keep it closed.

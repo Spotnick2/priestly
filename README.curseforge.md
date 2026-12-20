@@ -23,8 +23,9 @@ click anyone to buff them.
 In a group, left-click casts the group Prayer once you know it; until then it buffs someone who
 needs the single-target spell. You can also have it cast the Prayer only when enough members need
 it, or never. Right-click casts the single-target spell: on someone missing the buff, or
-when everyone has it, on whoever's runs out first. No targeting, nothing wired to a spell you
-don't have yet.
+when everyone has it, on whoever's runs out first. If you know a Prayer but not its single-target
+spell, both clicks cast the Prayer, for a candle, even if you chose never. No targeting, nothing
+wired to a spell you don't have yet.
 
 ## Shadow Protection when it counts
 
@@ -43,6 +44,8 @@ to a number you set. That is off until you turn it on.
 - **Left-click now casts the group Prayer every time you click in a group**, for a candle each, even
   when everyone has the buff. You can have it skip a Prayer nobody needs, cast it only when enough
   members need it, or never cast it. Solo, it casts the single buff, except for Shadow Protection.
+  If you don't know a Prayer's single buff, the Prayer is cast in these cases too, for a candle,
+  because there's nothing to cast instead.
 - **Priestly can buy your candles at a vendor**, if you turn it on. While Buffy is loaded, it buys
   nothing. Not checked in game yet.
 - New options pages, with a searchable list of instances for Shadow Protection. Your settings are kept.
