@@ -223,7 +223,9 @@ end
 
 -- The pages build themselves on their first show. Retail's Settings framework
 -- only: InterfaceOptions_AddCategory belongs to the UI this client replaced.
-local function RegisterPages()
+-- Priestly.lua calls this at a Priest's login, once the saved tables are ready;
+-- another class gets no page (#163).
+function ns.RegisterOptions()
     if categories.main or not (Settings and Settings.RegisterCanvasLayoutCategory) then return end
     local main = Settings.RegisterCanvasLayoutCategory(BuildMainPage(), "Priestly")
     Settings.RegisterAddOnCategory(main)
@@ -232,13 +234,6 @@ local function RegisterPages()
         categories.window = Settings.RegisterCanvasLayoutSubcategory(main, BuildWindowPage(), "Window")
     end
 end
-
-local regFrame = CreateFrame("Frame")
-Priestly.RegisterEvents(regFrame, "PLAYER_LOGIN")
-regFrame:SetScript("OnEvent", function()
-    Priestly_EnsureDefaults()
-    RegisterPages()
-end)
 
 -- The settings changed under an open page (/priestly adopt): show what is saved
 -- now. A page that is closed reads them when it next opens. The instance dialog

@@ -14,6 +14,9 @@ dofile("tests/wow_stubs.lua")
 local H = dofile("tests/harness.lua")
 local T, TC = H.loadAddon()
 
+-- Priestly answers no event before a Priest has logged in (#163).
+WoW.dispatch("PLAYER_LOGIN")
+
 local function setup(known)
     WoW.reset()
     PriestlyAccountDB = nil

@@ -15,6 +15,9 @@ dofile("tests/wow_stubs.lua")
 local H = dofile("tests/harness.lua")
 local T = H.loadAddon()
 
+-- Priestly answers no event before a Priest has logged in (#163).
+WoW.dispatch("PLAYER_LOGIN")
+
 local BOUNCED = "A more powerful spell is already active"
 
 local function setup(known)

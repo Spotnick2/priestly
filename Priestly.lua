@@ -111,6 +111,8 @@ local function AuraEventIsRelevant(unit, updateInfo)
 end
 
 -- ─── State ───────────────────────────────────────────────────────────────────
+-- False until PLAYER_LOGIN has read the class, and for good on any other class,
+-- where that is the only event Priestly ever registers (#163).
 local g_IsPriest = false
 
 -- ─── What names are we actually matching? ────────────────────────────────────
@@ -237,14 +239,10 @@ end
 
 local function WarnIfNamesUnresolved()
     if g_WarnedUnresolved or not DEFAULT_CHAT_FRAME then return end
-    -- Gated HERE rather than at each caller, because the callers are events.
-    -- SPELLS_CHANGED is registered as soon as the files load and can arrive
-    -- before PLAYER_LOGIN, when there is no saved table yet and
-    -- Priestly_IsBuffEnabled answers "enabled" for everything - so a
-    -- character whose Spirit is switched off would spend the once-a-session
-    -- warning before its own settings were readable. g_IsPriest is false
-    -- until login, which makes it the signal for both that and the addon
-    -- having nothing to say to a non-priest.
+    -- Before login there is no saved table, and Priestly_IsBuffEnabled answers
+    -- "enabled" for everything: a character whose Spirit is switched off would
+    -- spend the once-a-session warning before its own settings were readable.
+    -- No event but login reaches here sooner (#163); this covers every other caller.
     if not g_IsPriest then return end
     local report = engine:SpellReport()
     for _, entry in ipairs(report) do
@@ -373,11 +371,8 @@ ns.vis = vis     -- the recipe's reopen gate asks it first (PriestlyFamily.lua)
 -- whole, from a frame of its own: the main handler passes on only two
 -- arguments. A world buff can't simply be listed as covering Fortitude: a high
 -- enough rank of Fortitude beats it, so only the client's refusal says.
-if ui.RefusalEvents then
-    local refusalFrame = CreateFrame("Frame")
-    Priestly.RegisterEvents(refusalFrame, unpack(ui:RefusalEvents()))
-    refusalFrame:SetScript("OnEvent", function(_, event, ...) ui:RefusalEvent(event, ...) end)
-end
+local refusalFrame = CreateFrame("Frame")
+refusalFrame:SetScript("OnEvent", function(_, event, ...) ui:RefusalEvent(event, ...) end)
 
 -- ─── Global hooks for PriestlyConfig.lua and PriestlyOptions.lua ────────────────────────────────────
 
@@ -410,28 +405,36 @@ end
 -- registration goes through the compat helper, which reports what it skipped
 -- rather than leaving a handler silently dead.
 local evtFrame = CreateFrame("Frame", "PriestlyEvents")
-Priestly.RegisterEvents(evtFrame,
-    "PLAYER_LOGIN",
-    "READY_CHECK",
-    "UNIT_AURA",
-    "UNIT_PET",
-    "RAID_ROSTER_UPDATE",
-    "GROUP_ROSTER_UPDATE",
-    -- The client saying you JOINED, rather than us inferring it from the
-    -- roster changing. It fires: Blizzard's own UI for this build registers
-    -- and acts on it (Blizzard_DamageMeter/DamageMeter.lua:78,
-    -- Blizzard_QuickJoin/QuickJoin.lua:19, in C:/Projects/WoW/wow-ui-source).
-    -- The roster heuristic stays as the fallback anyway - it costs nothing
-    -- and covers every join we can see for ourselves.
-    "GROUP_JOINED",
-    "PLAYER_TALENT_UPDATE",
-    "ACTIVE_TALENT_GROUP_CHANGED",
-    "PLAYER_REGEN_ENABLED",
-    "BAG_UPDATE",
-    "SPELLS_CHANGED",
-    -- The candle restock (PriestlyRestock.lua, #122).
-    "MERCHANT_SHOW",
-    "BAG_UPDATE_DELAYED")
+Priestly.RegisterEvents(evtFrame, "PLAYER_LOGIN")
+
+-- Everything else waits for a Priest's login (#163): another class isn't called
+-- for a single aura, cast or bag change, and no event can ask for a window
+-- before ui:Init() has set it up. A new event goes here, never at file scope.
+local function RegisterGameplayEvents()
+    Priestly.RegisterEvents(evtFrame,
+        "READY_CHECK",
+        "UNIT_AURA",
+        "UNIT_PET",
+        "RAID_ROSTER_UPDATE",
+        "GROUP_ROSTER_UPDATE",
+        -- The client saying you JOINED, rather than us inferring it from the
+        -- roster changing. It fires: Blizzard's own UI for this build registers
+        -- and acts on it (Blizzard_DamageMeter/DamageMeter.lua:78,
+        -- Blizzard_QuickJoin/QuickJoin.lua:19, in C:/Projects/WoW/wow-ui-source).
+        -- The roster heuristic stays as the fallback anyway - it costs nothing
+        -- and covers every join we can see for ourselves.
+        "GROUP_JOINED",
+        "PLAYER_TALENT_UPDATE",
+        "ACTIVE_TALENT_GROUP_CHANGED",
+        "PLAYER_REGEN_ENABLED",
+        "BAG_UPDATE",
+        "SPELLS_CHANGED",
+        -- The candle restock (PriestlyRestock.lua, #122).
+        "MERCHANT_SHOW",
+        "BAG_UPDATE_DELAYED")
+    Priestly.RegisterEvents(refusalFrame, unpack(ui:RefusalEvents()))
+    ns.RegisterZoneEvents()     -- PriestlyConfig.lua
+end
 
 -- UNIT_AURA filtering is the engine's (AuraEventIsRelevant above): only group
 -- units, and on a partial update only Priestly's own spells.
@@ -450,12 +453,20 @@ local auraVisibilityPending = false
 
 evtFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
     if event == "PLAYER_LOGIN" then
-        -- Check class
         local _, cls = UnitClass("player")
         g_IsPriest = (cls == "PRIEST")
+        -- On another class Priestly builds nothing, saves nothing and says
+        -- nothing (#163): no defaults, and nothing taken from or marked in a
+        -- table an older version left on this character.
+        if not g_IsPriest then return end
+        RegisterGameplayEvents()
 
-        -- Initialise saved state (default: visible on Priests)
+        -- The only login handler: the saved tables first, then the options
+        -- pages, which read them, then the window. An error in the pages, or a
+        -- PriestlyOptions.lua that didn't load, is reported like any other and
+        -- costs the pages only: the window still starts.
         Priestly_EnsureDefaults()
+        xpcall(function() ns.RegisterOptions() end, geterrorhandler())
         -- Per character, not shared: see Priestly_SetWindowVisible.
         if Priestly_WindowVisible() == nil then Priestly_SetWindowVisible(true) end
 
@@ -478,13 +489,14 @@ evtFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
         vis:Login()
 
         DEFAULT_CHAT_FRAME:AddMessage(
-            "|cff99ddff[Priestly]|r Loaded. " ..
-            (g_IsPriest and "Auto-opens when you join a group. " or "") ..
+            "|cff99ddff[Priestly]|r Loaded. Auto-opens when you join a group. " ..
             "Type |cffffffff/priestly help|r for commands. " ..
             "Type |cffffffff/priestly config|r for options."
         )
+        return
+    end
 
-    elseif event == "READY_CHECK" then
+    if event == "READY_CHECK" then
         vis:ReadyCheck()
 
     elseif event == "UNIT_AURA" then
@@ -549,8 +561,7 @@ evtFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
         if ui:IsVisible() then ui:RefreshFooter() end
 
     elseif event == "MERCHANT_SHOW" then
-        -- False until login has read the class and the saved settings.
-        if g_IsPriest then ns.RestockReagents() end
+        ns.RestockReagents()
 
     elseif event == "BAG_UPDATE_DELAYED" then
         ns.ReportRestock()
@@ -562,6 +573,13 @@ end)
 SLASH_PRIESTLY1 = "/priestly"
 SlashCmdList["PRIESTLY"] = function(msg)
     local cmd = strtrim(msg or ""):lower()
+
+    -- On another class there is no window to show and nothing to save.
+    if not g_IsPriest then
+        DEFAULT_CHAT_FRAME:AddMessage(
+            "|cff99ddff[Priestly]|r Priestly manages Priest buffs; it does nothing on this character.")
+        return
+    end
 
     if cmd == "help" then
         local c = "|cff99ddff[Priestly]|r"

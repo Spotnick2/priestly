@@ -35,6 +35,9 @@
   and filter them, and nothing changes until you press Save. "Use recommended" replaces Reset
   Defaults; Select All and Deselect All are gone.
 - `/priestly adopt` now updates options that are already open, without a `/reload`.
+- **Priestly now does nothing on a character that isn't a Priest:** no message at login, no options
+  page and no saved settings. `/priestly` says so in one line. Settings an older version saved on
+  such a character are left as they are, and your Priests' settings don't change.
 - Updated the embedded LibGroupBuffs library from r42 to r49. In combat, a member last seen without
   a buff is shown in a muted color, and `?` once you have cast it on them, until their buffs can be
   read again.

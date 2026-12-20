@@ -685,26 +685,28 @@ function Priestly_HandleEnteringWorld(isInitialLogin, isReloadingUi)
     settings:HandleEnteringWorld(isInitialLogin, isReloadingUi)
 end
 
--- ─── Login and zoning ───────────────────────────────────────────────────────
+-- ─── Zoning ─────────────────────────────────────────────────────────────────
+--
+-- Registered by Priestly.lua once its login handler has read a Priest: on any
+-- other class zoning does nothing, neither a rebuild nor a load-check marker
+-- written into the saved tables (#163). The login's own PLAYER_ENTERING_WORLD
+-- comes after PLAYER_LOGIN, so it still arrives here.
 
 local detectFrame = CreateFrame("Frame", "PriestlyInstanceDetector")
-Priestly.RegisterEvents(detectFrame,
-    "PLAYER_LOGIN", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD")
+function ns.RegisterZoneEvents()
+    Priestly.RegisterEvents(detectFrame, "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD")
+end
 detectFrame:SetScript("OnEvent", function(self, event, isInitialLogin, isReloadingUi)
-    if event == "PLAYER_LOGIN" then
-        Priestly_EnsureDefaults()
-    else
-        if event == "PLAYER_ENTERING_WORLD" then
-            Priestly_HandleEnteringWorld(isInitialLogin, isReloadingUi)
-        end
-        -- A rebuild, not a refresh. A refresh never opens a closed window, and
-        -- zoning is exactly when a row can APPEAR: with Shadow Protection set
-        -- to "by instance", a window that closed itself outdoors for want of
-        -- rows has one again the moment you step into a checked instance.
-        -- ScheduleRefresh left it shut until some unrelated event happened to
-        -- fire. Magely already rebuilds here, for this reason.
-        if Priestly_ForceRebuild then Priestly_ForceRebuild() end
+    if event == "PLAYER_ENTERING_WORLD" then
+        Priestly_HandleEnteringWorld(isInitialLogin, isReloadingUi)
     end
+    -- A rebuild, not a refresh. A refresh never opens a closed window, and
+    -- zoning is exactly when a row can APPEAR: with Shadow Protection set
+    -- to "by instance", a window that closed itself outdoors for want of
+    -- rows has one again the moment you step into a checked instance.
+    -- ScheduleRefresh left it shut until some unrelated event happened to
+    -- fire. Magely already rebuilds here, for this reason.
+    if Priestly_ForceRebuild then Priestly_ForceRebuild() end
 end)
 
 -- ─── Test seam ───────────────────────────────────────────────────────────────
