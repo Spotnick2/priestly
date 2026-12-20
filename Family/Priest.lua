@@ -192,18 +192,38 @@ F.recipes.PRIEST = function(host)
     end
 
     -- Highest rank of Prayer of Fortitude known: 0 if none, nil if the client
-    -- described it in words we could not read. Gated on the name, not hasGroup,
-    -- and read even while Fortitude is untracked (C.refresh): the library clears
-    -- its record of an unreadable rank only when asked about the spell.
+    -- described it in words we could not read, and how it was known (API.GetSpellRank).
+    -- Gated on the name, not hasGroup, and read even while Fortitude is untracked
+    -- (C.refresh): the library clears its record of an unreadable rank only when asked
+    -- about the spell.
     local function GetPrayerRank()
         local fort = DEFS[1]
-        if not fort.grp then return 0 end
-        return (API.GetSpellRank(fort.grp))
+        if not fort.grp then return 0, "absent" end
+        return API.GetSpellRank(fort.grp)
     end
 
-    local function CandleItems()
+    -- Prayer of Fortitude's raid rank IDs, lowest first (SpellName and Spell, build 71542;
+    -- 450086, also "Prayer of Fortitude", is a party-only spell). Each rank is its own spell,
+    -- and a lower rank stays known after a higher one is learned (measured,
+    -- PORTING-TBC-TO-FOREVER.md "Spell ranks").
+    local FORT_RANK_IDS = { 21562, 21564 }
+
+    -- The candles the group Prayers spend. forPurchase (the restock): Fortitude's rank picks
+    -- a candle only when the spellbook's text read it ("read") and the highest rank known by
+    -- ID is that same rank. "unranked" answers 1 for a Prayer with no rank text, and a
+    -- "Rank 1" entry beside an empty one reads 1 too (r49 checks the number first): either
+    -- could be a rank 2, and Holy Candles bought for it are gold spent on the wrong candle
+    -- (Codex P2s on Wildly #103 and Buffy #146). The footer spends nothing and keeps the read.
+    local function CandleItems(forPurchase)
         local items = {}
-        local fortRank = GetPrayerRank()
+        local fortRank, how = GetPrayerRank()
+        if forPurchase == true then
+            local byID = 0
+            for r, id in ipairs(FORT_RANK_IDS) do
+                if KnowsSpell(id) then byID = r end
+            end
+            if how ~= "read" or fortRank ~= byID then fortRank = nil end
+        end
         local trackFort = host.IsBuffEnabled("fort")
         if trackFort and fortRank == 1 then items[#items + 1] = HOLY_CANDLE_ID end
         -- Only Fortitude's rank picks the candle (rank 1 Holy, rank 2 Sacred). Spirit
@@ -246,11 +266,11 @@ F.recipes.PRIEST = function(host)
     C.membersFor = EligibleMembers
     C.appearance = function() return { icon = GetSpecIcon() } end
     C.footerItems = FooterItems
-    C.candleItems = CandleItems
+    C.candleItems = function() return CandleItems() end
     C.restock = {
         enabledKey = "autoBuyCandles", targetKey = "candleTarget",
         label = "Buy candles at vendors to reach target", targetLabel = "Candle target per type",
-        items = CandleItems,
+        items = function() return CandleItems(true) end,
         names = { [HOLY_CANDLE_ID] = "Holy Candles", [SACRED_CANDLE_ID] = "Sacred Candles" },
     }
     -- The reagent a group cast spends, for a host's settings (Buffy's Casting & Reagents

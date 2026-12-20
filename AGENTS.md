@@ -199,6 +199,9 @@ To take a newer recipe:
 - **It spends the player's gold, so it fails closed:** off by default, and an unknown fact (gold, bag
   room, rank, whether Buffy is loaded) buys nothing. `/priestly adopt` never carries
   `autoBuyCandles` or `candleTarget` from an old table (`SHARED_ONLY`).
+- **Fortitude's candle needs a confirmed rank (Buffy #146):** the spellbook's text read it, and it's
+  the highest rank known by spell ID (21562, 21564). An empty rank text reads as 1, even beside a
+  readable "Rank 1", so it could be a rank 2. The footer spends nothing and shows the rank as read.
 - **Buffy always (the owner, Buffy #130):** while Buffy is loaded, asked at each `MERCHANT_SHOW`,
   Priestly buys nothing, even with Buffy's restock off.
 
