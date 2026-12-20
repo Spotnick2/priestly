@@ -118,7 +118,7 @@ PriestlyAccountDB.shadowInBG, PriestlyAccountDB.thornsMode, PriestlyAccountDB.gr
 for key, hooks in pairs({
     trackFort = "ForceRebuild", trackSpirit = "ForceRebuild",
     trackPets = "ForceRebuild", lockFrame = "ForceRebuild", showClickHints = "ForceRebuild",
-    showSolo = "OnSoloToggle,ForceRebuild", buffDuration = "ScheduleRefresh",
+    showSolo = "OnSoloToggle,ForceRebuild", buffDuration = "ScheduleRefresh", autoBuyCandles = "",
 }) do
     local box = controls[key]
     H.eq(box:GetChecked(), PriestlyAccountDB[key], key .. "'s box shows the saved value")
@@ -306,6 +306,27 @@ H.slide(controls.frameScale, 1)
 PriestlyAccountDB.lockFrame = not controls.lockFrame:GetChecked()
 H.openSettings("Priestly") H.openSettings("Window")
 H.eq(controls.lockFrame:GetChecked(), PriestlyAccountDB.lockFrame, "a page shows what is saved each time it opens")
+
+-- Vendor restocking (#122): the target comes with the box, and a note says why
+-- nothing is bought while Buffy is loaded.
+H.openSettings("Priestly")
+H.eq(controls.autoBuyCandles:GetChecked(), false, "buying candles starts off")
+H.eq(controls.candleTarget:IsVisible(), false, "so there is no target to set")
+H.tick(controls.autoBuyCandles, true)
+H.eq(controls.candleTarget:IsVisible(), true, "ticking it brings the target")
+H.eq(main.buffyNote:IsVisible(), false, "with no note while Buffy isn't loaded")
+asked, wrote = during(function() H.slide(controls.candleTarget, 120) end)
+H.eq(PriestlyAccountDB.candleTarget, 120, "the target is saved")
+H.eq(asked .. "/" .. wrote, "/candleTarget", "and the window is left alone")
+WoW.loadedAddons.Buffy = true
+H.openSettings("Window")
+H.openSettings("Priestly")
+H.eq(main.buffyNote:IsVisible(), true, "with Buffy loaded, the page says Priestly buys nothing")
+H.eq(controls.autoBuyCandles:GetChecked(), true, "and the choice is kept")
+H.tick(controls.autoBuyCandles, false)
+H.eq(main.buffyNote:IsVisible(), false, "nothing to explain when it is off")
+WoW.loadedAddons.Buffy = nil
+H.slide(controls.candleTarget, 80)
 
 -- /priestly adopt with a page open: it shows the adopted settings at once, and an
 -- open instance dialog closes, with nothing saved from its old ticks.

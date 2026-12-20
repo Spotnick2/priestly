@@ -119,8 +119,9 @@ H.eq(entries[9], "Family/InstancePicker.lua", "then the instance dialog")
 H.eq(entries[10], "PriestlyFamily.lua", "then the adapter that calls the recipe")
 H.eq(entries[11], "PriestlyConfig.lua", "then the config, which reads the recipe at file scope")
 H.eq(entries[12], "PriestlyOptions.lua", "then the options pages, over both")
-H.eq(entries[13], "Priestly.lua", "then the addon proper")
-H.eq(#entries, 13, "and nothing else loads")
+H.eq(entries[13], "PriestlyRestock.lua", "then the candle restock (#122)")
+H.eq(entries[14], "Priestly.lua", "then the addon proper, whose events call it")
+H.eq(#entries, 14, "and nothing else loads")
 -- Exactly what family.pin names, so a re-export that adds a file adds it to
 -- the TOC in the same PR.
 local pin = assert(H.readFile("family.pin"), "family.pin is missing")

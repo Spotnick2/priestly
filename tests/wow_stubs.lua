@@ -115,6 +115,28 @@ WoW.allowGlobal(
 )
 
 ------------------------------------------------------------
+-- Which addons are loaded (#122: Priestly buys nothing while Buffy is)
+--
+-- IsAddOnLoaded(name) -> loadedOrLoading, loaded, as the API dump declares it;
+-- the shared stub has only GetAddOnMetadata. An addon counts once its
+-- ADDON_LOADED is dispatched, which is how LibGroupBuffs' coexist.lua loads the
+-- real Buffy beside Priestly; a test can also write WoW.loadedAddons itself.
+------------------------------------------------------------
+
+WoW.loadedAddons = {}
+do
+    local dispatch = WoW.dispatch
+    function WoW.dispatch(event, name, ...)
+        if event == "ADDON_LOADED" and name then WoW.loadedAddons[name] = true end
+        return dispatch(event, name, ...)
+    end
+end
+C_AddOns.IsAddOnLoaded = function(name)
+    local loaded = WoW.loadedAddons[name] == true
+    return loaded, loaded
+end
+
+------------------------------------------------------------
 -- WowTestKit #155: the Settings window and the two templates the options pages
 -- use (#162), which neither the kit nor the shared stub models yet. Copied from
 -- Buffy's tests/harness.lua at ebbbc5c; remove it when the kit has them.

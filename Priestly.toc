@@ -21,4 +21,5 @@ Family/InstancePicker.lua
 PriestlyFamily.lua
 PriestlyConfig.lua
 PriestlyOptions.lua
+PriestlyRestock.lua
 Priestly.lua

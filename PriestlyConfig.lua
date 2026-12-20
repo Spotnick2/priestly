@@ -19,10 +19,10 @@ if not PRIEST then return end
 -- ─── Default configuration ──────────────────────────────────────────────────
 
 -- The settings Priestly stores, and only those. The recipe's defaults also name
--- Buffy's (shadowInBG, growDirection, autoBuyCandles, ...), which Priestly
+-- Buffy's (shadowInBG, growDirection, ...), which Priestly
 -- doesn't offer and never seeds. The values the two share are checked equal in
 -- tests/test_family.lua, so a re-export that changes one is a decision here.
--- The last three are the window's, not the recipe's: they say what a left click
+-- The three left-click ones are the window's, not the recipe's: they say what a left click
 -- in a group may cast (#162), under the keys and defaults Buffy uses.
 -- A key added here is added to PriestlyFamily.lua's SUPPORTED too.
 local DEFAULTS = {
@@ -39,6 +39,8 @@ local DEFAULTS = {
     buffDuration    = false,      -- true: the group Prayer only when someone needs it
     groupMode       = "always",   -- "always" | "min" | "never"
     groupMinCount   = 3,          -- 1-40, read in "min"
+    autoBuyCandles  = false,      -- buying at vendors is opt-in (#122)
+    candleTarget    = 80,         -- 1-200 of each candle
 }
 
 -- Deliberately NOT in DEFAULTS: a nil value creates no key, so the pairs()
@@ -320,8 +322,12 @@ end
 -- Settings newer than the per-character releases. No character's old table can
 -- hold one, so its absence there says nothing, and adopting leaves the player's
 -- choice alone: putting "single buffs only" back to its default would start
--- spending candles.
-local SHARED_ONLY = { buffDuration = true, groupMode = true, groupMinCount = true }   -- #162
+-- spending candles. Nor is one ever copied from an old table: only a tick in the
+-- options may let Priestly spend gold.
+local SHARED_ONLY = {
+    buffDuration = true, groupMode = true, groupMinCount = true,   -- #162
+    autoBuyCandles = true, candleTarget = true,                    -- #122
+}
 
 -- Never carried across. The load check's marker describes the table it lives
 -- in; `visible` is this session's window state, and one character closing the
@@ -383,7 +389,7 @@ local function AdoptCharacterSettings(force)
         end
     end
     for key, value in pairs(legacy) do
-        if Carried(key) then
+        if Carried(key) and not SHARED_ONLY[key] then
             PriestlyAccountDB[key] = CopyValue(value)
             if Countable(key) then applied = applied + 1 end
         end
@@ -484,6 +490,10 @@ function Priestly_EnsureDefaults()
     Repair("groupMode", groupMode == "always" or groupMode == "min" or groupMode == "never")
     Repair("groupMinCount", type(count) == "number" and count >= 1 and count <= 40
         and count == math.floor(count))
+    local target = PriestlyAccountDB.candleTarget
+    Repair("autoBuyCandles", type(PriestlyAccountDB.autoBuyCandles) == "boolean")
+    Repair("candleTarget", type(target) == "number" and target >= 1 and target <= 200
+        and target == math.floor(target))
 
     if PriestlyAccountDB.shadowInstances == nil then
         PriestlyAccountDB.shadowInstances = {}

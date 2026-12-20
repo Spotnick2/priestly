@@ -55,6 +55,7 @@ There is no build system, compiler or package manager. The BigWigs packager hand
   config helpers.
 - `PriestlyOptions.lua` — the two options pages ("Priestly" and "Window") built from Buffy's
   widgets: their words, Priestly's own rows, and what each change does to the window.
+- `PriestlyRestock.lua` — buying candles at a vendor (#122), opt-in; see "The candle restock".
 - `Priestly.lua` — the engine and the window built from the recipe, chat text, event handling,
   slash commands and the test seam. Everything else is LibGroupBuffs (one file, `LibGroupBuffs.lua`, since r26;
   the names below are its sections, and each is built through `Priestly.GB`):
@@ -190,6 +191,20 @@ To take a newer recipe:
   would drop a change still waiting for Apply. Never call `RegisterGameMenuEscHandler`: it taints
   every Escape press (Buffy #121).
 
+**The candle restock, `PriestlyRestock.lua` (#122):**
+- LibGroupBuffs r49 reads the facts, Buffy's `F.PlanRestock` decides what to buy and in which calls,
+  and this file makes the calls, keeps one pending record per candle and reports what the bags
+  gained, in the family's wording ("Restock: N more ... in your bags."), never "Bought". A
+  change to what is bought goes to Buffy's `Family/` first.
+- **It spends the player's gold, so it fails closed:** off by default, and an unknown fact (gold, bag
+  room, rank, whether Buffy is loaded) buys nothing. `/priestly adopt` never carries
+  `autoBuyCandles` or `candleTarget` from an old table (`SHARED_ONLY`).
+- **Fortitude's candle needs a confirmed rank (Buffy #146):** the spellbook's text read it, and it's
+  the highest rank known by spell ID (21562, 21564). An empty rank text reads as 1, even beside a
+  readable "Rank 1", so it could be a rank 2. The footer spends nothing and shows the rank as read.
+- **Buffy always (the owner, Buffy #130):** while Buffy is loaded, asked at each `MERCHANT_SHOW`,
+  Priestly buys nothing, even with Buffy's restock off.
+
 `PRIEST.refresh()` reads Prayer of Fortitude's rank and returns nothing: judge it by
 `PRIEST.candleItems()` and the engine's `SpellReport().ranks`. `DEFAULTS` stays Priestly's own list.
 The recipe's other settings are Buffy's, and Priestly never seeds them.
@@ -223,7 +238,8 @@ Load order from `Priestly.toc`:
 7. `PriestlyFamily.lua` — calls the recipe with Priestly's host, into `ns.priest`.
 8. `PriestlyConfig.lua` — `PriestlyAccountDB` defaults and writes, `Priestly_*` helpers.
 9. `PriestlyOptions.lua` — the options pages, and the rest of the host.
-10. `Priestly.lua` — UI and event logic; calls the config helpers.
+10. `PriestlyRestock.lua` — the candle restock, called by `Priestly.lua`'s events.
+11. `Priestly.lua` — UI and event logic; calls the config helpers.
 
 Constructors are **dot calls on the instance**: `GB.Engine(host)`, `GB.UI(host)`,
 `GB.Settings(spec)`, `GB.Visibility(spec)`; shared data is `GB.STATES`, `GB.PET_GROUP`,
@@ -381,9 +397,9 @@ resolution can fail on an English client too, and a German one whose names all r
 
 Always call `Priestly_EnsureDefaults()` before assuming saved variable keys exist. Current keys:
 `trackFort`, `trackSpirit`, `shadowMode`, `showSolo`, `trackPets`, `frameAlpha`, `frameScale`,
-`popoverSide`, `lockFrame`, `showClickHints`, `buffDuration`, `groupMode`, `groupMinCount` (the last
-three repaired at login when they hold something no page can write, as `shadowMode` is),
-`shadowInstances`, `learnedDurations`, `flavor`, `visible`, `pos`,
+`popoverSide`, `lockFrame`, `showClickHints`, `buffDuration`, `groupMode`, `groupMinCount`,
+`autoBuyCandles`, `candleTarget` (the last five repaired at login when they hold something no page
+can write, as `shadowMode` is), `shadowInstances`, `learnedDurations`, `flavor`, `visible`, `pos`,
 and `svLoadCheck` (never in `DEFAULTS`, see below), plus `seededFrom` — which character the
 shared settings came from. `PriestlySVCheck` is no longer a store: it is read once so the account
 scope inherits its `svLoadCheck` latch, and dropping that would tell a player about the
@@ -751,6 +767,8 @@ pwsh Tools\deploy.ps1
 - Options, both pages: every checkbox, menu and slider; "Edit instances" with Save, Cancel and "Use
   recommended"; `/priestly config` with Settings closed and already open; Escape afterwards raises no
   blocked-action error.
+- Vendor restocking: with it on, a shortfall over 20 is bought in full and said in chat; with Buffy
+  loaded, nothing is bought.
 - "Left click in a group": with the Prayer known, each choice casts what it says, and "Skip
   unnecessary group recasts" casts nothing on a fully buffed group.
 - Log in with a pre-existing per-character `PriestlyDB`: its settings become the shared ones, chat

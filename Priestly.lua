@@ -428,7 +428,10 @@ Priestly.RegisterEvents(evtFrame,
     "ACTIVE_TALENT_GROUP_CHANGED",
     "PLAYER_REGEN_ENABLED",
     "BAG_UPDATE",
-    "SPELLS_CHANGED")
+    "SPELLS_CHANGED",
+    -- The candle restock (PriestlyRestock.lua, #122).
+    "MERCHANT_SHOW",
+    "BAG_UPDATE_DELAYED")
 
 -- UNIT_AURA filtering is the engine's (AuraEventIsRelevant above): only group
 -- units, and on a partial update only Priestly's own spells.
@@ -547,6 +550,13 @@ evtFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
 
     elseif event == "BAG_UPDATE" then
         if ui:IsVisible() then ui:RefreshFooter() end
+
+    elseif event == "MERCHANT_SHOW" then
+        -- False until login has read the class and the saved settings.
+        if g_IsPriest then ns.RestockReagents() end
+
+    elseif event == "BAG_UPDATE_DELAYED" then
+        ns.ReportRestock()
     end
 end)
 
@@ -599,6 +609,12 @@ SlashCmdList["PRIESTLY"] = function(msg)
         end
         DEFAULT_CHAT_FRAME:AddMessage("  Mouseover    open per-member popover")
         DEFAULT_CHAT_FRAME:AddMessage("  Header -/+   minimize/restore (this session; waits for combat to end)")
+        local vendor = "candles are not bought for you (you can turn it on in the options)"
+        if host.Get("autoBuyCandles") == true then
+            vendor = ns.BuffyLoaded() ~= false and "nothing is bought while Buffy is loaded"
+                or "candles bought up to " .. tostring(host.Get("candleTarget")) .. " of each type your Prayers use"
+        end
+        DEFAULT_CHAT_FRAME:AddMessage("  At a vendor  " .. vendor)
         DEFAULT_CHAT_FRAME:AddMessage(c .. " Popover (left panel):")
         if anyGroup then
             local left = "buff that person (the Prayer where the row would cast it)"

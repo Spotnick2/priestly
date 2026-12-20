@@ -42,7 +42,11 @@ end
 local function RefreshClicks()
     if Priestly_ScheduleRefresh then Priestly_ScheduleRefresh() end
 end
+-- Read at the next vendor: nothing in the window depends on it.
+local function Nothing() end
 local EFFECTS = {
+    autoBuyCandles = Nothing,
+    candleTarget  = Nothing,
     frameAlpha    = ApplyAlpha,
     buffDuration  = RefreshClicks,
     groupMode     = RefreshClicks,
@@ -95,6 +99,31 @@ local SKIP_TIP = "On: a left click on a buff's row casts the Prayer only when so
     .. "This covers only the row's own left click. A left click on a member in the list casts on them "
     .. "when they can take the buff, and spends a candle when that cast is the Prayer."
 
+local RESTOCK_TIP = "Opening a vendor who sells them buys the candles your Prayers use, up to the target "
+    .. "for each type. Off by default: it spends your gold.\n"
+    .. "A Prayer's candles are bought while its buff is turned on; Prayer of Shadow Protection's "
+    .. "whenever you know it. It stops at what you can pay for and what fits in your bags.\n"
+    .. "While Buffy is loaded, Priestly buys nothing, even with Buffy's own restocking off."
+
+-- The vendor's rows (#122). The keys and the words for them are the recipe's.
+local function RestockRows(page, col, list)
+    local restock = PRIEST.restock
+    local function On() return host.Get(restock.enabledKey) == true end
+    O.Section(col, "Vendor restocking")
+    local box = O.Group(col)
+    page.autoBuy = O.Check(box, restock.enabledKey, restock.label,
+        { tooltip = RESTOCK_TIP, onChange = function() page.Relayout() end })
+    page.target = O.Slider(box, restock.targetKey, restock.targetLabel, {
+        min = 1, max = 200, steps = 199, default = 80,
+        format = function(v) return tostring(math.floor(v + 0.5)) end,
+        shown = On,
+    })
+    page.buffyNote = O.Desc(box, "Buffy is loaded, so Priestly buys nothing. Buffy has its own restocking "
+        .. "option.", { separator = false, gap = 0, shown = function() return On() and ns.BuffyLoaded() == true end })
+    list[#list + 1] = page.autoBuy
+    list[#list + 1] = page.target
+end
+
 -- Priestly's own rows under the Priest's sheet: the window's inputs since
 -- LibGroupBuffs r44 and r45 (Priestly.lua passes them as buffDuration and
 -- groupMin).
@@ -129,6 +158,7 @@ local function CastingRows(page)
         list[#list + 1] = page.groupMode
         list[#list + 1] = page.groupMinCount
         list[#list + 1] = page.buffDuration
+        RestockRows(page, col, list)
     end
 end
 

@@ -40,6 +40,8 @@ This is the **World of Warcraft: Forever** edition (client 1.60.1, Interface `16
   know Levitate. Prayer of Fortitude uses Holy Candles at rank 1 and Sacred Candles above it;
   Prayer of Spirit and Prayer of Shadow Protection use Sacred Candles. A Prayer's candles count
   while its buff is turned on; Prayer of Shadow Protection's count whenever you know it.
+* **Candle restocking, if you want it** — off by default. When on, opening a vendor who sells candles
+  buys the ones your Prayers use, up to a number you set.
 * **Shadow Protection when it counts** — always, only when someone in the group already has it, or
   only inside instances you pick. Set to "when someone has it", a window that closed itself for
   lack of rows comes back when someone gets Shadow Protection, or when the fight ends if it
@@ -92,6 +94,20 @@ twice as long. **Options > AddOns > Priestly**, under "Left click in a group", c
 
 Right-click casts the single buff. If you know a Prayer but not its single buff, both clicks cast the
 Prayer, for a candle, whatever you choose. In combat, a change reaches the buttons after the fight.
+
+### Buying candles
+
+**Options > AddOns > Priestly**, under "Vendor restocking". *Buy candles at vendors to reach target*
+is off by default, because it spends your gold. When on, opening a vendor who sells candles buys the
+ones your Prayers use, up to the target for each type (80 to start with, 1 to 200):
+
+* Prayer of Fortitude's and Prayer of Spirit's candles are bought while the buff is turned on in the
+  options. Prayer of Shadow Protection's are bought whenever you know it.
+* It buys what your gold pays for and what fits in your bags. If Priestly can't read your gold, your
+  bag space or a Prayer's rank, it doesn't guess: that purchase isn't made.
+* Chat says how many more candles are in your bags. Any you bought by hand in the meantime count too.
+* **While Buffy is loaded, Priestly buys nothing**, even with Buffy's own restocking off. Your choice
+  is kept for when Buffy isn't loaded.
 
 Use **-** in the header to minimize to a small header, and **+** to restore the
 buff rows. This keeps the window accessible; **X** still closes it. Minimize and

@@ -16,7 +16,7 @@ local H = dofile("tests/harness.lua")
 local T, TC = H.loadAddon()
 
 -- CLIENT is 70338 because that is what the stub at this repository's library
--- pin (r48) models; it moves with the pin, when a LibGroupBuffs release
+-- pin (r49) models; it moves with the pin, when a LibGroupBuffs release
 -- catches the stub up.
 --
 -- BROKEN is not a constant the addon declares. Since LibGroupBuffs r14 the
@@ -417,9 +417,24 @@ PriestlyAccountDB, PriestlyDB = nil, configuredCharacter()
 Priestly_EnsureDefaults()
 Priestly_SetConfig("groupMode", "never")
 Priestly_SetConfig("buffDuration", true)
+Priestly_SetConfig("autoBuyCandles", true)
+Priestly_SetConfig("candleTarget", 40)
 Priestly_AdoptCharacterSettings()
 H.eq(PriestlyAccountDB.groupMode, "never", "adopting keeps single buffs only")
 H.eq(PriestlyAccountDB.buffDuration, true, "and skipping needless recasts")
+H.eq(PriestlyAccountDB.autoBuyCandles, true, "and buying candles (#122)")
+H.eq(PriestlyAccountDB.candleTarget, 40, "up to the target chosen")
+
+-- No release saved them per character, so one found there was written by hand or
+-- by another version. It never turns on spending gold: only the options do.
+WoW.reset()
+PriestlyAccountDB = nil
+PriestlyDB = configuredCharacter({ autoBuyCandles = true, candleTarget = 200, groupMode = "never" })
+Priestly_EnsureDefaults()
+Priestly_AdoptCharacterSettings()
+H.eq(PriestlyAccountDB.autoBuyCandles, false, "adopting an old table never starts buying")
+H.eq(PriestlyAccountDB.candleTarget, 80, "nor brings its target")
+H.eq(PriestlyAccountDB.groupMode, "always", "nor the left click's choice")
 
 -- A saved file is text on disk: it can come back with a table inside itself.
 -- Copying it must not recurse off the end of the stack, which would abort

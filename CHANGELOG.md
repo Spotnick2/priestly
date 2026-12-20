@@ -11,6 +11,11 @@
   only if someone is missing the buff or has under 10 minutes left. Out of combat, Shadow
   Protection's Prayer is also cast when everyone who has the buff has the shorter single. It covers
   only the row's own left click, not a click on a member in the popover.
+- **Priestly can buy your candles**, if you turn on "Buy candles at vendors to reach target" in the
+  options. It is off by default. Opening a vendor who sells them then buys the candles your Prayers
+  use, up to the number you set (80 of each type to start with), within your gold and bag space, and
+  says in chat how many more are in your bags. While Buffy is loaded, Priestly buys nothing, even with Buffy's own
+  restocking off.
 
 ### Fixed
 - Shadow Protection's "by instance" mode now works in The Deadmines, The Stockade, The Temple of
@@ -30,7 +35,7 @@
   and filter them, and nothing changes until you press Save. "Use recommended" replaces Reset
   Defaults; Select All and Deselect All are gone.
 - `/priestly adopt` now updates options that are already open, without a `/reload`.
-- Updated the embedded LibGroupBuffs library from r42 to r48. In combat, a member last seen without
+- Updated the embedded LibGroupBuffs library from r42 to r49. In combat, a member last seen without
   a buff is shown in a muted color, and `?` once you have cast it on them, until their buffs can be
   read again.
 - Priestly's priest rules (the buffs, who each one covers, the candles, the instance list and when
