@@ -84,7 +84,7 @@ for key in pairs(ns.supported) do
 end
 
 -- Every other key of the recipe's reads as nil even when a saved table holds
--- it, shadowInBG first: Priestly has no control that would turn it off.
+-- it: Priestly has no control that would change it back.
 local extras = 0
 for key, value in pairs(PRIEST.defaults) do
     if TC.DEFAULTS[key] == nil then
@@ -94,24 +94,91 @@ for key, value in pairs(PRIEST.defaults) do
         PriestlyAccountDB[key] = nil
     end
 end
-H.check(extras >= 3 and PRIEST.defaults.shadowInBG ~= nil,
+H.check(extras >= 1 and PRIEST.defaults.showReagents ~= nil,
     "the recipe has Buffy's settings beside Priestly's: " .. extras)
 for _, key in ipairs({ "pos", "learnedDurations", "seededFrom", "playerChose", "flavor" }) do
     PriestlyAccountDB[key] = PriestlyAccountDB[key] or "x"
     H.eq(host.Get(key), nil, "nor is Priestly's own bookkeeping: " .. key)
 end
 
--- And in the place it would matter: a battleground.
+------------------------------------------------------------
+-- Shadow Protection in battlegrounds (#119)
+------------------------------------------------------------
+
 WoW.reset()
-PriestlyAccountDB, PriestlyDB = { shadowInBG = true, shadowMode = "instance" }, nil
+PriestlyAccountDB, PriestlyDB = nil, nil
 Priestly_EnsureDefaults()
-H.TeachSpells({ "SHADOW_SINGLE" })
+H.eq(PriestlyAccountDB.shadowInBG, false, "off by default")
+H.TeachSpells({ "FORT_SINGLE", "SHADOW_SINGLE" })
 T.RefreshSpellData()
-WoW.instanceName, WoW.instanceType, WoW.instanceMapID = "Warsong Gulch", "pvp", 489
-H.eq(shows(), false, "a leftover shadowInBG gives no row in a battleground")
-H.eq(PriestlyAccountDB.shadowInBG, true, "and stays in the saved table as it was")
-PriestlyAccountDB.shadowMode = "detect"
-H.eq(shows({}, {}), false, "nor in detect mode")
+local function at(name, kind, id) WoW.instanceName, WoW.instanceType, WoW.instanceMapID = name, kind, id end
+local PLACES = {
+    { "Warsong Gulch", "pvp", 489, true }, { "Nagrand Arena", "arena", 559, false },
+    { "Scholomance", "party", 289, false }, { "Onyxia's Lair", "raid", 249, false },
+    { "Eastern Kingdoms", "none", 0, false },
+}
+PriestlyAccountDB.shadowInstances.Scholomance = false
+for _, m in ipairs({ "detect", "instance", "always" }) do
+    Priestly_SetConfig("shadowMode", m)
+    for _, place in ipairs(PLACES) do
+        at(place[1], place[2], place[3])
+        Priestly_SetConfig("shadowInBG", false)
+        H.eq(shows({}, {}), m == "always", m .. ", off: " .. place[1] .. " is as before")
+        Priestly_SetConfig("shadowInBG", true)
+        H.eq(shows({}, {}), m == "always" or place[4], m .. ", on: " .. place[1])
+    end
+end
+
+-- The window itself, entering and leaving one: nobody has the buff, in detect mode.
+do
+    Priestly_SetConfig("shadowMode", "detect")
+    at("Eastern Kingdoms", "none", 0)
+    WoW.SetUnit("player", { name = "Karuzo Elegia", guid = "P0", class = "PRIEST" })
+    WoW.SetUnit("party1", { name = "Sten Thornbeard", guid = "P1", class = "WARRIOR" })
+    WoW.groupMembers = 2
+    WoW.dispatch("PLAYER_LOGIN")
+    settle()
+    local function rows()
+        local ids = {}
+        for _, r in ipairs(T.rows()) do if r._active then ids[#ids + 1] = r._def.id end end
+        return table.concat(ids, ",")
+    end
+    H.eq(rows(), "fort", "outside: Fortitude alone")
+    at("Warsong Gulch", "pvp", 489)
+    WoW.dispatch("PLAYER_ENTERING_WORLD", false, false)
+    settle()
+    H.eq(rows(), "fort,shadow", "entering the battleground brings the row")
+    WoW.inCombat = true
+    at("Eastern Kingdoms", "none", 0)
+    WoW.dispatch("ZONE_CHANGED_NEW_AREA")
+    settle()
+    H.eq(rows(), "fort,shadow", "leaving in combat, the secure rows stay as they are")
+    WoW.inCombat = false
+    WoW.dispatch("PLAYER_REGEN_ENABLED")
+    settle()
+    H.eq(rows(), "fort", "and the row goes when the fight ends")
+    -- A window with no other row: the battleground opens it, leaving closes it.
+    Priestly_SetConfig("trackFort", false)
+    Priestly_ForceRebuild()
+    settle()
+    H.eq(T.ui:IsVisible(), false, "with nothing to show, the window closes itself")
+    at("Warsong Gulch", "pvp", 489)
+    WoW.dispatch("PLAYER_ENTERING_WORLD", false, false)
+    settle()
+    H.eq(T.ui:IsVisible() and rows(), "shadow", "the battleground brings it back")
+    at("Eastern Kingdoms", "none", 0)
+    WoW.dispatch("PLAYER_ENTERING_WORLD", false, false)
+    settle()
+    H.eq(T.ui:IsVisible(), false, "and it closes again outside")
+    H.eq(#WoW.combatWrites + #WoW.blockedCalls, 0, "without a protected action")
+end
+-- A priest who doesn't know the spell gets no row there either.
+shadowDef.hasSingle, shadowDef.hasGroup = false, false
+at("Warsong Gulch", "pvp", 489)
+H.eq(#T.engine:ActiveDefs({ { { unit = "player", name = "Karuzo Elegia", class = "PRIEST" } } }, { 1 }), 0,
+    "a priest without the spell gets no row in a battleground")
+WoW.inCombat = false
+T.CloseUI(false)
 
 ------------------------------------------------------------
 -- What stays Priestly's: its defaults, and only the keys it stores
@@ -132,7 +199,7 @@ else
     H.eq(value, PRIEST.defaults[key], "the recipe has Priestly's default for " .. key)
     shared = shared + 1
 end end
-H.eq(shared, 12, "and twelve settings come from the recipe")
+H.eq(shared, 14, "and fourteen settings come from the recipe")
 WoW.reset()
 PriestlyAccountDB, PriestlyDB = nil, nil
 Priestly_EnsureDefaults()
@@ -150,10 +217,10 @@ end
 ------------------------------------------------------------
 -- Parity with the code before #151, from existing saved data
 --
--- tests/family_parity.lua runs one session over seven saved files (a v2.2.0
+-- tests/family_parity.lua runs one session over six saved files (a v2.2.0
 -- account, every setting changed, a per-character profile that seeds the
--- account, a second character that adopts, a TBC profile, a leftover
--- shadowInBG, a first login): what login writes and says, every read the
+-- account, a second character that adopts, a TBC profile, a first login; a
+-- leftover shadowInBG was a seventh until #119 offered it): what login writes and says, every read the
 -- window makes, the rows in four places, a few writes, a duration learned, and
 -- the three saved tables left behind. tests/family_parity_431d444.txt is what
 -- that session gave on 431d444, Priestly before #151. The same text now means:
@@ -181,7 +248,7 @@ else
         .. tostring(a[n]) .. ", expected " .. tostring(e[n]))
 end
 for _, name in ipairs({ "v2.2.0 account", "changed settings", "per-character profile",
-    "second character, adopting", "TBC profile", "leftover shadowInBG", "first login", "instance list" })
+    "second character, adopting", "TBC profile", "first login", "instance list" })
 do
     H.check(expected:find("== " .. name .. "\n", 1, true) ~= nil, "the record covers: " .. name)
 end

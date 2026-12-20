@@ -19,7 +19,7 @@ if not PRIEST then return end
 -- ─── Default configuration ──────────────────────────────────────────────────
 
 -- The settings Priestly stores, and only those. The recipe's defaults also name
--- Buffy's (shadowInBG, growDirection, ...), which Priestly
+-- Buffy's (showReagents, ...), which Priestly
 -- doesn't offer and never seeds. The values the two share are checked equal in
 -- tests/test_family.lua, so a re-export that changes one is a decision here.
 -- The three left-click ones are the window's, not the recipe's: they say what a left click
@@ -29,11 +29,13 @@ local DEFAULTS = {
     trackFort       = true,
     trackSpirit     = true,
     shadowMode      = "detect",   -- "always" | "detect" | "instance"
+    shadowInBG      = false,      -- true: also in every battleground, whatever the mode (#119)
     showSolo        = false,
     trackPets       = true,
     frameAlpha      = 0.96,
     frameScale      = 1.00,
     popoverSide     = "auto",     -- "auto" | "left" | "right"
+    growDirection   = "down",     -- "down": the top edge stays put; "up": the bottom one (#120)
     lockFrame       = false,
     showClickHints  = true,
     buffDuration    = false,      -- true: the group Prayer only when someone needs it
@@ -276,6 +278,18 @@ local function ClientInterface()
     return "?"
 end
 
+-- Settings newer than the per-character releases, so no Forever release ever saved
+-- one in a character's own table (a TBC build might have). One found there is no sign
+-- that the character was configured, and is never copied: only a tick in the options
+-- may let Priestly spend gold. Its absence says nothing either, so adopting leaves the
+-- player's choice alone: putting "single buffs only" back to its default would start
+-- spending candles.
+local SHARED_ONLY = {
+    buffDuration = true, groupMode = true, groupMinCount = true,   -- #162
+    autoBuyCandles = true, candleTarget = true,                    -- #122
+    shadowInBG = true, growDirection = true,                       -- #119, #120
+}
+
 -- config-owner: begin
 -- Did a release configure this table? Any setting, the instance list or a
 -- saved position says yes.
@@ -295,7 +309,7 @@ end
 local function LooksConfigured(t, perCharacter)
     if type(t) ~= "table" then return false end
     for key, default in pairs(DEFAULTS) do
-        if t[key] ~= nil and t[key] ~= default then return true end
+        if t[key] ~= nil and t[key] ~= default and not (perCharacter and SHARED_ONLY[key]) then return true end
     end
     if t.pos ~= nil then return true end
     if type(t.shadowInstances) == "table" then
@@ -318,16 +332,6 @@ local function LooksConfigured(t, perCharacter)
     end
     return false
 end
-
--- Settings newer than the per-character releases. No character's old table can
--- hold one, so its absence there says nothing, and adopting leaves the player's
--- choice alone: putting "single buffs only" back to its default would start
--- spending candles. Nor is one ever copied from an old table: only a tick in the
--- options may let Priestly spend gold.
-local SHARED_ONLY = {
-    buffDuration = true, groupMode = true, groupMinCount = true,   -- #162
-    autoBuyCandles = true, candleTarget = true,                    -- #122
-}
 
 -- Never carried across. The load check's marker describes the table it lives
 -- in; `visible` is this session's window state, and one character closing the
@@ -486,6 +490,8 @@ function Priestly_EnsureDefaults()
     local shadowMode, groupMode = PriestlyAccountDB.shadowMode, PriestlyAccountDB.groupMode
     local count = PriestlyAccountDB.groupMinCount
     Repair("shadowMode", shadowMode == "always" or shadowMode == "detect" or shadowMode == "instance")
+    Repair("shadowInBG", type(PriestlyAccountDB.shadowInBG) == "boolean")
+    Repair("growDirection", PriestlyAccountDB.growDirection == "down" or PriestlyAccountDB.growDirection == "up")
     Repair("buffDuration", type(PriestlyAccountDB.buffDuration) == "boolean")
     Repair("groupMode", groupMode == "always" or groupMode == "min" or groupMode == "never")
     Repair("groupMinCount", type(count) == "number" and count >= 1 and count <= 40
@@ -647,6 +653,12 @@ end
 -- fresh each time the popover opens - see PopoverSide in Priestly.lua.
 function Priestly_PopoverSide()
     return (PriestlyAccountDB and PriestlyAccountDB.popoverSide) or "auto"
+end
+
+-- Which edge of the window stays put as rows come and go: "down" keeps the top,
+-- "up" the bottom (#120).
+function Priestly_GrowDirection()
+    return PriestlyAccountDB and PriestlyAccountDB.growDirection or "down"
 end
 
 function Priestly_ShowSolo()

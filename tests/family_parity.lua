@@ -120,11 +120,6 @@ local FIXTURES = {
       account = { trackFort = true, shadowMode = "instance", frameAlpha = 0.8,
           shadowInstances = { ["Karazhan"] = true, ["Scholomance"] = false },
           learnedDurations = { build = "65000", ["Power Word: Fortitude"] = 1800 } } },
-    -- A leftover shadowInBG, which Priestly doesn't offer: it changes nothing and
-    -- stays where it is.
-    { name = "leftover shadowInBG",
-      account = defaults({ shadowMode = "instance", shadowInBG = true }),
-      character = { visible = true } },
     -- The first login: no saved data at all.
     { name = "first login" },
 }
@@ -217,11 +212,11 @@ local function reads(T, members)
     }
 end
 
--- Settings added since the record (#162, #122). The session leaves them out of what it
+-- Settings added since the record (#162, #122, #119, #120). The session leaves them out of what it
 -- writes down, so the record still says what it did on 431d444: everything that
 -- was there then reads and saves the same. test_config.lua tests these.
 local ADDED = { buffDuration = true, groupMode = true, groupMinCount = true,
-    autoBuyCandles = true, candleTarget = true }
+    autoBuyCandles = true, candleTarget = true, shadowInBG = true, growDirection = true }
 
 return function(T, TC, H)
     local out = {}

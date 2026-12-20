@@ -62,16 +62,16 @@ end
 
 -- The settings Priestly offers, and so the only ones the recipe and the options
 -- pages may read. The
--- recipe also knows settings Buffy has and Priestly does not: shadowInBG would
--- put Shadow Protection in every battleground. A saved table can still hold
--- such a key (hand-edited, or from another version), and answering with it
--- would turn on something no Priestly control can turn off. So anything not
--- listed here is nil, whatever the saved table holds. tests/test_family.lua
+-- recipe also knows settings Buffy has and Priestly does not (showReagents). A
+-- saved table can still hold such a key (hand-edited, or from another version),
+-- and answering with it would change something no Priestly control can change
+-- back. So anything not listed here is nil, whatever the saved table holds. tests/test_family.lua
 -- checks this list is DEFAULTS plus the instance list.
 local SUPPORTED = {
-    trackFort = true, trackSpirit = true, shadowMode = true, shadowInstances = true,
+    trackFort = true, trackSpirit = true,
+    shadowMode = true, shadowInBG = true, shadowInstances = true,
     showSolo = true, trackPets = true, frameAlpha = true, frameScale = true,
-    popoverSide = true, lockFrame = true, showClickHints = true,
+    popoverSide = true, growDirection = true, lockFrame = true, showClickHints = true,
     buffDuration = true, groupMode = true, groupMinCount = true,
     autoBuyCandles = true, candleTarget = true,
 }

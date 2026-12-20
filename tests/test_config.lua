@@ -455,6 +455,8 @@ H.eq(PriestlyAccountDB.groupMode, "always", "with every key")
 H.eq(PriestlyAccountDB.groupMinCount, 3, "and the count")
 H.eq(PriestlyAccountDB.autoBuyCandles, false, "buying candles off")
 H.eq(PriestlyAccountDB.candleTarget, 80, "and its target")
+H.eq(PriestlyAccountDB.shadowInBG, false, "Shadow Protection in battlegrounds off")
+H.eq(PriestlyAccountDB.growDirection, "down", "and the window growing down")
 H.eq(PriestlyAccountDB.trackFort, false, "and keeps what it had")
 
 -- A value no page can write goes back to its default, through the one hook
@@ -472,6 +474,7 @@ for _, case in ipairs({
     { "groupMinCount", 0 }, { "groupMinCount", 41 }, { "groupMinCount", 2.5 }, { "groupMinCount", "3" },
     { "groupMinCount", 0 / 0 }, { "autoBuyCandles", 1 }, { "autoBuyCandles", "true" }, { "candleTarget", 0 },
     { "candleTarget", 201 }, { "candleTarget", 79.5 }, { "candleTarget", "80" }, { "candleTarget", 0 / 0 }, { "shadowMode", "sometimes" }, { "shadowMode", false },
+    { "shadowInBG", 1 }, { "shadowInBG", "true" }, { "growDirection", "sideways" }, { "growDirection", true },
 }) do
     local value, reported = login(case[1], case[2])
     H.eq(value, TC.DEFAULTS[case[1]], case[1] .. " = " .. tostring(case[2]) .. " is repaired")
@@ -480,10 +483,34 @@ end
 for _, case in ipairs({
     { "buffDuration", true }, { "groupMode", "never" }, { "groupMode", "min" }, { "groupMinCount", 1 },
     { "groupMinCount", 40 }, { "autoBuyCandles", true }, { "candleTarget", 1 }, { "candleTarget", 200 }, { "shadowMode", "always" }, { "shadowMode", "instance" },
+    { "shadowInBG", true }, { "growDirection", "up" },
 }) do
     local value, reported = login(case[1], case[2])
     H.eq(value, case[2], case[1] .. " = " .. tostring(case[2]) .. " is kept")
     H.eq(reported, "", "and nothing is reported")
 end
+
+-- A character's old table can't bring the settings newer than it (a TBC build saved
+-- some of these names): they don't make it look configured, and aren't copied.
+local NEWER = { shadowInBG = true, growDirection = "up", autoBuyCandles = true, candleTarget = 5,
+    buffDuration = true, groupMode = "never", groupMinCount = 9 }
+local function old(extra)
+    local t = { flavor = TC.FLAVOR }
+    for key, value in pairs(NEWER) do t[key] = value end
+    for key, value in pairs(extra or {}) do t[key] = value end
+    return t
+end
+PriestlyAccountDB, PriestlyDB = nil, old()
+Priestly_EnsureDefaults()
+H.eq(PriestlyAccountDB[TC.SEED_MARKER], nil, "those alone don't seed the shared settings")
+H.eq(Priestly_AdoptCharacterSettings(), 0, "nor give /priestly adopt anything to take")
+PriestlyAccountDB, PriestlyDB = nil, old({ frameAlpha = 0.5 })
+Priestly_EnsureDefaults()
+H.eq(PriestlyAccountDB.frameAlpha, 0.5, "a real setting still seeds them")
+for key in pairs(NEWER) do H.eq(PriestlyAccountDB[key], TC.DEFAULTS[key], "without the old " .. key) end
+PriestlyAccountDB.shadowInBG, PriestlyAccountDB.growDirection = true, "up"
+PriestlyDB = { frameAlpha = 0.4, flavor = TC.FLAVOR }
+H.check(Priestly_AdoptCharacterSettings() > 0, "adopting a character without them")
+H.eq(tostring(PriestlyAccountDB.shadowInBG) .. PriestlyAccountDB.growDirection, "trueup", "leaves the shared ones alone")
 
 H.done("test_config")
