@@ -323,5 +323,8 @@ end)
 partial("an older Family.lua without the rules", nil, "visibility rules", function(other, file)
     if file == "Family/Family.lua" then other.family.ShowRule = nil end
 end)
+partial("an older Family.lua without the aura routing", nil, "visibility rules", function(other, file)
+    if file == "Family/Family.lua" then other.family.AuraAction = nil end
+end)
 
 H.done("test_family")
