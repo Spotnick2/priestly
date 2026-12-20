@@ -43,9 +43,9 @@ This is the **World of Warcraft: Forever** edition (client 1.60.1, Interface `16
 * **Candle restocking, if you want it** — off by default. When on, opening a vendor who sells candles
   buys the ones your Prayers use, up to a number you set.
 * **Shadow Protection when it counts** — always, only when someone in the group already has it, or
-  only inside instances you pick. Set to "when someone has it", a window that closed itself for
-  lack of rows comes back when someone gets Shadow Protection, or when the fight ends if it
-  happens in combat. A window you closed yourself stays closed.
+  only inside instances you pick, under "Edit instances" in the options. Set to "when someone has
+  it", a window that closed itself for lack of rows comes back when someone gets Shadow Protection,
+  or when the fight ends if it happens in combat. A window you closed yourself stays closed.
 * **Window controls** — minimize without closing, lock its position, adjust size and opacity and
   choose which side the member popover opens on.
 
@@ -66,10 +66,10 @@ This is the **World of Warcraft: Forever** edition (client 1.60.1, Interface `16
 
 If a member shows `?`, note where it appears: beside the class icon it means the
 spell's range is unknown; in place of a timer it means the buff cannot be read and
-there is no cached observation. These are independent, and neither proves a language
-problem. For a battleground report, include a screenshot showing the column, whether
-you are in combat, whether it recovers afterwards, and the spell-name report at the
-end of `/priestly help` (locale, game build, addon/library versions and resolved names).
+either there is no cached observation or you have cast the buff on them since. These are
+independent, and neither proves a language problem. For a battleground report, include a
+screenshot showing the column, whether you are in combat, whether it recovers afterwards, and the
+spell-name report at the end of `/priestly help` (locale, game build, addon/library versions and resolved names).
 
 The window opens on its own when you join a group.
 On a character that isn't a Priest, Priestly does nothing, and every command just says so.
@@ -89,9 +89,10 @@ twice as long. **Options > AddOns > Priestly**, under "Left click in a group", c
   single buffs only*. Below the number you set, the click casts the single buff instead. The count
   covers members within 30 yards whose buffs Priestly can read.
 * **Skip unnecessary group recasts** — off by default. When on, the row's left click casts a Prayer
-  only if someone is missing the buff or has under 10 minutes left. It covers only the row's own
-  left click: a click on a member in the popover casts on them when they can take the buff, and
-  spends a candle when that cast is the Prayer.
+  only if someone is missing the buff or has under 10 minutes left. Out of combat, Shadow
+  Protection's Prayer is also cast when everyone who has the buff has the shorter single. It covers
+  only the row's own left click: a click on a member in the popover casts on them when they can take
+  the buff, and spends a candle when that cast is the Prayer.
 
 Right-click casts the single buff. If you know a Prayer but not its single buff, both clicks cast the
 Prayer, for a candle, whatever you choose. In combat, a change reaches the buttons after the fight.
@@ -118,7 +119,8 @@ window work in either mode outside combat.
 
 **Row colours:** green = everyone has it · yellow = some missing · red = nobody has it ·
 grey `?` = buff state cannot be read right now (the client hides aura data during combat; Priestly
-keeps counting down from the last reading instead of guessing).
+keeps counting down from the last reading instead of guessing). In combat, a member last seen
+without a buff is shown in a muted colour, and as `?` once you have cast it on them.
 
 ---
 
@@ -149,6 +151,9 @@ World of Warcraft/_forever_/Interface/AddOns/Priestly/
 Priestly uses single-target buffs until you learn the corresponding Prayer. It learns buff
 durations from live auras and relearns them when the game's interface version changes. If an instance is
 missing from the Shadow Protection list, please report its in-game name.
+
+Buying candles, the options pages and the left-click choices are checked in offline tests only, not
+yet in the game. Please report anything that looks wrong.
 
 Forever can hide aura data during combat. When it does, Priestly uses its last observation and
 shows `?` if no reliable reading is available. Window movement, closing and minimize/restore

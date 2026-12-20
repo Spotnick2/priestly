@@ -38,17 +38,18 @@ A counter for each candle your Prayers use, Holy and Sacred, and Light Feathers 
 Levitate, so you notice before you run out. Priestly can also buy the candles for you at a vendor, up
 to a number you set. That is off until you turn it on.
 
-## New in v2.2.0
+## New in v2.3.0
 
-- With Shadow Protection set to show when someone has it, the window comes back when someone gets
-  it, or when the fight ends if that happens in combat.
-- The candle counter shows every candle your Prayers use. At levels 56 to 59 it showed only Holy
-  Candles, though Prayer of Shadow Protection uses Sacred ones.
-- New Shadow Protection defaults for the Forever raids, from three logged raid nights: The Barrow
-  Deeps showed no Shadow damage and is no longer ticked; Hyjal Summit stays ticked. Your saved
-  choices are kept.
-- Learned buff durations are relearned once at your first login after updating. From then on
-  they're kept when the game updates, and relearned only when its interface version changes.
+- **Left-click now casts the group Prayer every time you click in a group**, for a candle each, even
+  when everyone has the buff. You can have it skip a Prayer nobody needs, cast it only when enough
+  members need it, or never cast it. Solo, it casts the single buff, except for Shadow Protection.
+- **Priestly can buy your candles at a vendor**, if you turn it on. While Buffy is loaded, it buys
+  nothing. Not checked in game yet.
+- New options pages, with a searchable list of instances for Shadow Protection. Your settings are kept.
+- Picking The Deadmines, The Stockade, The Temple of Atal'Hakkar, Krol'Dok Stronghold or Shaper's
+  Terrace for Shadow Protection did nothing. Priestly now recognizes them, and the list works in
+  every game language.
+- On a character that isn't a Priest, Priestly does nothing.
 
 ## Getting started
 

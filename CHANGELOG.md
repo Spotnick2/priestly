@@ -1,21 +1,32 @@
 # Priestly Changelog
 
-## Unreleased
+## v2.3.0 - 2026-12-20
+
+### Different after you update
+- **In a group, a left click on a row now casts the group Prayer every time, for a candle each**,
+  even when everyone already has the buff. To hold it back when nobody needs it, turn on "Skip
+  unnecessary group recasts" in the options. Solo, the left click now casts the single buff, except
+  for Shadow Protection, whose Prayer lasts twice as long.
+- **Priestly does nothing on a character that isn't a Priest:** no message at login, no options page
+  and no saved settings. `/priestly` says so in one line. Settings an older version saved on such a
+  character are left as they are.
+- Your settings and instance choices are kept.
 
 ### Added
 - **You choose what a left click in a group casts**, in the options under "Left click in a group":
   the group Prayer whenever you click, only when enough members need it (from 1 to 40), or never,
-  for single buffs only. A Prayer whose single buff you don't know is still cast, and the options
-  say so.
-- "Skip unnecessary group recasts", off by default: when on, a row's left click casts the Prayer
+  for single buffs only. If you know a Prayer but not its single buff, a click still casts the
+  Prayer, and the options say so.
+- **"Skip unnecessary group recasts"**, off by default. When on, a row's left click casts the Prayer
   only if someone is missing the buff or has under 10 minutes left. Out of combat, Shadow
   Protection's Prayer is also cast when everyone who has the buff has the shorter single. It covers
   only the row's own left click, not a click on a member in the popover.
 - **Priestly can buy your candles**, if you turn on "Buy candles at vendors to reach target" in the
-  options. It is off by default. Opening a vendor who sells them then buys the candles your Prayers
-  use, up to the number you set (80 of each type to start with), within your gold and bag space, and
-  says in chat how many more are in your bags. While Buffy is loaded, Priestly buys nothing, even with Buffy's own
-  restocking off.
+  options. It is off by default, because it spends your gold. Opening a vendor who sells them then
+  buys the candles your Prayers use, up to the number you set (80 of each type to start with),
+  within your gold and bag space, and says in chat how many more are in your bags. While Buffy is
+  loaded, Priestly buys nothing, even with Buffy's own restocking off. Checked in offline tests; not
+  yet checked in game.
 
 ### Fixed
 - Shadow Protection's "by instance" mode now works in The Deadmines, The Stockade, The Temple of
@@ -25,27 +36,21 @@
   game's data, not yet inside each instance.
 
 ### Changed
-- **A left click on a row now casts the group Prayer whenever you click it in a group, for a candle
-  each time**, even when everyone already has the buff. Turn on "Skip unnecessary group recasts" to
-  hold it back when nobody needs it. Solo, it now casts the single buff, except for Shadow
-  Protection, whose Prayer lasts twice as long.
-- New options, the same ones Buffy has, on two pages: "Priestly" (your buffs and the left click) and
-  "Window". Your settings are kept.
+- The options are new, with the same layout as Buffy's, on two pages: "Priestly" (your buffs, the
+  left click and the candles) and "Window". Checked in offline tests; not yet checked in game.
 - Shadow Protection's instances are now in their own dialog, behind "Edit instances". You can search
   and filter them, and nothing changes until you press Save. "Use recommended" replaces Reset
   Defaults; Select All and Deselect All are gone.
+- In combat, a member last seen without a buff is shown in a muted color, and as `?` once you have
+  cast it on them, until their buffs can be read again.
 - `/priestly adopt` now updates options that are already open, without a `/reload`.
-- **Priestly now does nothing on a character that isn't a Priest:** no message at login, no options
-  page and no saved settings. `/priestly` says so in one line. Settings an older version saved on
-  such a character are left as they are, and your Priests' settings don't change.
-- Updated the embedded LibGroupBuffs library from r42 to r49. In combat, a member last seen without
-  a buff is shown in a muted color, and `?` once you have cast it on them, until their buffs can be
-  read again.
+- The message about an instance Priestly doesn't recognize now appears only when the window is
+  looking for rows there, not while you keep it closed.
 - Priestly's priest rules (the buffs, who each one covers, the candles, the instance list and when
   Shadow Protection shows) now come from the code Buffy shares with it, so a fix to them reaches
-  both addons. Your settings and instance choices are kept as they are.
-- The message about an instance Priestly doesn't recognize now appears only when the window is
-  looking for rows there, not while you keep it closed or on another class.
+  both addons.
+- Updated the embedded LibGroupBuffs library from r42 to r49, the version Buffy, Magely and Wildly
+  use.
 
 ## v2.2.0 - 2026-12-10
 
