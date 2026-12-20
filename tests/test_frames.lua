@@ -784,7 +784,8 @@ H.check(said:find("Spell names, as this client gave them", 1, true),
     "/priestly help carries the report: " .. said)
 H.check(said:find("? beside the class icon = spell range unknown", 1, true),
     "help distinguishes an unknown range from an unreadable aura")
-H.check(said:find("? instead of a timer = buff state unreadable, with no cached reading", 1, true),
+H.check(said:find("? instead of a timer = buff state unreadable: no earlier reading, or you cast it on "
+        .. "someone last seen without it or whose timer ran out", 1, true),
     "help describes the unknown buff state without assuming combat is its only cause")
 -- What it says a left click casts follows the settings (#162).
 do
