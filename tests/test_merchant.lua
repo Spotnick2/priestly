@@ -1,7 +1,7 @@
 ------------------------------------------------------------
 -- test_merchant.lua - buying candles at a vendor (#122, PriestlyRestock.lua).
 --
--- Buffy's tests/test_merchant.lua (776093e), ported. What to buy is Buffy's
+-- Buffy's tests/test_merchant.lua (e8f0f9a), ported. What to buy is Buffy's
 -- F.PlanRestock over LibGroupBuffs r49's facts; what is Priestly's is the
 -- setting, the calls, the one pending record per candle, the report, and
 -- buying nothing while Buffy is loaded.
@@ -69,6 +69,7 @@ local function setup(known, settings)
     WoW.money, WoW.itemCounts = 100000, { [HOLY] = 20 }
     WoW.messages, WoW.purchases = {}, {}
 end
+local FORT_GROUP_2 = 21564   -- Prayer of Fortitude rank 2: a spell of its own, as in the client
 local BOTH = { { "FORT_GROUP", "Rank 1" }, { "SHADOW_GROUP", "Rank 1" } }
 
 ------------------------------------------------------------
@@ -92,6 +93,7 @@ setup()
 open()
 H.eq(total(HOLY), 60, "Prayer of Fortitude rank 1: Holy Candles, up to the target")
 setup({ { "FORT_GROUP", "Rank 2" } })
+WoW.Know(FORT_GROUP_2, H.NAME.FORT_GROUP, "Rank 2")
 open()
 H.eq(#WoW.purchases, 0, "rank 2 uses no Holy Candle")
 shop(SACRED)
@@ -101,6 +103,31 @@ setup({ { "FORT_GROUP", "Rang zwei" } })
 WoW.merchantItems = { item(HOLY), item(SACRED) }
 open()
 H.eq(#WoW.purchases, 0, "a rank the client words some other way: neither is guessed")
+
+-- An empty rank text: the library answers 1 for it, which can't be told from a
+-- rank 2 whose text was empty (Codex on Wildly #103, Buffy #146). The footer
+-- spends nothing and keeps that 1.
+setup({ { "FORT_GROUP", "" } })
+WoW.merchantItems = { item(HOLY), item(SACRED) }
+open()
+H.eq(#WoW.purchases, 0, "an empty rank text buys neither candle")
+H.eq(T.CandleItems()[1], HOLY, "and the footer still shows Holy Candles")
+setup({ { "FORT_GROUP", "" }, { "SPIRIT_GROUP", "Rank 1" } })
+WoW.merchantItems = { item(HOLY), item(SACRED) }
+open()
+H.eq(total(HOLY) .. "," .. total(SACRED), "0,80", "Spirit's Sacred Candles don't wait for Fortitude's rank")
+-- A readable rank beside an empty one, in either order: the empty one may be
+-- the higher (Codex on Buffy #146).
+for _, entries in ipairs({ { { 21562, "Rank 1" }, { FORT_GROUP_2, "" } },
+                            { { FORT_GROUP_2, "" }, { 21562, "Rank 1" } } }) do
+    setup({})
+    for _, e in ipairs(entries) do WoW.Know(e[1], H.NAME.FORT_GROUP, e[2]) end
+    WoW.dispatch("SPELLS_CHANGED")
+    WoW.merchantItems = { item(HOLY), item(SACRED) }
+    open()
+    H.eq(T.CandleItems()[1], HOLY, "'" .. entries[1][2] .. "' first: the footer reads rank 1")
+    H.eq(#WoW.purchases, 0, "'" .. entries[1][2] .. "' first: neither candle is bought")
+end
 setup({ { "SPIRIT_GROUP" } })
 shop(SACRED)
 open()
