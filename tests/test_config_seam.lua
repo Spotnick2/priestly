@@ -19,7 +19,7 @@ local T, TC = H.loadAddon()
 WoW.dispatch("PLAYER_LOGIN")
 
 -- CLIENT is 70338 because that is what the stub at this repository's library
--- pin (r50) models; it moves with the pin, when a LibGroupBuffs release
+-- pin (r51) models; it moves with the pin, when a LibGroupBuffs release
 -- catches the stub up.
 --
 -- BROKEN is not a constant the addon declares. Since LibGroupBuffs r14 the

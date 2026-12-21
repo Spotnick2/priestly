@@ -71,8 +71,8 @@ This is the **World of Warcraft: Forever** edition (client 1.60.1, Interface `16
 If a member shows `?`, note where it appears: beside the class icon it means the
 spell's range is unknown, or, once you know the Prayer, that the member is farther than the
 single buff's 30 yards and the Prayer may still reach them; in place of a timer it means the buff
-cannot be read and either there is no cached observation, or they were last seen without it (or it
-has run out since) and you have cast it on them. These are independent, and neither proves a
+cannot be read and there is nothing to count from: no earlier reading and no cast of yours, or the
+time ran out and a stronger buff can't be ruled out. These are independent, and neither proves a
 language problem. For a battleground report, include a
 screenshot showing the column, whether you are in combat, whether it recovers afterwards, and the
 spell-name report at the end of `/priestly help` (locale, game build, addon/library versions and
@@ -137,9 +137,14 @@ closes when the fight ends. A command that shows, hides or resets the window wai
 
 **Row colours:** green = everyone has it · yellow = some missing · red = nobody has it ·
 grey `?` = buff state cannot be read right now (the client hides aura data during combat; Priestly
-keeps counting down from the last reading instead of guessing). In combat, a member last seen
-without a buff, or whose buff has run out since, is shown in a muted colour, and as `?` once you have
-cast it on them.
+keeps counting down from the last reading instead of guessing). While buffs can't be read, a member last seen
+without a buff, or whose buff has run out since, is shown in a muted colour.
+
+**A grey timer is an estimate.** When you cast a buff on someone while buffs can't be read, their timer
+counts from your cast, in grey, until the first real reading replaces it. It can be wrong: a dispel can
+end the buff sooner. A remembered timer that would outlast your cast keeps counting down instead. Some
+bosses keep buffs hidden out of combat too until the group leaves the dungeon (Mor Grayhoof in Lower
+Blackrock Spire); there, the grey timers are how Priestly follows what you cast.
 
 ---
 

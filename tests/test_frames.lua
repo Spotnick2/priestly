@@ -784,9 +784,13 @@ H.check(said:find("Spell names, as this client gave them", 1, true),
     "/priestly help carries the report: " .. said)
 H.check(said:find("? beside the class icon = spell range unknown", 1, true),
     "help distinguishes an unknown range from an unreadable aura")
-H.check(said:find("? instead of a timer = buff state unreadable: no earlier reading, or you cast it on "
-        .. "someone last seen without it or whose timer ran out", 1, true),
+H.check(said:find("? instead of a timer = buff state unreadable: nothing to count from, or the time ran out",
+        1, true),
     "help describes the unknown buff state without assuming combat is its only cause")
+-- After your own cast it is a grey estimate since LibGroupBuffs r51, no longer a "?" (#176).
+H.check(said:find("Grey timer = estimated from your own cast while buffs can't be read", 1, true),
+    "help explains the grey timer")
+H.check(not said:find("cast it on", 1, true), "and no longer a ? after your own cast")
 -- What it says a left click casts follows the settings (#162).
 do
     local function helpWith(mode, skip)

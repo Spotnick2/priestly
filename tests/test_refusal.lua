@@ -10,6 +10,9 @@
 -- click: SENT names the target and the rank, so a cast from the window, an
 -- action bar or a macro teaches it alike.
 --
+-- The same events teach it the player's own casts, which is where the grey
+-- timer comes from while buffs can't be read (r51, #176).
+--
 --   & 'C:\Program Files (x86)\Lua\5.1\lua.exe' tests\test_refusal.lua
 dofile("tests/wow_stubs.lua")
 local H = dofile("tests/harness.lua")
@@ -90,6 +93,45 @@ do
     WoW.dispatch("UNIT_PET", "party1")
     T.engine.PruneCache = real
     H.eq(pruned, 1, "UNIT_PET prunes the engine")
+end
+
+-- The reported case (#176): Mor Grayhoof leaves buffs hidden out of combat, and
+-- Shadow Protection stayed on "?" after each cast. Now the row and the member
+-- list show a grey time counted from the cast, and a real reading replaces it.
+for _, case in ipairs({
+    { spell = "SHADOW_SINGLE", target = "Warrior", label = "the single buff" },
+    { spell = "SHADOW_GROUP", label = "the Prayer" },
+}) do
+    setup({ "SHADOW_SINGLE", "SHADOW_GROUP" })
+    Priestly_SetConfig("shadowMode", "always")
+    T.engine:ClearRefusals()
+    T.engine.cache, T.engine.castSeen = {}, nil
+    WoW.secret, WoW.auraReadsThrow = true, true     -- not H.secrecy: this is out of combat
+    local function shadowRow()
+        T.UpdateUI()
+        for _, row in ipairs(T.rows()) do
+            if row._active and row._def.id == "shadow" then return row end
+        end
+    end
+    local grey = LibStub("LibGroupBuffs-1.0").UI.STATE_COLOUR.ESTIMATED
+    local row = shadowRow()
+    H.check(row ~= nil, case.label .. ": Shadow Protection has its row")
+    H.eq(row.missAll:GetText(), "?", case.label .. ": never read, so a ? before the cast")
+    WoW.dispatch("UNIT_SPELLCAST_SENT", "player", case.target, "Shadow-" .. case.spell, H.SPELL[case.spell])
+    WoW.dispatch("UNIT_SPELLCAST_SUCCEEDED", "player", "Shadow-" .. case.spell, H.SPELL[case.spell])
+    row = shadowRow()
+    H.check(row.timer:IsShown() and (row.timer:GetText() or ""):find("%d"), case.label .. ": then a time: "
+        .. tostring(row.timer:GetText()))
+    local stats = T.GroupStat(row._members, row._def)
+    H.eq(stats.nEst, case.target and 1 or 3, case.label .. ": for whoever it went out to")
+    H.eq(stats.nMiss, 0, case.label .. ": with nobody called missing")
+    H.check(stats.allHave == false, case.label .. ": nor everybody buffed")
+    local r, g, b = row.timer:GetTextColor()
+    H.eq(string.format("%.2f %.2f %.2f", r, g, b), string.format("%.2f %.2f %.2f", unpack(grey)),
+        case.label .. ": in grey")
+    WoW.secret, WoW.auraReadsThrow = false, false
+    row = shadowRow()
+    H.eq(T.GroupStat(row._members, row._def).nEst, 0, case.label .. ": a real reading ends the estimate")
 end
 
 H.done("test_refusal")

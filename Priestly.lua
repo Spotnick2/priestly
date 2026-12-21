@@ -17,6 +17,7 @@
 --   ──────────────────────────────────
 --   R [ClassIcon] Name           27:54  ← left-click = group Prayer on them
 --   R [ClassIcon] Name            MISS  ← right-click = single buff
+--   R [ClassIcon] Name           19:40  ← grey: estimated from your own cast
 --   R [ClassIcon] Name               ?  ← aura unreadable (combat secrecy)
 -- ============================================================================
 
@@ -752,8 +753,10 @@ SlashCmdList["PRIESTLY"] = function(msg)
         DEFAULT_CHAT_FRAME:AddMessage("  R = green (in range) / yellow (out of range) / grey (offline)")
         DEFAULT_CHAT_FRAME:AddMessage("  Timer = green >50% / yellow 10-50% / red <10%")
         DEFAULT_CHAT_FRAME:AddMessage("  ? beside the class icon = spell range unknown")
-        DEFAULT_CHAT_FRAME:AddMessage("  ? instead of a timer = buff state unreadable: no earlier reading, or "
-            .. "you cast it on someone last seen without it or whose timer ran out")
+        DEFAULT_CHAT_FRAME:AddMessage("  Grey timer = estimated from your own cast while buffs can't be read; "
+            .. "a dispel can end it sooner")
+        DEFAULT_CHAT_FRAME:AddMessage("  ? instead of a timer = buff state unreadable: nothing to count from, "
+            .. "or the time ran out")
         -- LAST, and deliberately: the login warning sends people here to copy
         -- these lines, and a default chat frame shows about ten. Printed in
         -- the middle of the dump they scroll off behind the click legend.

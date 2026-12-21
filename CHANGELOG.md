@@ -15,9 +15,17 @@
   combat only; ended in combat, it closes after the fight. A command
   that shows, hides or resets the window waits until then too. (#121, #173)
 
+### Changed
+- **A grey timer instead of `?` after your own cast.** While the game hides buffs, a buff you cast shows
+  a grey time estimated from your cast, until the first real reading replaces it. A dispel can end it
+  sooner. In Lower Blackrock Spire, Mor Grayhoof keeps buffs hidden out of combat too until the group
+  leaves, which left Shadow Protection on `?` for the rest of the run. (#176)
+- While buffs are hidden, a click that tops up a buff no longer aims again at someone you just rebuffed,
+  and a member seen dead counts as missing it. (#176)
+
 ### Under the hood
-- Updated the embedded LibGroupBuffs library from r49 to r50, which keeps the test window from ever
-  moving your real one. (#173)
+- Updated the embedded LibGroupBuffs library from r49 to r51. r50 keeps the test window from ever moving
+  your real one (#173), and r51 brings the grey timer (#176).
 
 Checked in offline tests, not yet in game.
 
