@@ -207,6 +207,10 @@ local function BuildWindowPage()
             { "auto", "Automatic" }, { "left", "Left" }, { "right", "Right" },
         }, { tooltip = "The side of the window a group's member list opens on. Automatic picks the "
             .. "side with room." })
+        list[#list + 1] = O.Dropdown(layout, "growDirection", "Window growth", {
+            { "down", "Down" }, { "up", "Up" },
+        }, { tooltip = "Down keeps the top of the window in place as rows come and go; Up keeps the bottom "
+            .. "in place. A change made in combat applies after the fight." })
         -- A new size waits for the end of a fight: the window parents secure
         -- buttons, so the library can't resize it in combat.
         list[#list + 1] = O.Slider(layout, "frameScale", "Size",

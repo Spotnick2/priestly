@@ -160,7 +160,7 @@ To take a newer recipe:
    `--settings` it leaves out the options pages' three files). It rewrites `Family/`, `family.pin` and
    `tests/verify_family.sh`, and commits nothing.
 2. Run the suite. `tests/test_family.lua` holds Priestly to what its players see: its defaults
-   equal to the recipe's, and a scripted session over seven saved-data fixtures giving exactly
+   equal to the recipe's, and a scripted session over six saved-data fixtures giving exactly
    `tests/family_parity_431d444.txt`, recorded on Priestly before #151. A difference there is a
    change players will see: check it, and record the new text only with the reason in the PR.
 3. One Priestly PR: the pin bump and whatever the adapter needs.
@@ -175,7 +175,7 @@ adoption, or an exception (`n/a`, `excluded`), is recorded there by a Buffy PR. 
 **The adapter, `PriestlyFamily.lua`:**
 - `host.Get` reads `PriestlyAccountDB` live, and answers **only for the keys in `SUPPORTED`**, the
   settings Priestly offers. Anything else is nil even when a saved table holds it: a leftover
-  `shadowInBG` would otherwise turn on a setting no Priestly control can turn off. A new setting
+  `showReagents` would otherwise change something no Priestly control can change back. A new setting
   goes in both `DEFAULTS` and `SUPPORTED`; the test compares them.
 - `ReadAura` and `WantsOpen` are late-bound to `ns.engine` and `ns.vis`, which `Priestly.lua` sets.
 - `UnknownInstance` words the message about an unlisted instance; the shared rule decides when.
@@ -205,12 +205,29 @@ adoption, or an exception (`n/a`, `excluded`), is recorded there by a Buffy PR. 
   change to what is bought goes to Buffy's `Family/` first.
 - **It spends the player's gold, so it fails closed:** off by default, and an unknown fact (gold, bag
   room, rank, whether Buffy is loaded) buys nothing. `/priestly adopt` never carries
-  `autoBuyCandles` or `candleTarget` from an old table (`SHARED_ONLY`).
+  `autoBuyCandles` or `candleTarget` from an old table (`SHARED_ONLY`, every setting newer than the
+  per-character releases: a new one goes in it too).
 - **Fortitude's candle needs a confirmed rank (Buffy #146):** the spellbook's text read it, and it's
   the highest rank known by spell ID (21562, 21564). An empty rank text reads as 1, even beside a
   readable "Rank 1", so it could be a rank 2. The footer spends nothing and shows the rank as read.
 - **Buffy always (the owner, Buffy #130):** while Buffy is loaded, asked at each `MERCHANT_SHOW`,
   Priestly buys nothing, even with Buffy's restock off.
+
+**The test window, `/priestly test` (#121), and the edge that stays put (#120):**
+- The library draws both (`ui:SetPreview`, the `growDirection` host input). `StartPreview` and
+  `EndPreview` in `Priestly.lua` follow Buffy's: during a test the live events are dropped except the
+  end of combat and the vendor's, joining a group and "Show while solo" are remembered, and the end
+  replays them, then asks the visibility policy. The real window is rebuilt at once, not on a timer: a
+  bare `/priestly` that ends the test then toggles what is open.
+- **A command typed in combat during a test waits with the exit** (`preview.commands`) and runs after the
+  fight. `test off` only ends the test.
+- **Nothing is saved during a test.** `setPos` ignores the library then: it rewrites a position saved by
+  its centre for the edge that stays, from the size on screen.
+- **A test never decides where the real window stands.** One frame draws both, and the library moves its
+  anchor between edges by the size it has. So `EndPreview` puts back the real window's anchor and size
+  before anything else can move it (a changed *Window growth*, `/priestly reset`). If that window
+  hasn't opened this session (`placed`), it goes back to having no place. Without this the tests had
+  it 365 to 850 units off.
 
 **The class gate (#163):** on a character that isn't a Priest, Priestly builds nothing, writes
 nothing and says nothing but `/priestly`'s one line.

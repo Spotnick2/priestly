@@ -214,7 +214,7 @@ H.check(pcall(WoW.dispatch, "ZONE_CHANGED_NEW_AREA"), "the zone handler runs")
 local slash = SlashCmdList["PRIESTLY"]
 H.check(slash ~= nil, "the slash command is registered")
 for _, cmd in ipairs({ "", "help", "show", "hide", "close", "reset", "config",
-                       "options", "settings", "opt", "pos", "garbage" }) do
+                       "options", "settings", "opt", "pos", "garbage", "test", "test 8", "test off", "test 6" }) do
     local ok, err = pcall(slash, cmd)
     H.check(ok, "/priestly " .. (cmd == "" and "<no args>" or cmd) .. ": " .. tostring(err))
 end

@@ -172,7 +172,7 @@ for _, case in ipairs({
     H.eq(dump(PriestlyAccountDB), account, case[1] .. ": the shared table is untouched")
     H.eq(dump(PriestlyDB), own, case[1] .. ": the Warrior's old table is neither taken, marked nor wiped")
 
-    for _, cmd in ipairs({ "", "show", "hide", "config", "adopt", "reset", "pos", "help" }) do
+    for _, cmd in ipairs({ "", "show", "hide", "config", "adopt", "reset", "pos", "test", "test 8", "help" }) do
         said = chatFrom(function() SlashCmdList["PRIESTLY"](cmd) end)
         H.check(said:find("does nothing on this character", 1, true) and not said:find(" | ", 1, true),
             case[1] .. ": /priestly " .. cmd .. " says so in one line: " .. said)

@@ -103,7 +103,7 @@ WoW.allowGlobal(
     "Priestly_OpenConfig", "Priestly_SetConfig", "Priestly_FrameLocked",
     "Priestly_GetFrameScale",
     "Priestly_PopoverSide", "Priestly_ShowClickHints", "Priestly_WindowVisible",
-    "Priestly_BuffDuration", "Priestly_GroupMin",
+    "Priestly_BuffDuration", "Priestly_GroupMin", "Priestly_GrowDirection",
     -- The probe's saved variables and frames, which start nil like any others.
     "PriestlyProbeDB", "PriestlyProbePersist", "PriestlyProbeChar",
     "PriestlyProbeBench",

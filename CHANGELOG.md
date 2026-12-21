@@ -1,5 +1,21 @@
 # Priestly Changelog
 
+## Unreleased
+
+### Added
+- **Shadow Protection in battlegrounds**, if you turn on "Always show in battlegrounds" on its card in
+  the options. The row then shows in every battleground, whatever you chose under "Appears". Arenas
+  don't count. It is off by default. (#119)
+- **You choose which way the window grows**, under "Window growth" on the options' Window page. Down,
+  the default, keeps the top of the window in place as rows come and go; Up keeps the bottom in
+  place. Until now neither was guaranteed. The window opens where you left it. (#120)
+- **`/priestly test` shows the window with five full groups**, or eight with `/priestly test 8`, so you
+  can see how much room it needs before a raid, even alone. Nobody in it is real and its rows cast nothing.
+  `/priestly test off`, or any other `/priestly` command, returns to your own group. It opens outside
+  combat only; ended in combat, it closes after the fight, and the command you typed runs then. (#121)
+
+Checked in offline tests, not yet in game.
+
 ## v2.3.0 - 2026-12-20
 
 ### Different after you update

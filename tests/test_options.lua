@@ -103,11 +103,11 @@ end
 H.check(TO.host.Stores("shadowInstances"), "the instance choices are stored too: the dialog's")
 -- Keys the shared sheet can ask for that Priestly doesn't save, even with an old
 -- value lying in PriestlyAccountDB.
-PriestlyAccountDB.shadowInBG, PriestlyAccountDB.thornsMode, PriestlyAccountDB.growDirection = true, "self", "up"
-for _, key in ipairs({ "shadowInBG", "thornsMode", "growDirection", "visible", "pos", "svLoadCheck" }) do
+PriestlyAccountDB.thornsMode, PriestlyAccountDB.showReagents = "self", false
+for _, key in ipairs({ "thornsMode", "showReagents", "visible", "pos", "svLoadCheck" }) do
     H.eq(TO.host.Stores(key), false, key .. " is not one of Priestly's settings")
 end
-PriestlyAccountDB.shadowInBG, PriestlyAccountDB.thornsMode, PriestlyAccountDB.growDirection = nil, nil, nil
+PriestlyAccountDB.thornsMode, PriestlyAccountDB.showReagents = nil, nil
 
 ------------------------------------------------------------
 -- Checkboxes
@@ -117,7 +117,7 @@ PriestlyAccountDB.shadowInBG, PriestlyAccountDB.thornsMode, PriestlyAccountDB.gr
 
 for key, hooks in pairs({
     trackFort = "ForceRebuild", trackSpirit = "ForceRebuild",
-    trackPets = "ForceRebuild", lockFrame = "ForceRebuild", showClickHints = "ForceRebuild",
+    shadowInBG = "ForceRebuild", trackPets = "ForceRebuild", lockFrame = "ForceRebuild", showClickHints = "ForceRebuild",
     showSolo = "OnSoloToggle,ForceRebuild", buffDuration = "ScheduleRefresh", autoBuyCandles = "",
 }) do
     local box = controls[key]
@@ -155,7 +155,8 @@ H.eq(card.edit:IsVisible(), false, "no Edit instances while it is detected")
 H.pick(mode, "In selected instances")
 H.eq(card.edit:IsVisible(), true, "it appears with the mode")
 H.check(card.summary:GetText():find("dungeon", 1, true) ~= nil, "with how many are ticked: " .. card.summary:GetText())
-H.eq(card.bg, nil, "no battleground box: Priestly does not offer that setting")
+H.check(card.bg ~= nil and card.bg == controls.shadowInBG and card.bg:IsVisible(),
+    "with the battleground box on its card (#119), in this mode too")
 
 ------------------------------------------------------------
 -- The instances, in the dialog: nothing is written before Save
@@ -271,6 +272,13 @@ for _, side in ipairs({ { "left", "Left" }, { "right", "Right" }, { "auto", "Aut
     asked, wrote = during(function() H.pick(controls.popoverSide, side[2]) end)
     H.eq(PriestlyAccountDB.popoverSide, side[1], "the member list opens: " .. side[1])
     H.eq(asked .. "/" .. wrote, "ForceRebuild/popoverSide", "for a list that is open now as well")
+end
+
+for _, way in ipairs({ { "up", "Up" }, { "down", "Down" } }) do
+    asked, wrote = during(function() H.pick(controls.growDirection, way[2]) end)
+    H.eq(PriestlyAccountDB.growDirection, way[1], "the window grows: " .. way[1])
+    H.eq(asked .. "/" .. wrote, "ForceRebuild/growDirection", "and is rebuilt on its new edge")
+    H.eq(T.ui.host.growDirection(), way[1], "which the window is told")
 end
 
 -- Showing the page writes nothing, even with a saved opacity between two steps.

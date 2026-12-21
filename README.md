@@ -48,8 +48,9 @@ This is the **World of Warcraft: Forever** edition (client 1.60.1, Interface `16
   only inside instances you pick, under "Edit instances" in the options. Set to "when someone has
   it", a window that closed itself for lack of rows comes back when someone gets Shadow Protection,
   or when the fight ends if it happens in combat. A window you closed yourself stays closed.
-* **Window controls** — minimize without closing, lock its position, adjust size and opacity and
-  choose which side the member popover opens on.
+  You can also have it always show in battlegrounds.
+* **Window controls** — minimize without closing, lock its position, adjust size and opacity, choose
+  which side the member popover opens on and whether the window grows down or up.
 
 ---
 
@@ -61,6 +62,7 @@ This is the **World of Warcraft: Forever** edition (client 1.60.1, Interface `16
 /priestly hide     close
 /priestly config   open the options
 /priestly reset    reset the window position
+/priestly test     show the window with five full groups (test 8: eight groups; test off: end it)
 /priestly pos      explain the window's saved position
 /priestly adopt    use this character's old settings for all your priests
 /priestly help     full command and click reference, then the spell names Priestly reads
@@ -124,6 +126,15 @@ restore wait until combat ends. The choice lasts for the current session and
 resets to expanded on `/reload` or login. Dragging, locking and resetting the
 window work in either mode outside combat.
 
+Under **Options > AddOns > Priestly > Window**, *Window growth* says which edge stays in place as rows
+come and go: *Down* (the default) keeps the top, *Up* keeps the bottom.
+
+`/priestly test` previews the window with five full groups, and `/priestly test 8` with eight, so you can
+size it before a raid, even when you're alone. Its members are invented and clicks cast nothing. It
+can't be dragged: `/priestly test off`, or any other `/priestly` command, brings back your own group's
+window, which you can place. The test opens only outside combat. If you end it during a fight, it
+closes when the fight ends, and the command you typed runs then.
+
 **Row colours:** green = everyone has it · yellow = some missing · red = nobody has it ·
 grey `?` = buff state cannot be read right now (the client hides aura data during combat; Priestly
 keeps counting down from the last reading instead of guessing). In combat, a member last seen
@@ -160,7 +171,8 @@ Priestly uses single-target buffs until you learn the corresponding Prayer. It l
 durations from live auras and relearns them when the game's interface version changes. If an instance is
 missing from the Shadow Protection list, please report its in-game name.
 
-Buying candles, the options pages and the left-click choices are checked in offline tests only, not
+Buying candles, the options pages, the left-click choices, *Always show in battlegrounds*, *Window
+growth* and `/priestly test` are checked in offline tests only, not
 yet in the game. Please report anything that looks wrong.
 
 Forever can hide aura data during combat. When it does, Priestly uses its last observation and
