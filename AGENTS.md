@@ -217,7 +217,10 @@ adoption, or an exception (`n/a`, `excluded`), is recorded there by a Buffy PR. 
 - The library draws both (`ui:SetPreview`, the `growDirection` host input). `StartPreview` and
   `EndPreview` in `Priestly.lua` follow Buffy's: during a test the live events are dropped except the
   end of combat and the vendor's, joining a group and "Show while solo" are remembered, and the end
-  replays them, then asks the visibility policy.
+  replays them, then asks the visibility policy. The real window is rebuilt at once, not on a timer: a
+  bare `/priestly` that ends the test then toggles what is open.
+- **A command typed in combat during a test waits with the exit** (`preview.commands`) and runs after the
+  fight. `test off` only ends the test.
 - **Nothing is saved during a test.** `setPos` ignores the library then: it rewrites a position saved by
   its centre for the edge that stays, from the size on screen.
 - **A test never decides where the real window stands.** One frame draws both, and the library moves its

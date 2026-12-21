@@ -133,7 +133,7 @@ come and go: *Down* (the default) keeps the top, *Up* keeps the bottom.
 size it before a raid, even when you're alone. Its members are invented and clicks cast nothing. It
 can't be dragged: `/priestly test off`, or any other `/priestly` command, brings back your own group's
 window, which you can place. The test opens only outside combat. If you end it during a fight, it
-closes when the fight ends.
+closes when the fight ends, and the command you typed runs then.
 
 **Row colours:** green = everyone has it · yellow = some missing · red = nobody has it ·
 grey `?` = buff state cannot be read right now (the client hides aura data during combat; Priestly

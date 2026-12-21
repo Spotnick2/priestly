@@ -198,7 +198,7 @@ H.check(not ui:IsVisible() and not T.mainFrame():IsShown(), "the group left mean
 ------------------------------------------------------------
 
 login(2)
-for _, cmd in ipairs({ "help", "config", "pos", "show", "" }) do
+for _, cmd in ipairs({ "help", "config", "pos", "show" }) do
     slash("test")
     slash(cmd)
     settle()
@@ -211,6 +211,39 @@ settle()
 H.check(not ui:IsPreview() and not ui:IsVisible(), "/priestly hide ends it and closes the window")
 H.eq(Priestly_WindowVisible(), false, "for good, as always")
 slash("show")
+
+-- The bare command toggles the real window, as it is without the test: in a group,
+-- alone, and after what changed during the test.
+local function toggled(others, setup, during, account)
+    login(others, account)
+    setup()
+    settle()
+    slash("test")
+    if during then during() end
+    slash("")
+    settle()
+    H.check(not ui:IsPreview() and not (ui:IsVisible() and hasFakes()), "a bare /priestly ends the test")
+    H.eq(T.mainFrame():IsShown(), ui:IsVisible(), "and the frame agrees with the state")
+    return ui:IsVisible()
+end
+local function nothing() end
+local function hide() slash("hide") end
+H.eq(toggled(2, nothing), false, "a bare /priestly in a test closes a window that was open")
+H.eq(Priestly_WindowVisible(), false, "for good, like any toggle")
+H.eq(toggled(2, hide), true, "and opens one that was closed")
+H.eq(toggled(0, nothing, nil, { showSolo = true }), false, "alone, with Show while solo, it closes the window")
+H.eq(toggled(0, hide, nil, { showSolo = true }), true, "or opens it")
+H.eq(toggled(0, nothing), false, "alone without it there is none to open")
+H.eq(toggled(2, hide, function()
+    WoW.dispatch("GROUP_JOINED")
+    WoW.dispatch("GROUP_ROSTER_UPDATE")
+end), false, "a group joined during the test opens the window, so the toggle closes it")
+H.eq(toggled(2, nothing, function()
+    WoW.groupMembers = 0
+    WoW.dispatch("GROUP_ROSTER_UPDATE")
+end), false, "the group left during the test: no window")
+H.eq(Priestly_WindowVisible(), true, "and the toggle, finding none, asked for one")
+login(2)
 
 local host = Priestly._testOptions.host
 slash("test")
@@ -309,15 +342,53 @@ for _, cmd in ipairs({ "test off", "hide", "reset" }) do
     said = saidBy(function() slash(cmd) end)
     H.check(ui:IsPreview() and said:find("when you leave combat", 1, true), cmd .. " in combat waits, and says so: " .. said)
 end
-H.check(Priestly_WindowVisible() ~= false, "and the second command did nothing else")
+H.check(Priestly_WindowVisible() ~= false, "and none has done anything yet")
 WoW.dispatch("GROUP_ROSTER_UPDATE")
 settle()
 H.eq(armed(), "", "nothing is armed in the fight")
-WoW.inCombat = false
-WoW.dispatch("PLAYER_REGEN_ENABLED")
+
+-- What each command does once the fight ends. `commands` are typed in it, in order.
+local function afterFight(commands, setup)
+    login(2, { pos = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 300, y = -200 } })
+    if setup then setup() settle() end
+    slash("test")
+    WoW.inCombat = true
+    WoW.dispatch("PLAYER_REGEN_DISABLED")
+    local reply = saidBy(function() for _, cmd in ipairs(commands) do slash(cmd) end end)
+    settle()
+    H.check(ui:IsPreview(), table.concat(commands, ", ") .. ": the test window stays up in the fight")
+    WoW.inCombat = false
+    local after = saidBy(function() WoW.dispatch("PLAYER_REGEN_ENABLED") settle() end)
+    H.check(not ui:IsPreview() and not (ui:IsVisible() and hasFakes()), table.concat(commands, ", ") .. ": and goes when it ends")
+    H.eq(T.mainFrame():IsShown(), ui:IsVisible(), "with the frame as the state says")
+    return ui:IsVisible(), after, reply
+end
+local reply
+H.eq((afterFight({ "test off" })), true, "test off in combat: the real window is back after the fight")
+H.check(armed() ~= "", "and casts")
+H.eq((afterFight({ "test off" }, hide)), false, "or stays closed, if it was")
+_, _, reply = afterFight({ "test off" })
+H.eq(reply:find("runs then", 1, true), nil, "and nothing else is announced: " .. reply)
+rows, said, reply = afterFight({ "hide" })
+H.eq(rows, false, "hide in combat: the window is closed after the fight")
+H.eq(Priestly_WindowVisible(), false, "and stays so")
+H.check(reply:find("/priestly hide|r runs then", 1, true), "as it said: " .. reply)
+H.eq((afterFight({ "hide", "test off" })), false, "test off after it changes nothing to that")
+H.eq((afterFight({ "show" }, hide)), true, "show in combat: a closed window is open after it")
+H.eq((afterFight({ "" })), false, "the bare command: an open window is closed")
+H.eq((afterFight({ "" }, hide)), true, "and a closed one open")
+rows, said = afterFight({ "reset" })
+H.check(rows and said:find("Window position reset.", 1, true), "reset in combat: done after it, and said: " .. said)
+local reset = dump(PriestlyAccountDB.pos)
+login(2, { pos = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 300, y = -200 } })
+slash("reset")
 settle()
-H.check(not ui:IsPreview() and ui:IsVisible() and not hasFakes() and armed() ~= "",
-    "the real window is back when the fight ends")
+H.eq(reset, dump(PriestlyAccountDB.pos), "with the position a reset leaves")
+rows, said = afterFight({ "reset", "hide" })
+H.check(not rows and said:find("Window position reset.", 1, true), "two commands both count")
+rows, said = afterFight({ "help" })
+H.check(rows and said:find("Commands:", 1, true), "help prints after the fight")
+login(2)
 
 -- A fight during a test nobody asked to end: it goes on, with what changed in it.
 slash("test")

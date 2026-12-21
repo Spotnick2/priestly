@@ -116,7 +116,8 @@ end
 local g_IsPriest = false
 
 -- The test window (/priestly test, #121), or nil: this session only, never saved.
---   exitPending   "off" was asked in combat, so it ends when the fight does
+--   exitPending   its end was asked in combat, so it ends when the fight does
+--   commands      the slash commands that asked, which run right after it, in order
 --   joined        the client said we joined a group meanwhile
 --   soloToggles   "Show while solo" was changed meanwhile: each value, in order
 --   place         the real window's anchor and size, put back at the end
@@ -437,12 +438,16 @@ local function Say(text)
     DEFAULT_CHAT_FRAME:AddMessage("|cff99ddff[Priestly]|r " .. text)
 end
 
-local function EndPreview()
+-- `command` is the slash command that ends the test, nil for `test off`. In combat it
+-- waits with the exit, or a window the player asked to hide would come back.
+local function EndPreview(command)
     if not preview then return end
     -- The window parents secure buttons, so it can't change in combat.
     if InCombatLockdown() then
         preview.exitPending = true
-        Say("The test window closes when you leave combat.")
+        if command then preview.commands[#preview.commands + 1] = command end
+        Say("The test window closes when you leave combat."
+            .. (command and " |cffffffff" .. strtrim("/priestly " .. command) .. "|r runs then." or ""))
         return
     end
     ui:SetPreview(nil)
@@ -472,7 +477,10 @@ local function EndPreview()
     for _, enabled in ipairs(ended.soloToggles) do vis:SoloToggled(enabled) end
     if ended.joined then vis:GroupJoined() end
     vis:RosterChanged()
-    vis:ContentChanged()
+    -- At once, not on a timer: the command that ended the test may ask whether the
+    -- real window is open.
+    if vis:WantsOpen() then ui:Update() end
+    for _, waiting in ipairs(ended.commands) do SlashCmdList["PRIESTLY"](waiting) end
 end
 
 local function StartPreview(groups)
@@ -484,7 +492,7 @@ local function StartPreview(groups)
         local main, place = ui:MainFrame(), {}
         place.point, place.relativeTo, place.relPoint, place.x, place.y = main:GetPoint()
         place.width, place.height = main:GetWidth() or 0, main:GetHeight() or 0
-        preview = { soloToggles = {}, place = place }
+        preview = { soloToggles = {}, commands = {}, place = place }
     end
     ui:SetPreview(groups)
     ui:Update()
@@ -691,10 +699,10 @@ SlashCmdList["PRIESTLY"] = function(msg)
             .. "|cffffffff/priestly test off|r.") end
         return
     end
-    -- Any other command is about the real window, so the test ends first. In combat it
-    -- can't yet, and says so.
+    -- Any other command is about the real window, so the test ends first. In combat both
+    -- wait for the end of the fight, and it says so.
     if preview then
-        EndPreview()
+        EndPreview(cmd)
         if preview then return end
     end
 
