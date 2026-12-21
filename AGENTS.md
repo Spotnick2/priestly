@@ -219,15 +219,14 @@ adoption, or an exception (`n/a`, `excluded`), is recorded there by a Buffy PR. 
   end of combat and the vendor's, joining a group and "Show while solo" are remembered, and the end
   replays them, then asks the visibility policy. The real window is rebuilt at once, not on a timer: a
   bare `/priestly` that ends the test then toggles what is open.
-- **A command typed in combat during a test waits with the exit** (`preview.commands`) and runs after the
-  fight. `test off` only ends the test.
-- **Nothing is saved during a test.** `setPos` ignores the library then: it rewrites a position saved by
-  its centre for the edge that stays, from the size on screen.
-- **A test never decides where the real window stands.** One frame draws both, and the library moves its
-  anchor between edges by the size it has. So `EndPreview` puts back the real window's anchor and size
-  before anything else can move it (a changed *Window growth*, `/priestly reset`). If that window
-  hasn't opened this session (`placed`), it goes back to having no place. Without this the tests had
-  it 365 to 850 units off.
+- **In combat during a test, a command about the real window waits with the exit** (`waitingCommands`) and
+  runs after the fight, after `ui:OnCombatEnd()`: that finishes a drag, which saves a position a waiting
+  reset must clear (#173). The commands in `NOT_THE_WINDOW` act at once; an unknown word toggles, so it
+  waits. `test off` only ends the test.
+- **A test never moves the real window, and saves no position.** One frame draws both, so since r50 the
+  library puts the real window's place aside during a preview and back after it (LibGroupBuffs #154).
+  Priestly had its own workaround on r49; don't add one again. `tests/test_preview.lua` compares the
+  window with and without a test around whatever moves it.
 
 **The class gate (#163):** on a character that isn't a Priest, Priestly builds nothing, writes
 nothing and says nothing but `/priestly`'s one line.

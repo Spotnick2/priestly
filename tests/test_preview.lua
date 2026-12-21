@@ -180,6 +180,7 @@ slash("test")
 WoW.dispatch("GROUP_JOINED")
 WoW.dispatch("GROUP_ROSTER_UPDATE")
 H.eq(hasFakes(), true, "joining a group during a test doesn't disturb it")
+slash("test 8")     -- another size is the same test: what happened in it still counts
 slash("test off")
 settle()
 H.check(ui:IsVisible() and not hasFakes(), "and the window opens on that group when the test ends")
@@ -346,6 +347,10 @@ H.check(Priestly_WindowVisible() ~= false, "and none has done anything yet")
 WoW.dispatch("GROUP_ROSTER_UPDATE")
 settle()
 H.eq(armed(), "", "nothing is armed in the fight")
+WoW.inCombat = false
+WoW.dispatch("PLAYER_REGEN_ENABLED")
+settle()
+H.check(not ui:IsPreview() and not ui:IsVisible(), "and what was asked is done when it ends")
 
 -- What each command does once the fight ends. `commands` are typed in it, in order.
 local function afterFight(commands, setup)
@@ -386,8 +391,51 @@ settle()
 H.eq(reset, dump(PriestlyAccountDB.pos), "with the position a reset leaves")
 rows, said = afterFight({ "reset", "hide" })
 H.check(not rows and said:find("Window position reset.", 1, true), "two commands both count")
-rows, said = afterFight({ "help" })
-H.check(rows and said:find("Commands:", 1, true), "help prints after the fight")
+H.eq((afterFight({ "nonsense" })), false, "an unknown word toggles the window, so it waits too")
+
+-- A drag released in the fight is finished by the library when it ends, and saves a
+-- position. A waiting reset comes after that, so it is the one that holds (#173).
+local function dragged(command)
+    login(2, { pos = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 300, y = -200 } })
+    ui:DragStart()
+    slash("test")
+    WoW.inCombat = true
+    ui:DragStop()
+    slash(command)
+    WoW.inCombat = false
+    WoW.dispatch("PLAYER_REGEN_ENABLED")
+    settle()
+    H.check(not ui:IsPreview(), command .. " and a drag released in the fight: the test ends")
+    return dump(PriestlyAccountDB.pos)
+end
+H.check(dragged("test off") ~= "nil", "the drag has a position to save")
+H.eq(dragged("reset"), reset, "and a reset typed in the fight holds")
+
+-- The other commands aren't about the real window: in combat they act at once, as
+-- without a test, leave it up, and leave nothing for after the fight (#173).
+do
+    local openConfig, opened = Priestly_OpenConfig, 0
+    Priestly_OpenConfig = function() opened = opened + 1 end
+    local adopt, adopted = Priestly_AdoptCharacterSettings, 0
+    Priestly_AdoptCharacterSettings = function() adopted = adopted + 1 return 0 end
+    login(2)
+    slash("test")
+    WoW.inCombat = true
+    said = saidBy(function()
+        for _, cmd in ipairs({ "help", "pos", "adopt", "config", "options", "settings", "opt" }) do slash(cmd) end
+    end)
+    H.check(said:find("Commands:", 1, true) and said:find("position diagnostic", 1, true),
+        "help and pos in combat during a test print at once")
+    H.eq(opened, 4, "the options open at once, by each name")
+    H.eq(adopted, 1, "and adopt adopts")
+    H.eq(said:find("when you leave combat", 1, true), nil, "with no word of waiting")
+    WoW.inCombat = false
+    said = saidBy(function() WoW.dispatch("PLAYER_REGEN_ENABLED") settle() end)
+    H.eq(said, "", "nothing is said again after the fight")
+    H.eq(opened .. " " .. adopted, "4 1", "or done again")
+    H.check(ui:IsPreview() and (shown()) == 15, "and the test goes on")
+    Priestly_OpenConfig, Priestly_AdoptCharacterSettings = openConfig, adopt
+end
 login(2)
 
 -- A fight during a test nobody asked to end: it goes on, with what changed in it.
@@ -426,7 +474,6 @@ local function firstOpening(tests, position, direction)
     ui:Close()
     if T.mainFrame() then T.mainFrame():ClearAllPoints() end
     ui.moved = false
-    T.ForgetPlaced()
     login(0, { pos = position and { point = position[1], relPoint = position[2], x = position[3], y = position[4] },
         growDirection = direction })
     for _ = 1, tests do
@@ -517,7 +564,6 @@ local function resetFirst(tested)
     T.mainFrame():ClearAllPoints()
     T.mainFrame():SetSize(0, 0)
     ui.moved = false
-    T.ForgetPlaced()
     login(0, { pos = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 300, y = -200 } })
     if tested then slash("test 5") slash("test 8") settle() end
     slash("reset")

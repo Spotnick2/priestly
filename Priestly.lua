@@ -117,14 +117,12 @@ local g_IsPriest = false
 
 -- The test window (/priestly test, #121), or nil: this session only, never saved.
 --   exitPending   its end was asked in combat, so it ends when the fight does
---   commands      the slash commands that asked, which run right after it, in order
 --   joined        the client said we joined a group meanwhile
 --   soloToggles   "Show while solo" was changed meanwhile: each value, in order
---   place         the real window's anchor and size, put back at the end
---   unplacing     EndPreview is forgetting where the test window stood (see there)
 local preview
--- Whether the real window has opened this session, and so has its place on screen.
-local placed = false
+-- The slash commands about the real window typed in combat during a test, in order.
+-- They run once the fight and the test are over.
+local waitingCommands = {}
 
 -- ─── What names are we actually matching? ────────────────────────────────────
 --
@@ -322,10 +320,7 @@ local ui = Priestly.GB.UI({
     -- draggable, which is the safe way to be wrong.
     locked      = function() return Priestly_FrameLocked and Priestly_FrameLocked() or false end,
     popoverSide = function() return Priestly_PopoverSide and Priestly_PopoverSide() or "auto" end,
-    growDirection = function()
-        if preview and preview.unplacing then return nil end
-        return Priestly_GrowDirection and Priestly_GrowDirection() or "down"
-    end,
+    growDirection = function() return Priestly_GrowDirection and Priestly_GrowDirection() or "down" end,
     showClickHints = function() return not Priestly_ShowClickHints or Priestly_ShowClickHints() end,
     -- What a left click on a row may cast in a group (#162). Asked at every
     -- pick, so a change applies to the next click out of combat.
@@ -336,13 +331,8 @@ local ui = Priestly.GB.UI({
         if not PriestlyAccountDB.pos then return nil, "PriestlyAccountDB.pos was nil" end
         return PriestlyAccountDB.pos
     end,
-    -- Not from the test window. The library rewrites an old position for the edge that
-    -- stays put, from the size on screen: at eight groups the live window would move.
-    setPos     = function(pos) if not preview then SetConfig("pos", pos) end end,
-    setVisible = function(visible)
-        if visible then placed = true end
-        Priestly_SetWindowVisible(visible)
-    end,
+    setPos     = function(pos) SetConfig("pos", pos) end,
+    setVisible = function(visible) Priestly_SetWindowVisible(visible) end,
     onMinimizeDeferred = function(_, minimized)
         DEFAULT_CHAT_FRAME:AddMessage("|cff99ddff[Priestly]|r The window "
             .. (minimized and "minimizes" or "restores") .. " when you leave combat.")
@@ -440,33 +430,19 @@ end
 
 -- `command` is the slash command that ends the test, nil for `test off`. In combat it
 -- waits with the exit, or a window the player asked to hide would come back.
+-- PLAYER_REGEN_ENABLED runs what waits.
 local function EndPreview(command)
     if not preview then return end
     -- The window parents secure buttons, so it can't change in combat.
     if InCombatLockdown() then
         preview.exitPending = true
-        if command then preview.commands[#preview.commands + 1] = command end
+        if command then waitingCommands[#waitingCommands + 1] = command end
         Say("The test window closes when you leave combat."
             .. (command and " |cffffffff" .. strtrim("/priestly " .. command) .. "|r runs then." or ""))
         return
     end
-    ui:SetPreview(nil)
+    ui:SetPreview(nil)      -- which also puts the real window back where it stood
     ui:Close()
-    -- One frame draws both windows, and the library moves its anchor between edges by
-    -- the size it has: eight groups' would put the real window hundreds of pixels off,
-    -- after a new "Window growth" or a reset. So its own anchor and size come back first.
-    -- A window that hasn't opened yet goes back to having no place, and takes the saved
-    -- or the default one when it opens. setPos and growDirection stand aside meanwhile,
-    -- so nothing saved changes.
-    local main, place = ui:MainFrame(), preview.place
-    if not placed then
-        preview.unplacing = true
-        ui:ResetPosition()
-    elseif place.point then
-        main:ClearAllPoints()
-        main:SetPoint(place.point, place.relativeTo or UIParent, place.relPoint, place.x, place.y)
-    end
-    main:SetSize(place.width, place.height)
     local ended = preview
     preview = nil
     -- What the events left alone would have done.
@@ -480,7 +456,6 @@ local function EndPreview(command)
     -- At once, not on a timer: the command that ended the test may ask whether the
     -- real window is open.
     if vis:WantsOpen() then ui:Update() end
-    for _, waiting in ipairs(ended.commands) do SlashCmdList["PRIESTLY"](waiting) end
 end
 
 local function StartPreview(groups)
@@ -488,12 +463,7 @@ local function StartPreview(groups)
         Say("The test window can only open outside combat.")
         return
     end
-    if not preview then
-        local main, place = ui:MainFrame(), {}
-        place.point, place.relativeTo, place.relPoint, place.x, place.y = main:GetPoint()
-        place.width, place.height = main:GetWidth() or 0, main:GetHeight() or 0
-        preview = { soloToggles = {}, commands = {}, place = place }
-    end
+    preview = preview or { soloToggles = {} }
     ui:SetPreview(groups)
     ui:Update()
     Say("Test window: " .. groups .. " full groups. Its rows cast nothing. "
@@ -661,6 +631,11 @@ evtFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
         -- Unpark, then the rebuild combat deferred - including a show asked
         -- for while locked down.
         ui:OnCombatEnd()
+        -- After it: it finishes a drag released in the fight, which saves a position,
+        -- and a waiting reset must be the last word (#173).
+        local commands = waitingCommands
+        waitingCommands = {}
+        for _, command in ipairs(commands) do SlashCmdList["PRIESTLY"](command) end
         -- Then a detect-mode aura that arrived in combat (#150).
         if auraVisibilityPending then
             auraVisibilityPending = false
@@ -679,6 +654,11 @@ evtFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
 end)
 
 -- ─── Slash commands ──────────────────────────────────────────────────────────
+
+-- The commands that aren't about the real window. Any other, an unknown word included,
+-- opens, closes or moves it.
+local NOT_THE_WINDOW = { help = true, config = true, options = true, settings = true, opt = true,
+    pos = true, adopt = true }
 
 SLASH_PRIESTLY1 = "/priestly"
 SlashCmdList["PRIESTLY"] = function(msg)
@@ -699,9 +679,10 @@ SlashCmdList["PRIESTLY"] = function(msg)
             .. "|cffffffff/priestly test off|r.") end
         return
     end
-    -- Any other command is about the real window, so the test ends first. In combat both
-    -- wait for the end of the fight, and it says so.
-    if preview then
+    -- Any other command ends the test first. In combat it can't end, so a command about
+    -- the real window waits with it, and it says so; the others act at once, as they do
+    -- without a test, and leave it up (#173).
+    if preview and not (NOT_THE_WINDOW[cmd] and InCombatLockdown()) then
         EndPreview(cmd)
         if preview then return end
     end
@@ -873,8 +854,6 @@ Priestly._test = {
     DurationFor      = DurationFor,
     PruneAuraCache   = PruneAuraCache,
     IsValidTarget    = IsValidTarget,
-    -- The addon loads once a test process, so a fresh session is said by hand.
-    ForgetPlaced     = function() placed = false end,
     -- The once-a-session latches, so a test can exercise a warning without
     -- depending on which earlier section already spent it.
     ResetWarnings    = function() g_WarnedUnresolved, g_WarnedRank = false, false end,

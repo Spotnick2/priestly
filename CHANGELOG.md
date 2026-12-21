@@ -12,7 +12,12 @@
 - **`/priestly test` shows the window with five full groups**, or eight with `/priestly test 8`, so you
   can see how much room it needs before a raid, even alone. Nobody in it is real and its rows cast nothing.
   `/priestly test off`, or any other `/priestly` command, returns to your own group. It opens outside
-  combat only; ended in combat, it closes after the fight, and the command you typed runs then. (#121)
+  combat only; ended in combat, it closes after the fight. A command
+  that shows, hides or resets the window waits until then too. (#121, #173)
+
+### Under the hood
+- Updated the embedded LibGroupBuffs library from r49 to r50, which keeps the test window from ever
+  moving your real one. (#173)
 
 Checked in offline tests, not yet in game.
 
