@@ -221,8 +221,8 @@ adoption, or an exception (`n/a`, `excluded`), is recorded there by a Buffy PR. 
   bare `/priestly` that ends the test then toggles what is open.
 - **In combat during a test, a command about the real window waits with the exit** (`waitingCommands`) and
   runs after the fight, after `ui:OnCombatEnd()`: that finishes a drag, which saves a position a waiting
-  reset must clear (#173). The commands in `NOT_THE_WINDOW` act at once; an unknown word toggles, so it
-  waits. `test off` only ends the test.
+  reset must clear (#173). The commands in `NOT_THE_WINDOW` act at once. `adopt` waits
+  because it replaces the saved position, and an unknown word because it toggles. `test off` only ends the test.
 - **A test never moves the real window, and saves no position.** One frame draws both, so since r50 the
   library puts the real window's place aside during a preview and back after it (LibGroupBuffs #154).
   Priestly had its own workaround on r49; don't add one again. `tests/test_preview.lua` compares the

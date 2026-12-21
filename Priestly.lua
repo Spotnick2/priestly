@@ -656,9 +656,9 @@ end)
 -- ─── Slash commands ──────────────────────────────────────────────────────────
 
 -- The commands that aren't about the real window. Any other, an unknown word included,
--- opens, closes or moves it.
+-- opens, closes or moves it, or replaces its saved position (adopt).
 local NOT_THE_WINDOW = { help = true, config = true, options = true, settings = true, opt = true,
-    pos = true, adopt = true }
+    pos = true }
 
 SLASH_PRIESTLY1 = "/priestly"
 SlashCmdList["PRIESTLY"] = function(msg)

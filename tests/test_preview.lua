@@ -416,26 +416,58 @@ H.eq(dragged("reset"), reset, "and a reset typed in the fight holds")
 do
     local openConfig, opened = Priestly_OpenConfig, 0
     Priestly_OpenConfig = function() opened = opened + 1 end
-    local adopt, adopted = Priestly_AdoptCharacterSettings, 0
-    Priestly_AdoptCharacterSettings = function() adopted = adopted + 1 return 0 end
     login(2)
     slash("test")
     WoW.inCombat = true
     said = saidBy(function()
-        for _, cmd in ipairs({ "help", "pos", "adopt", "config", "options", "settings", "opt" }) do slash(cmd) end
+        for _, cmd in ipairs({ "help", "pos", "config", "options", "settings", "opt" }) do slash(cmd) end
     end)
     H.check(said:find("Commands:", 1, true) and said:find("position diagnostic", 1, true),
         "help and pos in combat during a test print at once")
     H.eq(opened, 4, "the options open at once, by each name")
-    H.eq(adopted, 1, "and adopt adopts")
     H.eq(said:find("when you leave combat", 1, true), nil, "with no word of waiting")
     WoW.inCombat = false
     said = saidBy(function() WoW.dispatch("PLAYER_REGEN_ENABLED") settle() end)
     H.eq(said, "", "nothing is said again after the fight")
-    H.eq(opened .. " " .. adopted, "4 1", "or done again")
+    H.eq(opened, 4, "or done again")
     H.check(ui:IsPreview() and (shown()) == 15, "and the test goes on")
-    Priestly_OpenConfig, Priestly_AdoptCharacterSettings = openConfig, adopt
+    Priestly_OpenConfig = openConfig
 end
+
+-- adopt replaces the saved position too, so it is a command about the window: run
+-- during the test, the rebuild after it would save the real window's own place over
+-- the adopted one, for a growth changed meanwhile or a drag (Codex P2 on #174).
+local OLD = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 700, y = -90 }
+local function adopting(during, fight)
+    ui:Close()
+    T.mainFrame():ClearAllPoints()      -- a fresh session: the window has no place yet
+    ui.moved = false
+    login(2, { pos = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 300, y = -200 }, growDirection = "down",
+        frameAlpha = 0.5 }, { pos = OLD, frameAlpha = 0.7 })
+    H.eq(PriestlyAccountDB.pos.x, 300, "the account's own position, before it adopts")
+    if during == "drag" then ui:DragStart() end
+    slash("test")
+    if during == "growth" then host.SetConfig("growDirection", "up") end
+    if fight then
+        WoW.inCombat = true
+        if during == "drag" then ui:DragStop() end
+        said = saidBy(function() slash("adopt") end)
+        H.check(ui:IsPreview() and said:find("/priestly adopt|r runs then", 1, true), "adopt waits: " .. said)
+        H.eq(PriestlyAccountDB.frameAlpha, 0.5, "and has changed nothing yet")
+        WoW.inCombat = false
+        said = saidBy(function() WoW.dispatch("PLAYER_REGEN_ENABLED") settle() end)
+    else
+        said = saidBy(function() slash("adopt") settle() end)
+    end
+    H.check(not ui:IsPreview() and said:find("old settings on every character", 1, true), "then adopts: " .. said)
+    H.eq(PriestlyAccountDB.frameAlpha, 0.7, "the old settings")
+    slash("test off")       -- had the test gone on, its end must not lose them either
+    settle()
+    H.eq(dump(PriestlyAccountDB.pos), dump(OLD), "and the old position, "
+        .. (fight and "in a fight" or "out of combat") .. ", with " .. during)
+end
+for _, during in ipairs({ "nothing", "growth" }) do adopting(during, false) end
+for _, during in ipairs({ "nothing", "growth", "drag" }) do adopting(during, true) end
 login(2)
 
 -- A fight during a test nobody asked to end: it goes on, with what changed in it.
