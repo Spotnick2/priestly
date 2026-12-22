@@ -244,6 +244,31 @@ do
     H.eq(text, "MISS", "once it runs out, MISS and not ?")
     H.eq(colour, string.format("%.2f %.2f %.2f",
         unpack(LibStub("LibGroupBuffs-1.0").UI.STATE_COLOUR.REMEMBERED)), "in the muted colour")
+
+    -- A pet's name isn't unique, so a single cast on one is credited to nobody.
+    -- A Prayer names no target: it reaches the pets with everyone else.
+    for _, form in ipairs({ "SHADOW_SINGLE", "SHADOW_GROUP" }) do
+        setup({ "SHADOW_SINGLE", "SHADOW_GROUP" })
+        Priestly_SetConfig("shadowMode", "always")
+        T.engine.cache, T.engine.castSeen = {}, nil
+        WoW.SetUnit("partypet2", { name = "Water Elemental", guid = "Pet-WE" })
+        hide(); T.UpdateUI()
+        cast = cast + 1
+        local target = form == "SHADOW_SINGLE" and "Water Elemental" or "Priest"
+        WoW.dispatch("UNIT_SPELLCAST_SENT", "player", target, "Cast-" .. cast, H.SPELL[form])
+        WoW.dispatch("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-" .. cast, H.SPELL[form])
+        T.UpdateUI()
+        local listed
+        for _, row in ipairs(T.rows()) do
+            for _, m in ipairs(row._active and row._def.id == "shadow" and row._members or {}) do
+                listed = listed or m.unit == "partypet2"
+            end
+        end
+        H.check(listed, form .. ": the mage's pet is listed")
+        local time = T.BuffRem("partypet2", def)
+        H.eq(time > 0, form == "SHADOW_GROUP", form .. ": whether the pet gets an estimated time")
+        WoW.units.partypet2 = nil
+    end
     WoW.secret, WoW.auraReadsThrow = false, false
 end
 

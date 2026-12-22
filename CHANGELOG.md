@@ -23,7 +23,7 @@
 - Out of combat with buffs hidden, a single-buff click on a row picks someone still on `?` over someone
   whose time is only an estimate, so it moves on from the person you just buffed. A shorter timer from an
   actual reading still goes first. In combat, a row keeps the target it had when the fight started. A
-  member seen dead counts as missing the buff. (#176)
+  member seen dead counts as missing the buff. A single buff cast on a pet gives it no grey timer. (#176)
 
 ### Under the hood
 - Updated the embedded LibGroupBuffs library from r49 to r52. r50 keeps the test window from ever moving

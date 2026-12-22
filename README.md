@@ -149,7 +149,8 @@ Blackrock Spire); there, the grey timers are how Priestly follows what you cast.
 **Where a single-buff click on a row goes while buffs can't be read.** Out of combat it picks someone
 still on `?` over someone whose time is only an estimate, so it moves on from the person you just buffed.
 A shorter timer from an actual reading still goes first. In combat, the row keeps the target it had when
-the fight started.
+the fight started. A single buff you cast on a pet gives it no grey timer, because pet names aren't unique, so
+the row can keep picking that pet: click the others in the member list.
 
 ---
 
