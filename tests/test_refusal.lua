@@ -184,4 +184,67 @@ for _, click in ipairs({
 end
 WoW.secret, WoW.auraReadsThrow = false, false
 
+-- The limits the README gives for that order, and what a member shows once
+-- the time runs out (Codex on #177).
+do
+    local function shadowRow()
+        T.UpdateUI()
+        for _, row in ipairs(T.rows()) do
+            if row._active and row._def.id == "shadow" then return row end
+        end
+    end
+    local function start()
+        setup({ "SHADOW_SINGLE" })
+        Priestly_SetConfig("shadowMode", "always")
+        T.engine:ClearRefusals()
+        T.engine.cache, T.engine.castSeen = {}, nil
+    end
+    local function hide() WoW.secret, WoW.auraReadsThrow = true, true end
+    local function castOn(name)
+        cast = cast + 1
+        WoW.dispatch("UNIT_SPELLCAST_SENT", "player", name, "Cast-" .. cast, H.SPELL.SHADOW_SINGLE)
+        WoW.dispatch("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-" .. cast, H.SPELL.SHADOW_SINGLE)
+    end
+    local function aim(row)
+        T.ui:RowPreClick(row, "LeftButton")
+        return row:GetAttribute("unit1")
+    end
+
+    start(); hide()
+    H.eq(aim(shadowRow()), "player", "before the fight, the row aims at the first member")
+    WoW.inCombat = true
+    castOn("Priest")
+    H.eq(aim(shadowRow()), "player", "in combat it keeps that target, just buffed or not")
+    WoW.inCombat = false
+    H.eq(aim(shadowRow()), "party1", "and after the fight it moves on")
+
+    start()
+    local def = shadowRow()._def
+    T.engine.cache = {}
+    WoW.SetAura("party1", H.NAME.SHADOW_SINGLE, 600, 100, H.SPELL.SHADOW_SINGLE)
+    T.BuffRem("party1", def)        -- the only member ever read
+    hide()
+    castOn("Priest")
+    H.eq(aim(shadowRow()), "party1", "a shorter time from a reading goes before a member on ?")
+
+    start(); hide(); shadowRow()
+    castOn("Warrior")
+    local function shown()
+        local row = shadowRow()
+        T.UpdatePopover(row, row._members, row._def)
+        for _, pr in ipairs(T.popRows()) do
+            if pr._active and pr._unit == "party1" then
+                return pr.timeTxt:GetText(), string.format("%.2f %.2f %.2f", pr.timeTxt:GetTextColor())
+            end
+        end
+    end
+    H.check((shown() or ""):find("%d"), "the member list shows the estimated time: " .. tostring(shown()))
+    WoW.now = WoW.now + 7200
+    local text, colour = shown()
+    H.eq(text, "MISS", "once it runs out, MISS and not ?")
+    H.eq(colour, string.format("%.2f %.2f %.2f",
+        unpack(LibStub("LibGroupBuffs-1.0").UI.STATE_COLOUR.REMEMBERED)), "in the muted colour")
+    WoW.secret, WoW.auraReadsThrow = false, false
+end
+
 H.done("test_refusal")

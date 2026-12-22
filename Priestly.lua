@@ -755,8 +755,9 @@ SlashCmdList["PRIESTLY"] = function(msg)
         DEFAULT_CHAT_FRAME:AddMessage("  ? beside the class icon = spell range unknown")
         DEFAULT_CHAT_FRAME:AddMessage("  Grey timer = estimated from your own cast while buffs can't be read; "
             .. "a dispel can end it sooner")
-        DEFAULT_CHAT_FRAME:AddMessage("  ? instead of a timer = buff state unreadable: nothing to count from, "
-            .. "or the time ran out")
+        DEFAULT_CHAT_FRAME:AddMessage("  ? instead of a timer = buff state unreadable, with nothing to count from")
+        DEFAULT_CHAT_FRAME:AddMessage("  Muted MISS = while buffs can't be read: last seen without it, "
+            .. "or its time ran out")
         -- LAST, and deliberately: the login warning sends people here to copy
         -- these lines, and a default chat frame shows about ten. Printed in
         -- the middle of the dump they scroll off behind the click legend.

@@ -71,9 +71,9 @@ This is the **World of Warcraft: Forever** edition (client 1.60.1, Interface `16
 If a member shows `?`, note where it appears: beside the class icon it means the
 spell's range is unknown, or, once you know the Prayer, that the member is farther than the
 single buff's 30 yards and the Prayer may still reach them; in place of a timer it means the buff
-cannot be read and there is nothing to count from: no earlier reading and no cast of yours, or the
-time ran out and a stronger buff can't be ruled out. These are independent, and neither proves a
-language problem. For a battleground report, include a
+cannot be read and there is nothing to count from: no earlier reading and no cast of yours. A muted
+`MISS` means that, while buffs can't be read, they were last seen without the buff or its time ran out.
+The two `?` are independent, and neither proves a language problem. For a battleground report, include a
 screenshot showing the column, whether you are in combat, whether it recovers afterwards, and the
 spell-name report at the end of `/priestly help` (locale, game build, addon/library versions and
 resolved names).
@@ -144,8 +144,12 @@ without a buff, or whose buff has run out since, is shown in a muted colour.
 counts from your cast, in grey, until the first real reading replaces it. It can be wrong: a dispel can
 end the buff sooner. A remembered timer that would outlast your cast keeps counting down instead. Some
 bosses keep buffs hidden out of combat too until the group leaves the dungeon (Mor Grayhoof in Lower
-Blackrock Spire); there, the grey timers are how Priestly follows what you cast. A single-buff click on the row
-reaches the members still on `?` before it goes back to someone you just buffed.
+Blackrock Spire); there, the grey timers are how Priestly follows what you cast.
+
+**Where a single-buff click on a row goes while buffs can't be read.** Out of combat it picks someone
+still on `?` over someone whose time is only an estimate, so it moves on from the person you just buffed.
+A shorter timer from an actual reading still goes first. In combat, the row keeps the target it had when
+the fight started.
 
 ---
 

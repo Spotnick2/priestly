@@ -20,9 +20,10 @@
   a grey time estimated from your cast, until the first real reading replaces it. A dispel can end it
   sooner. In Lower Blackrock Spire, Mor Grayhoof keeps buffs hidden out of combat too until the group
   leaves, which left Shadow Protection on `?` for the rest of the run. (#176)
-- While buffs are hidden, a single-buff click reaches the members still on `?` before it goes back to
-  someone you just buffed, then goes to whoever runs out first, your own casts counted. A member seen
-  dead counts as missing it. (#176)
+- Out of combat with buffs hidden, a single-buff click on a row picks someone still on `?` over someone
+  whose time is only an estimate, so it moves on from the person you just buffed. A shorter timer from an
+  actual reading still goes first. In combat, a row keeps the target it had when the fight started. A
+  member seen dead counts as missing the buff. (#176)
 
 ### Under the hood
 - Updated the embedded LibGroupBuffs library from r49 to r52. r50 keeps the test window from ever moving
