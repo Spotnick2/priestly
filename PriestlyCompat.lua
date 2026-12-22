@@ -32,7 +32,7 @@ Priestly = Priestly or {}
 -- candle restock buys on (Money, BagRoom, MerchantItemMaxStack: #122), with r50 the test
 -- window never moves the real one (#173), r51 draws the grey timer that
 -- /priestly help explains, and r52 lets a row's click reach a member never read
--- before one just buffed (#176). Keep this equal to the MINOR .pkgmeta pins;
+-- before one just buffed (#176) and cast the single with no candle left (#178). Keep this equal to the MINOR .pkgmeta pins;
 -- tests/test_manifest.lua checks that.
 local NEEDS_MINOR = 52
 
