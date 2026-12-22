@@ -635,6 +635,9 @@ evtFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
         -- Unpark, then the rebuild combat deferred - including a show asked
         -- for while locked down.
         ui:OnCombatEnd()
+        -- Candles spent or looted in the fight reach the clicks now: the rebuild above
+        -- waits 0.2 s, and the next pull may come first (#178).
+        if ui:IsVisible() then ui:RefreshFooter() end
         -- After it: it finishes a drag released in the fight, which saves a position,
         -- and a waiting reset must be the last word (#173).
         local commands = waitingCommands

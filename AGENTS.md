@@ -197,7 +197,8 @@ adoption, or an exception (`n/a`, `excluded`), is recorded there by a Buffy PR. 
 - **Out of candles (#178):** `groupReagentCount` is the recipe's, passed to `GB.UI` as it is. Exactly 0
   makes the left click cast the single buff, even with the skip on and nobody needing it, so no text may
   say that click casts nothing. `nil` (uncertain Fortitude rank, unlearned Prayer, Reagent Economy) changes
-  nothing. `BAG_UPDATE` calls `ui:RefreshFooter()` directly: a fight inherits what the buttons hold.
+  nothing. `BAG_UPDATE` and the end of a fight call `ui:RefreshFooter()` directly: a fight
+  inherits what the buttons hold.
 - `Priestly_OpenConfig` selects the page in place when Settings is already open: `OpenToCategory`
   would drop a change still waiting for Apply. Never call `RegisterGameMenuEscHandler`: it taints
   every Escape press (Buffy #121).

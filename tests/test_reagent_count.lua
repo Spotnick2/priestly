@@ -115,6 +115,24 @@ WoW.dispatch("PLAYER_REGEN_ENABLED")
 WoW.flushTimers()
 H.eq(wired("fort"), H.NAME.FORT_SINGLE, "and the single after it")
 
+-- The next pull can come before the 0.2 s rebuild that follows a fight: no timer flushed.
+local function fight(during)
+    WoW.inCombat = true
+    WoW.dispatch("PLAYER_REGEN_DISABLED")
+    during()
+    WoW.inCombat = false
+    WoW.dispatch("PLAYER_REGEN_ENABLED")
+    WoW.inCombat = true
+    WoW.dispatch("PLAYER_REGEN_DISABLED")
+    local spell = pressed("fort")
+    WoW.inCombat = false
+    WoW.dispatch("PLAYER_REGEN_ENABLED")
+    WoW.flushTimers()
+    return spell
+end
+H.eq(fight(function() bags(HOLY, 5) end), H.NAME.FORT_GROUP, "looted, then pulled again at once: the Prayer")
+H.eq(fight(function() bags(HOLY, 0) end), H.NAME.FORT_SINGLE, "spent, then pulled again at once: the single")
+
 -- What changes while the window is closed, or during a test, is caught up on.
 slash("hide")
 bags(HOLY, 5)
