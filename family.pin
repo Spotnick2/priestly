@@ -1,4 +1,4 @@
 # Buffy's Family/ files this repository carries (Buffy docs/FAMILY.md).
 # Written by Buffy's Tools/family/export.sh: never edit by hand, nor the files it names.
-sha=d27dcbb02583b7d3acd2608a8014d134c6d575fd
+sha=f3780615203c4358c8c526594d79e3e3fffbe1ab
 files=Family/Family.lua Family/Instances.lua Family/Priest.lua Family/Settings.lua Family/ClassSheet.lua Family/InstancePicker.lua

@@ -213,8 +213,8 @@ F.recipes.PRIEST = function(host)
     -- no rank text, and a "Rank 1" entry beside an empty one reads 1 too (r49 checks the
     -- number first): either could be a rank 2, whose candle is another one (Codex P2s on
     -- Wildly #103 and Buffy #146).
-    local function TrustedFortRank()
-        local rank, how = GetPrayerRank()
+    -- From GetPrayerRank's two answers.
+    local function TrustedFortRank(rank, how)
         local byID = 0
         for r, id in ipairs(FORT_RANK_IDS) do
             if KnowsSpell(id) then byID = r end
@@ -225,11 +225,14 @@ F.recipes.PRIEST = function(host)
 
     -- The candles the group Prayers spend. forPurchase (the restock): Fortitude's rank picks
     -- a candle only when it's certain, since Holy Candles bought for a rank 2 are gold spent
-    -- on the wrong one. The footer spends nothing and keeps the read.
+    -- on the wrong one, and reads it live. The footer spends nothing: it keeps the rank as
+    -- C.refresh read it, since every window rebuild lists it and finding a rank walks the
+    -- whole spellbook (Codex on Buffy #160).
+    local g_PrayerRank
     local function CandleItems(forPurchase)
         local items = {}
-        local fortRank = GetPrayerRank()
-        if forPurchase == true then fortRank = TrustedFortRank() end
+        local fortRank = g_PrayerRank
+        if forPurchase == true then fortRank = TrustedFortRank(GetPrayerRank()) end
         local trackFort = host.IsBuffEnabled("fort")
         if trackFort and fortRank == 1 then items[#items + 1] = HOLY_CANDLE_ID end
         -- Only Fortitude's rank picks the candle (rank 1 Holy, rank 2 Sacred). Spirit
@@ -287,14 +290,13 @@ F.recipes.PRIEST = function(host)
     end
     -- How many of the candle this Prayer spends are in the bags, for LibGroupBuffs'
     -- groupReagentCount (r52, Buffy #18): exactly 0 makes the left click cast the single.
-    -- nil = unknown, or none is spent: no change.
+    -- nil = unknown, or none is spent: no change. The library asks several times a rebuild, so
+    -- which candle is C.refresh's work: finding a rank walks the whole spellbook (Wildly #116).
+    local countedCandle = {}
     C.groupReagentCount = function(def)
-        if not def.hasGroup or F.ReagentFree(host) then return nil end
-        local candle = SACRED_CANDLE_ID
-        if def.id == "fort" then
-            candle = ({ HOLY_CANDLE_ID, SACRED_CANDLE_ID })[TrustedFortRank() or 0]
-        end
-        return candle and API.CountItem(candle)
+        local candle = def.hasGroup and countedCandle[def.id]
+        if not candle then return nil end
+        return API.CountItem(candle)
     end
     C.previewFooterItems = function()
         return {
@@ -302,7 +304,14 @@ F.recipes.PRIEST = function(host)
             { itemID = LIGHT_FEATHER_ID, icon = ItemIcon(LIGHT_FEATHER_ID), usedBy = "Levitate" },
         }
     end
-    C.refresh = function() GetPrayerRank() end
+    C.refresh = function()
+        local rank, how = GetPrayerRank()
+        g_PrayerRank = rank
+        countedCandle = {}
+        if F.ReagentFree(host) then return end
+        countedCandle.fort = ({ HOLY_CANDLE_ID, SACRED_CANDLE_ID })[TrustedFortRank(rank, how) or 0]
+        countedCandle.spirit, countedCandle.shadow = SACRED_CANDLE_ID, SACRED_CANDLE_ID
+    end
     C.icon = PRIEST_ICON
     C.enabledKeys = { fort = "trackFort", spirit = "trackSpirit" }
     C.modeKeys = { shadow = "shadowMode" }
