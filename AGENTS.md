@@ -521,6 +521,7 @@ Priestly never calls LibGlass itself. Its repo owns the code, the textures (34 a
   confident `MISS`. Since r51, `UNKNOWN` with time left (basis `"cast"`) is a time estimated from the
   player's own cast, drawn grey and never counted as `HAS` (LibGroupBuffs #155). The library learns the
   cast from the events `refusalFrame` forwards, so they must keep arriving whole.
+  Since r52 a single-buff click aims at a member never read before one with only an estimate (#163 there).
 - **A secret value throws when it is COMPARED or TRUTH-TESTED, not only when it is read.**
   `if updateInfo.isFullUpdate then` raises *"attempt to perform boolean test on field 'isFullUpdate'
   (a secret boolean value)"*; so does `nm == name` on a secret string and `if aura then` on a secret

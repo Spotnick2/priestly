@@ -134,4 +134,54 @@ for _, case in ipairs({
     H.eq(T.GroupStat(row._members, row._def).nEst, 0, case.label .. ": a real reading ends the estimate")
 end
 
+-- With nobody ever read, one member buffed by hand is the only one with a time.
+-- The row's clicks must reach the others, still on "?", before coming back to
+-- them: r51 repeated the cast on the member just buffed (Codex on #177,
+-- LibGroupBuffs #163, fixed in r52).
+for _, click in ipairs({
+    { known = { "SHADOW_SINGLE" }, button = "LeftButton", attribute = "unit1", label = "left click, no Prayer" },
+    { known = { "SHADOW_SINGLE", "SHADOW_GROUP" }, button = "RightButton", attribute = "unit2",
+        label = "right click, Prayer known" },
+}) do
+    for _, order in ipairs({
+        { "player", "party1", "party2", "player" },
+        { "party1", "player", "party2", "party1" },
+        { "party2", "player", "party1", "party2" },
+    }) do
+        setup(click.known)
+        Priestly_SetConfig("shadowMode", "always")
+        T.engine:ClearRefusals()
+        T.engine.cache, T.engine.castSeen = {}, nil
+        WoW.secret, WoW.auraReadsThrow = true, true
+        local function shadowRow()
+            T.UpdateUI()
+            for _, row in ipairs(T.rows()) do
+                if row._active and row._def.id == "shadow" then return row end
+            end
+        end
+        local names = { player = "Priest", party1 = "Warrior", party2 = "Mage" }
+        local function castOn(unit)
+            cast = cast + 1
+            local guid = "Cast-" .. cast
+            WoW.dispatch("UNIT_SPELLCAST_SENT", "player", names[unit], guid, H.SPELL.SHADOW_SINGLE)
+            WoW.dispatch("UNIT_SPELLCAST_SUCCEEDED", "player", guid, H.SPELL.SHADOW_SINGLE)
+            WoW.now = WoW.now + 2
+        end
+        shadowRow()
+        castOn(order[1])
+        local aims = { order[1] }
+        for i = 2, #order do
+            local row = shadowRow()
+            T.ui:RowPreClick(row, click.button)
+            aims[i] = tostring(row:GetAttribute(click.attribute))
+            if not names[aims[i]] then break end
+            castOn(aims[i])
+            T.ui:RowPostClick(row, click.button)
+        end
+        H.eq(table.concat(aims, " "), table.concat(order, " "),
+            click.label .. ": after " .. order[1] .. " by hand, the row reaches the others first")
+    end
+end
+WoW.secret, WoW.auraReadsThrow = false, false
+
 H.done("test_refusal")

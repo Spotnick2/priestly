@@ -144,8 +144,8 @@ without a buff, or whose buff has run out since, is shown in a muted colour.
 counts from your cast, in grey, until the first real reading replaces it. It can be wrong: a dispel can
 end the buff sooner. A remembered timer that would outlast your cast keeps counting down instead. Some
 bosses keep buffs hidden out of combat too until the group leaves the dungeon (Mor Grayhoof in Lower
-Blackrock Spire); there, the grey timers are how Priestly follows what you cast. A single-buff click on the row doesn't pick someone
-still on `?` over a member with a timer, so click their name in the member list instead.
+Blackrock Spire); there, the grey timers are how Priestly follows what you cast. A single-buff click on the row
+reaches the members still on `?` before it goes back to someone you just buffed.
 
 ---
 
