@@ -43,6 +43,7 @@ local function MissingPart()
         return "Family/Family.lua's visibility rules"
     end
     if type(F.PlanRestock) ~= "function" then return "Family/Family.lua's restock planner" end
+    if type(F.ReagentFree) ~= "function" then return "Family/Family.lua's reagent rule" end
     if type(F.instances) ~= "table" then return "Family/Instances.lua" end
     if type(F.recipes.PRIEST) ~= "function" then return "Family/Priest.lua" end
     -- The options pages' files (PriestlyOptions.lua).

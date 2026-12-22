@@ -387,6 +387,9 @@ end)
 partial("an older Family.lua without the planner", nil, "restock planner", function(other, file)
     if file == "Family/Family.lua" then other.family.PlanRestock = nil end
 end)
+partial("an older Family.lua without the reagent rule", nil, "reagent rule", function(other, file)
+    if file == "Family/Family.lua" then other.family.ReagentFree = nil end
+end)
 partial("an older Family.lua without the rules", nil, "visibility rules", function(other, file)
     if file == "Family/Family.lua" then other.family.ShowRule = nil end
 end)
