@@ -19,7 +19,8 @@
 -- Besides the recipes, this file holds the rules every class with modes shares:
 -- F.Mode, F.ShowRule (the engine's isVisible), F.AuraMayReopen (#96) and
 -- F.AuraAction, what an aura change means for the window (#128), and
--- F.PlanRestock, what a vendor visit buys (#130).
+-- F.PlanRestock, what a vendor visit buys (#130). F.ReagentFree says whether the player's
+-- group buffs spend nothing (#18).
 -- ============================================================================
 
 local _, ns = ...
@@ -28,6 +29,21 @@ ns.family = F
 
 F.API = 1
 F.recipes = F.recipes or {}
+
+-- Whether the player's class spells need no vendor reagent: the Reagent Economy perk ("Your
+-- class abilities no longer require reagents purchaseable from vendors"). With it, no reagent
+-- in the bags must not turn the group buff into a single. 1225503 is the perk with that text;
+-- the other seven spells of that name in the client's tables (71542) have none. PortalRoulette
+-- tests all eight too. NOT MEASURED on a character with the perk: that one of them reads as
+-- known (priestly #5). IsPlayerSpell would add nothing: the client's is C_SpellBook.IsSpellKnown,
+-- which KnowsSpell calls (Blizzard_DeprecatedSpellBook, 71542). Restocking doesn't read it yet.
+local REAGENT_ECONOMY_IDS = { 1225503, 1262636, 1262638, 1262643, 1262647, 1262650, 1262654, 1262662 }
+function F.ReagentFree(host)
+    for _, id in ipairs(REAGENT_ECONOMY_IDS) do
+        if host.API.KnowsSpell(id) then return true end
+    end
+    return false
+end
 
 -- ─── The visibility rule every class with modes shares (Mage first) ─────────
 --

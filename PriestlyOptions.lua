@@ -84,6 +84,7 @@ local categories = {}       -- the Settings categories: main, window
 local GROUP_TIP = "What a left click on a buff's row casts once you know its group Prayer. Solo, it "
     .. "casts the single buff, except Shadow Protection, whose longer Prayer it still casts when "
     .. "this setting allows it. A right click casts the single buff.\n"
+    .. "With none of the Prayer's candles in your bags, the left click casts the single buff.\n"
     .. "If you know a Prayer but not its single buff, both clicks cast the Prayer, for a candle, "
     .. "whatever you choose here."
 local MIN_TIP = "With fewer than this, the left click casts the single buff instead, without a candle. "
@@ -96,6 +97,8 @@ local MIN_TIP = "With fewer than this, the left click casts the single buff inst
 local SKIP_TIP = "On: a left click on a buff's row casts the Prayer only when someone is missing the buff or "
     .. "has under 10 minutes of it left. Shadow Protection's 20-minute Prayer is also cast when the group "
     .. "only has the 10-minute single. Off: it recasts whenever you click, for a candle each time.\n"
+    .. "With none of the Prayer's candles in your bags, the click casts the single buff, even when nobody "
+    .. "needs it.\n"
     .. "This covers only the row's own left click. A left click on a member in the list casts on them "
     .. "when they can take the buff, and spends a candle when that cast is the Prayer."
 

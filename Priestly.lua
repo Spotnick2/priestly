@@ -327,6 +327,9 @@ local ui = Priestly.GB.UI({
     -- pick, so a change applies to the next click out of combat.
     buffDuration = function() return Priestly_BuffDuration ~= nil and Priestly_BuffDuration() end,
     groupMin     = function() if Priestly_GroupMin then return Priestly_GroupMin() end end,
+    -- With none of its candles left, that click casts the single buff (LibGroupBuffs
+    -- r52, #178). The library rereads it on RefreshFooter, which BAG_UPDATE calls below.
+    groupReagentCount = PRIEST.groupReagentCount,
     getPos = function()
         if not PriestlyAccountDB then return nil, "PriestlyAccountDB was nil" end
         if not PriestlyAccountDB.pos then return nil, "PriestlyAccountDB.pos was nil" end
@@ -644,6 +647,8 @@ evtFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
         end
 
     elseif event == "BAG_UPDATE" then
+        -- Here and now, never delayed: a fight that starts right after the last candle
+        -- goes keeps whatever the clicks hold (#178).
         if ui:IsVisible() then ui:RefreshFooter() end
 
     elseif event == "MERCHANT_SHOW" then
@@ -722,6 +727,10 @@ SlashCmdList["PRIESTLY"] = function(msg)
             end
             DEFAULT_CHAT_FRAME:AddMessage("  Left-click   " .. left)
             DEFAULT_CHAT_FRAME:AddMessage("  Right-click  single buff first missing person")
+            if min ~= 0 then
+                DEFAULT_CHAT_FRAME:AddMessage("  No candle for a Prayer: left-click casts its single buff, "
+                    .. "even when nobody needs it")
+            end
             local prayerOnly = ns.PrayersWithoutSingle()
             if prayerOnly then
                 DEFAULT_CHAT_FRAME:AddMessage("  " .. prayerOnly .. ": both clicks cast the Prayer, for a candle, "

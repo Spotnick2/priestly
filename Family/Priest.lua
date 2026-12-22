@@ -208,22 +208,28 @@ F.recipes.PRIEST = function(host)
     -- PORTING-TBC-TO-FOREVER.md "Spell ranks").
     local FORT_RANK_IDS = { 21562, 21564 }
 
+    -- Fortitude's rank when it's certain, or nil: the spellbook's text read it ("read") and
+    -- the highest rank known by ID is that same rank. "unranked" answers 1 for a Prayer with
+    -- no rank text, and a "Rank 1" entry beside an empty one reads 1 too (r49 checks the
+    -- number first): either could be a rank 2, whose candle is another one (Codex P2s on
+    -- Wildly #103 and Buffy #146).
+    local function TrustedFortRank()
+        local rank, how = GetPrayerRank()
+        local byID = 0
+        for r, id in ipairs(FORT_RANK_IDS) do
+            if KnowsSpell(id) then byID = r end
+        end
+        if how ~= "read" or rank ~= byID then return nil end
+        return rank
+    end
+
     -- The candles the group Prayers spend. forPurchase (the restock): Fortitude's rank picks
-    -- a candle only when the spellbook's text read it ("read") and the highest rank known by
-    -- ID is that same rank. "unranked" answers 1 for a Prayer with no rank text, and a
-    -- "Rank 1" entry beside an empty one reads 1 too (r49 checks the number first): either
-    -- could be a rank 2, and Holy Candles bought for it are gold spent on the wrong candle
-    -- (Codex P2s on Wildly #103 and Buffy #146). The footer spends nothing and keeps the read.
+    -- a candle only when it's certain, since Holy Candles bought for a rank 2 are gold spent
+    -- on the wrong one. The footer spends nothing and keeps the read.
     local function CandleItems(forPurchase)
         local items = {}
-        local fortRank, how = GetPrayerRank()
-        if forPurchase == true then
-            local byID = 0
-            for r, id in ipairs(FORT_RANK_IDS) do
-                if KnowsSpell(id) then byID = r end
-            end
-            if how ~= "read" or fortRank ~= byID then fortRank = nil end
-        end
+        local fortRank = GetPrayerRank()
+        if forPurchase == true then fortRank = TrustedFortRank() end
         local trackFort = host.IsBuffEnabled("fort")
         if trackFort and fortRank == 1 then items[#items + 1] = HOLY_CANDLE_ID end
         -- Only Fortitude's rank picks the candle (rank 1 Holy, rank 2 Sacred). Spirit
@@ -278,6 +284,17 @@ F.recipes.PRIEST = function(host)
     -- generically.
     C.groupReagent = function()
         return { name = "candle", icon = ItemIcon(SACRED_CANDLE_ID), note = "Holy or Sacred, by Prayer and rank" }
+    end
+    -- How many of the candle this Prayer spends are in the bags, for LibGroupBuffs'
+    -- groupReagentCount (r52, Buffy #18): exactly 0 makes the left click cast the single.
+    -- nil = unknown, or none is spent: no change.
+    C.groupReagentCount = function(def)
+        if not def.hasGroup or F.ReagentFree(host) then return nil end
+        local candle = SACRED_CANDLE_ID
+        if def.id == "fort" then
+            candle = ({ HOLY_CANDLE_ID, SACRED_CANDLE_ID })[TrustedFortRank() or 0]
+        end
+        return candle and API.CountItem(candle)
     end
     C.previewFooterItems = function()
         return {

@@ -23,6 +23,7 @@ local function setup(known)
     Priestly_EnsureDefaults()
     PriestlyAccountDB.shadowMode = "never"
     H.TeachSpells(known)
+    WoW.itemCounts = { [17028] = 20, [17029] = 20 }     -- without candles: test_reagent_count.lua
     T.RefreshSpellData()
 
     WoW.SetUnit("player", { name = "Karuzo Elegia", guid = "P0", class = "PRIEST" })

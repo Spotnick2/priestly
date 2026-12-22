@@ -14,6 +14,12 @@
   `/priestly test off`, or any other `/priestly` command, returns to your own group. It opens outside
   combat only; ended in combat, it closes after the fight. A command
   that shows, hides or resets the window waits until then too. (#121, #173)
+- **Out of candles, the left click casts the single buff** instead of a Prayer the game refuses. The row's
+  tooltip says why. That click casts even when nobody needs the buff, with "Skip unnecessary group
+  recasts" on too, and the Prayer is back as soon as you have its candle again. In combat, the button
+  keeps the spell it held when the fight started. Priestly keeps the Prayer when it can't tell which
+  candle your rank of Prayer of Fortitude uses, when you don't know the single buff, or if you have the
+  Reagent Economy perk. (#178)
 
 ### Changed
 - **A grey timer instead of `?` after your own cast.** While the game hides buffs, a buff you cast shows
@@ -27,7 +33,8 @@
 
 ### Under the hood
 - Updated the embedded LibGroupBuffs library from r49 to r52. r50 keeps the test window from ever moving
-  your real one (#173), r51 brings the grey timer, and r52 its click order (#176).
+  your real one (#173), r51 brings the grey timer, and r52 its click order (#176)
+  and the single buff when you're out of candles (#178).
 
 Checked in offline tests, not yet in game.
 

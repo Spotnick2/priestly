@@ -31,7 +31,7 @@ This is the **World of Warcraft: Forever** edition (client 1.60.1, Interface `16
   targeting.
 * **You decide when a candle is spent** — let left-click cast the Prayer whenever you click, only
   when enough members need it (you set how many), or never, as long as you know the single-target
-  spell to cast instead. It can also skip a Prayer nobody needs.
+  spell to cast instead. It can also skip a Prayer nobody needs. Out of candles, it casts the single buff.
 * **Works before you have the Prayers** — while you only know the single-target spells, left-click
   simply buffs whoever needs it. Nothing is wired to a spell you do not have.
 * **Per-member popover** — mouse over a row for the full list with range indicators and per-person
@@ -101,6 +101,12 @@ twice as long, and a Prayer whose single buff you don't know. **Options > AddOns
   Protection's Prayer is also cast when everyone who has the buff has the shorter single. It covers
   only the row's own left click: a click on a member in the popover casts on them when they can take
   the buff, and spends a candle when that cast is the Prayer.
+
+**Out of candles**, the left click casts the single buff, and the row's tooltip says why. It casts even
+when nobody needs the buff, with *Skip unnecessary group recasts* on too, and the Prayer is back as soon
+as you have its candle again. In combat, the button keeps the spell it held when the fight started.
+Priestly keeps the Prayer when it can't tell which candle your rank of Prayer of Fortitude uses, when you
+don't know the single buff, or if you have the Reagent Economy perk (not checked in game yet).
 
 Right-click casts the single buff. If you know a Prayer but not its single buff, both clicks cast the
 Prayer, for a candle, whatever you choose under *Group Prayers*. In combat, a change reaches the

@@ -320,6 +320,7 @@ settle()
 login(2)
 slash("test")
 WoW.Know(H.SPELL.SPIRIT_GROUP, H.NAME.SPIRIT_GROUP, "Rank 1")
+WoW.itemCounts[17029] = 5
 WoW.dispatch("SPELLS_CHANGED")
 slash("test off")
 settle()

@@ -194,6 +194,10 @@ adoption, or an exception (`n/a`, `excluded`), is recorded there by a Buffy PR. 
   `Priestly.lua` passes them to `GB.UI` as `buffDuration` (covers only the row's own left click) and
   `groupMin` (covers the popover too). Neither choice holds back a Prayer known without its single
   buff; `ns.PrayersWithoutSingle()` names those for the page's note and `/priestly help`.
+- **Out of candles (#178):** `groupReagentCount` is the recipe's, passed to `GB.UI` as it is. Exactly 0
+  makes the left click cast the single buff, even with the skip on and nobody needing it, so no text may
+  say that click casts nothing. `nil` (uncertain Fortitude rank, unlearned Prayer, Reagent Economy) changes
+  nothing. `BAG_UPDATE` calls `ui:RefreshFooter()` directly: a fight inherits what the buttons hold.
 - `Priestly_OpenConfig` selects the page in place when Settings is already open: `OpenToCategory`
   would drop a change still waiting for Apply. Never call `RegisterGameMenuEscHandler`: it taints
   every Escape press (Buffy #121).
