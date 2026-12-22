@@ -29,10 +29,12 @@ Priestly = Priestly or {}
 -- window asks its host what a group's left click may cast (buffDuration,
 -- groupMin: #162), and r48 is where "who needs it" counts anybody on this
 -- client, which gives no range for a group spell. r49 has the vendor facts the
--- candle restock buys on (Money, BagRoom, MerchantItemMaxStack: #122), and with r50 the test
--- window never moves the real one (#173). Keep this
--- equal to the MINOR .pkgmeta pins; tests/test_manifest.lua checks that.
-local NEEDS_MINOR = 50
+-- candle restock buys on (Money, BagRoom, MerchantItemMaxStack: #122), with r50 the test
+-- window never moves the real one (#173), r51 draws the grey timer that
+-- /priestly help explains, and r52 lets a row's click reach a member never read
+-- before one just buffed (#176). Keep this equal to the MINOR .pkgmeta pins;
+-- tests/test_manifest.lua checks that.
+local NEEDS_MINOR = 52
 
 -- Priestly's own record of the events this client rejected, for
 -- `/dump Priestly.eventFailures`. The library also keeps it, as

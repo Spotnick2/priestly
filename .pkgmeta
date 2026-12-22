@@ -21,7 +21,7 @@ externals:
     tag: r13
   Libs/LibGroupBuffs-1.0:
     url: https://github.com/Spotnick2/LibGroupBuffs
-    tag: r50
+    tag: r52
 
 manual-changelog:
   filename: CHANGELOG.md
