@@ -31,9 +31,10 @@ This is the **World of Warcraft: Forever** edition (client 1.60.1, Interface `16
   targeting.
 * **You decide when a candle is spent** — let left-click cast the Prayer whenever you click, only
   when enough members need it (you set how many), or never, as long as you know the single-target
-  spell to cast instead. It can also skip a Prayer nobody needs. Out of candles, it casts the single buff.
+  spell to cast instead. It can also skip a Prayer nobody needs. Out of candles, it casts the single buff
+  if you know it (the exceptions are under "What a left click casts").
 * **Low-level members get a rank they can take** — the single buff is cast at the highest rank you know
-  that lands on them.
+  that should land on them. Prayers are still cast at your highest rank.
 * **See who is dead or revived** — a row counts the living, the dead and the offline apart, and in
   combat its right click goes to someone who died and was revived (not checked in game yet).
 * **Works before you have the Prayers** — while you only know the single-target spells, left-click
@@ -52,7 +53,8 @@ This is the **World of Warcraft: Forever** edition (client 1.60.1, Interface `16
   only inside instances you pick, under "Edit instances" in the options. Set to "when someone has
   it", a window that closed itself for lack of rows comes back when someone gets Shadow Protection,
   or when the fight ends if it happens in combat. A window you closed yourself stays closed. While
-  buffs can't be read, as at a boss pull, the row stays as it was, unless you cast it yourself.
+  buffs can't be read, as at a boss pull, the row stays as it was when Priestly could last read them. If
+  you cast it yourself meanwhile, the row appears: at once outside combat, or after the fight.
   You can also have it always show in battlegrounds.
 * **Window controls** — minimize without closing, lock its position, adjust size and opacity, choose
   which side the member popover opens on and whether the window grows down or up.
@@ -115,7 +117,8 @@ Priestly keeps the Prayer when it can't tell which candle your rank of Prayer of
 don't know the single buff, or if you have the Reagent Economy perk (not checked in game yet).
 
 **Low-level members.** A single buff is cast at the highest rank you know that the member can take: up to 10
-levels above theirs, the classic limit. When only members too low for the Prayer are missing the buff, the
+levels above theirs, the classic limit. If Priestly can't read their level, it casts your highest rank, as
+Prayers always do. When only members too low for the Prayer are missing the buff, the
 left click casts the single buff on one of them within range, without a candle. If that's so when a fight
 starts, it stays on that member until the fight ends. With all of them out of range, it can still cast the
 Prayer, for a candle, though everyone else has it; with *Skip unnecessary group recasts* on, it casts
@@ -151,9 +154,10 @@ come and go: *Down* (the default) keeps the top, *Up* keeps the bottom.
 
 `/priestly test` previews the window with five full groups, and `/priestly test 8` with eight, so you can
 size it before a raid, even when you're alone. Its members are invented and clicks cast nothing. It
-can't be dragged: `/priestly test off`, or any other `/priestly` command, brings back your own group's
-window, which you can place. The test opens only outside combat. If you end it during a fight, it
-closes when the fight ends. A command that shows, hides or resets the window waits until then too.
+can't be dragged: `/priestly test off` brings back your own group's window, which you can place, and
+outside combat so does any other `/priestly` command. The test opens only outside combat. During a fight,
+`/priestly test off` or a command about the real window, such as `show`, `hide`, `reset` or `adopt`, takes
+effect when the fight ends; `help`, `pos` and `config` work at once and leave the test open.
 
 **Row colours:** green = everyone has it · yellow = some missing · red = nobody has it ·
 grey `?` = buff state cannot be read right now (the client hides aura data during combat; Priestly
@@ -212,8 +216,10 @@ durations from live auras and relearns them when the game's interface version ch
 missing from the Shadow Protection list, please report its in-game name.
 
 Buying candles, the options pages, the left-click choices, *Always show in battlegrounds*, *Window
-growth*, `/priestly test`, the ranks for low-level members and the right click on someone revived are
-checked in Priestly's offline tests only, not yet in the game. Please report anything that looks wrong.
+growth*, `/priestly test`, the ranks for low-level members, the right click on someone revived and how
+Shadow Protection's row behaves at a boss pull are checked in Priestly's offline tests only, not yet in
+the game with Priestly. The exact level limit for a rank isn't checked either. Please report anything
+that looks wrong.
 
 Forever can hide aura data during combat. When it does, Priestly uses its last observation and
 shows `?` if no reliable reading is available. Window movement, closing and minimize/restore
