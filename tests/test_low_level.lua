@@ -87,6 +87,13 @@ setup({ 21 }, true)
 spell, unit = pressed("fort", "LeftButton")
 H.eq(spell, 1245, "left click, only a level 21 missing it: the single buff, no candle")
 H.eq(unit, "party1", "on them")
+-- Only while they are within the single buff's range: one far away doesn't hold the Prayer off.
+WoW.range.party1 = false
+H.eq(pressed("fort", "LeftButton"), H.NAME.FORT_GROUP, "out of range: the Prayer, for a candle")
+Priestly_SetConfig("buffDuration", true)
+H.eq(pressed("fort", "LeftButton"), nil, "with needless recasts skipped: nothing")
+WoW.range.party1 = true
+H.eq(pressed("fort", "LeftButton"), 1245, "back in range: the single buff again")
 setup({ 60, 21 }, true)
 spell, unit = pressed("fort", "LeftButton")
 H.eq(spell, H.NAME.FORT_GROUP, "somebody high enough misses it too: the Prayer")

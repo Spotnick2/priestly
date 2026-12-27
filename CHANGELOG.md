@@ -23,8 +23,10 @@
 - **Low-level players get a rank they can take.** Priestly used to cast your highest rank on everyone,
   and the game refused it with "Target is too low level". The single buff is now cast at the highest
   rank you know that lands on that player. When only low-level players are missing a buff, the left
-  click casts the single buff on one of them, without a candle; if that's so when a fight starts, it
-  stays on that player until the fight ends. A player too low for every rank you know shows `LOW` and
+  click casts the single buff on one of them within range, without a candle; if that's so when a fight
+  starts, it stays on that player until the fight ends. With all of them out of range, it can still cast
+  the Prayer, for a candle, though everyone else has it; with "Skip unnecessary group recasts" on, it
+  casts nothing then. A player too low for every rank you know shows `LOW` and
   isn't counted as missing. The limit Priestly uses is the classic one, a rank up to 10 levels above
   the player. (#180)
 - **Rebuff someone revived in combat with a right click.** When a player in a row's group dies and comes

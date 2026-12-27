@@ -116,8 +116,10 @@ don't know the single buff, or if you have the Reagent Economy perk (not checked
 
 **Low-level members.** A single buff is cast at the highest rank you know that the member can take: up to 10
 levels above theirs, the classic limit. When only members too low for the Prayer are missing the buff, the
-left click casts the single buff on one of them, without a candle. If that's so when a fight starts, it
-stays on that member until the fight ends. A member too low for every rank you know shows `LOW` and isn't
+left click casts the single buff on one of them within range, without a candle. If that's so when a fight
+starts, it stays on that member until the fight ends. With all of them out of range, it can still cast the
+Prayer, for a candle, though everyone else has it; with *Skip unnecessary group recasts* on, it casts
+nothing then. A member too low for every rank you know shows `LOW` and isn't
 counted as missing.
 
 Right-click casts the single buff. If you know a Prayer but not its single buff, both clicks cast the

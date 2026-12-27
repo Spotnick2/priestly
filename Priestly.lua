@@ -757,7 +757,7 @@ SlashCmdList["PRIESTLY"] = function(msg)
                     .. "if you know it, even when nobody needs it")
             end
             DEFAULT_CHAT_FRAME:AddMessage("  Only low-level members missing it: left-click casts the single buff "
-                .. "on one of them")
+                .. "on one of them within range")
             local prayerOnly = ns.PrayersWithoutSingle()
             if prayerOnly then
                 DEFAULT_CHAT_FRAME:AddMessage("  " .. prayerOnly .. ": both clicks cast the Prayer, for a candle, "
