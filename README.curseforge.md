@@ -20,8 +20,9 @@ click anyone to buff them.
 
 ## One click to rebuff
 
-In a group, left-click casts the group Prayer once you know it; until then, or when you're out of
-candles, it casts the single-target spell. When only low-level players are missing the buff, it casts
+In a group, left-click casts the group Prayer once you know it; until then it casts the single-target
+spell. It also does when Priestly is sure you're out of the Prayer's candles and you know the
+single-target spell. When only low-level players are missing the buff, it casts
 that on one of them within range, at a rank they can take. You can also have it cast the Prayer only
 when enough members need it, or never. Right-click casts the single-target spell: on someone missing the buff, or
 when everyone has it, on whoever's runs out first. If you know a Prayer but not its single-target
@@ -42,8 +43,9 @@ to a number you set. That is off until you turn it on, and not checked in game y
 
 ## New in v2.4.0
 
-- **Out of candles? Left-click casts the single buff** instead of a Prayer the game refuses, and goes back
-  to the Prayer once you have its candle again.
+- **Out of candles? Left-click casts the single buff**, if you know it, instead of a Prayer the game
+  refuses, and goes back to the Prayer once you have its candle again. It keeps the Prayer if you have the
+  Reagent Economy perk, or if Priestly can't tell which candle your Prayer of Fortitude uses.
 - **Low-level players get a rank they can take**, instead of "Target is too low level". Someone too low for
   every rank you know shows `LOW`.
 - **See who is dead.** The number on a row counts who is without the buff: the living in red, the dead in

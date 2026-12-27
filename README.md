@@ -31,7 +31,8 @@ This is the **World of Warcraft: Forever** edition (client 1.60.1, Interface `16
   targeting.
 * **You decide when a candle is spent** — let left-click cast the Prayer whenever you click, only
   when enough members need it (you set how many), or never, as long as you know the single-target
-  spell to cast instead. It can also skip a Prayer nobody needs. Out of candles, it casts the single buff.
+  spell to cast instead. It can also skip a Prayer nobody needs. Out of candles, it casts the single buff
+  if you know it (the exceptions are under "What a left click casts").
 * **Low-level members get a rank they can take** — the single buff is cast at the highest rank you know
   that lands on them.
 * **See who is dead or revived** — a row counts the living, the dead and the offline apart, and in
@@ -151,9 +152,10 @@ come and go: *Down* (the default) keeps the top, *Up* keeps the bottom.
 
 `/priestly test` previews the window with five full groups, and `/priestly test 8` with eight, so you can
 size it before a raid, even when you're alone. Its members are invented and clicks cast nothing. It
-can't be dragged: `/priestly test off`, or any other `/priestly` command, brings back your own group's
-window, which you can place. The test opens only outside combat. If you end it during a fight, it
-closes when the fight ends. A command that shows, hides or resets the window waits until then too.
+can't be dragged: `/priestly test off` brings back your own group's window, which you can place, and
+outside combat so does any other `/priestly` command. The test opens only outside combat. During a fight,
+`/priestly test off` or a command about the real window, such as `show`, `hide`, `reset` or `adopt`, takes
+effect when the fight ends; `help`, `pos` and `config` work at once and leave the test open.
 
 **Row colours:** green = everyone has it · yellow = some missing · red = nobody has it ·
 grey `?` = buff state cannot be read right now (the client hides aura data during combat; Priestly

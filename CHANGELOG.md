@@ -39,9 +39,10 @@
   place. Until now neither was guaranteed. The window opens where you left it. (#120)
 - **`/priestly test` shows the window with five full groups**, or eight with `/priestly test 8`, so you
   can see how much room it needs before a raid, even alone. Nobody in it is real and its rows cast
-  nothing. `/priestly test off`, or any other `/priestly` command, returns to your own group. It opens
-  outside combat only; ended in combat, it closes after the fight. A command that shows, hides or
-  resets the window waits until then too. (#121, #173)
+  nothing. `/priestly test off` returns to your own group, and outside combat so does any other
+  `/priestly` command. The test opens outside combat only. In combat, `/priestly test off` or a command
+  about the real window, such as `show`, `hide`, `reset` or `adopt`, takes effect after the fight; `help`,
+  `pos` and `config` work at once and leave the test open. (#121, #173)
 
 ### Changed
 - **A grey timer instead of `?` after your own cast.** While the game hides buffs, a buff you cast shows
