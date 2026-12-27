@@ -20,9 +20,10 @@ click anyone to buff them.
 
 ## One click to rebuff
 
-In a group, left-click casts the group Prayer once you know it; until then it buffs someone who
-needs the single-target spell. You can also have it cast the Prayer only when enough members need
-it, or never. Right-click casts the single-target spell: on someone missing the buff, or
+In a group, left-click casts the group Prayer once you know it; until then, or when you're out of
+candles, it casts the single-target spell. When only low-level players are missing the buff, it casts
+that on one of them within range, at a rank they can take. You can also have it cast the Prayer only
+when enough members need it, or never. Right-click casts the single-target spell: on someone missing the buff, or
 when everyone has it, on whoever's runs out first. If you know a Prayer but not its single-target
 spell, both clicks cast the Prayer, for a candle, even if you chose never. No targeting, nothing
 wired to a spell you don't have yet.
@@ -37,24 +38,26 @@ own when someone gets it.
 
 A counter for each candle your Prayers use, Holy and Sacred, and Light Feathers once you know
 Levitate, so you notice before you run out. Priestly can also buy the candles for you at a vendor, up
-to a number you set. That is off until you turn it on.
+to a number you set. That is off until you turn it on, and not checked in game yet.
 
-## New in v2.3.0
+## New in v2.4.0
 
-- **Left-click now casts the group Prayer every time you click in a group**, for a candle each, even
-  when everyone has the buff. You can have it skip a Prayer nobody needs, cast it only when enough
-  members need it, or never cast it. Solo, it casts the single buff, except for Shadow Protection.
-  If you don't know a Prayer's single buff, the Prayer is cast in these cases too, for a candle,
-  because there's nothing to cast instead.
-- **Priestly can buy your candles at a vendor**, if you turn it on. While Buffy is loaded, it buys
-  nothing. Not checked in game yet.
-- New options pages, with a searchable list of instances for Shadow Protection. Your settings are kept.
-- Picking The Deadmines, The Stockade, The Temple of Atal'Hakkar, Krol'Dok Stronghold or Shaper's
-  Terrace for Shadow Protection did nothing. Priestly now recognizes them, and the list works in
-  every game language.
-- Once you knew a Prayer, the member list couldn't tell who was in range. It now shows who is within
-  the single buff's 30 yards.
-- On a character that isn't a Priest, Priestly does nothing.
+- **Out of candles? Left-click casts the single buff** instead of a Prayer the game refuses, and goes back
+  to the Prayer once you have its candle again.
+- **Low-level players get a rank they can take**, instead of "Target is too low level". Someone too low for
+  every rank you know shows `LOW`.
+- **See who is dead.** The number on a row counts who is without the buff: the living in red, the dead in
+  grey, the offline in white.
+- **Someone was revived in the middle of a fight? Right-click the row** to rebuff them. Hunters and pets are
+  left out. Not checked in game yet.
+- **Shadow Protection no longer pops up at a boss pull** when nobody has it, in the "when detected" mode. Not
+  checked at a boss pull yet.
+- **A grey timer after your own cast** while the game hides buffs, where there used to be a `?`. It's an
+  estimate, until the buff can be read again.
+- Shadow Protection can always show in battlegrounds, if you turn that on.
+- Choose whether the window grows down or up as rows come and go.
+- **`/priestly test`** shows the window with five full groups, or eight with `/priestly test 8`, so you can
+  size it before a raid.
 
 ## Getting started
 

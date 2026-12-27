@@ -212,8 +212,10 @@ durations from live auras and relearns them when the game's interface version ch
 missing from the Shadow Protection list, please report its in-game name.
 
 Buying candles, the options pages, the left-click choices, *Always show in battlegrounds*, *Window
-growth*, `/priestly test`, the ranks for low-level members and the right click on someone revived are
-checked in Priestly's offline tests only, not yet in the game. Please report anything that looks wrong.
+growth*, `/priestly test`, the ranks for low-level members, the right click on someone revived and how
+Shadow Protection's row behaves at a boss pull are checked in Priestly's offline tests only, not yet in
+the game with Priestly. The exact level limit for a rank isn't checked either. Please report anything
+that looks wrong.
 
 Forever can hide aura data during combat. When it does, Priestly uses its last observation and
 shows `?` if no reliable reading is available. Window movement, closing and minimize/restore
