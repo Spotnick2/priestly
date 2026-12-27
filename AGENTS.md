@@ -178,6 +178,11 @@ adoption, or an exception (`n/a`, `excluded`), is recorded there by a Buffy PR. 
   `showReagents` would otherwise change something no Priestly control can change back. A new setting
   goes in both `DEFAULTS` and `SUPPORTED`; the test compares them.
 - `ReadAura` and `WantsOpen` are late-bound to `ns.engine` and `ns.vis`, which `Priestly.lua` sets.
+- `BuffRem` and `ScheduleRefresh` are late-bound too (#180, Buffy #163): what detect mode reads, so it knows
+  the priest's own cast while the client hides buffs, and the rebuild when that cast's estimate ends. A
+  refused read keeps the last readable answer. `Priestly_OnConfigChanged` calls the rule's
+  `ForgetDetected(key)` first, with every key, and `refusalFrame` acts on `F.CastAction` after
+  `ui:RefusalEvent`, through `AskToReopen` as `UNIT_AURA` does.
 - `UnknownInstance` words the message about an unlisted instance; the shared rule decides when.
 - It refuses to start, naming what's missing in one chat line, without any of the six files, the
   shared rules, or recipe interface 1. The config, the options pages and the addon then stop at
@@ -527,6 +532,11 @@ Priestly never calls LibGlass itself. Its repo owns the code, the textures (34 a
   player's own cast, drawn grey and never counted as `HAS` (LibGroupBuffs #155). The library learns the
   cast from the events `refusalFrame` forwards, so they must keep arriving whole.
   Since r52 a single-buff click aims at a member never read before one with only an estimate (#163 there).
+- **What a button carries can be a spell ID** (r54, LibGroupBuffs #169): a lower rank for a low-level
+  member, from the recipe's `snglRanks`. Compare names through `engine:SpellLabel`. The stub's default
+  level is 60, so a test about low levels sets them (#180).
+- **Someone revived in combat** (r55, LibGroupBuffs #166) takes the row's right click through the library's
+  secure snippets; `unit2` and `spell2` don't change. Whether that works in a real fight is unmeasured.
 - **A secret value throws when it is COMPARED or TRUTH-TESTED, not only when it is read.**
   `if updateInfo.isFullUpdate then` raises *"attempt to perform boolean test on field 'isFullUpdate'
   (a secret boolean value)"*; so does `nm == name` on a secret string and `if aura then` on a secret

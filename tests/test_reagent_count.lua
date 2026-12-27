@@ -187,7 +187,7 @@ local function help(config)
     slash("help")
     return table.concat(WoW.messages, " | ", before + 1, #WoW.messages)
 end
-local LINE = "No candle for a Prayer: left-click casts its single buff, even when nobody needs it"
+local LINE = "No candle for a Prayer: left-click casts its single buff, if you know it, even when nobody needs it"
 H.check(help():find(LINE, 1, true), "help says what happens without a candle")
 H.check(help({ buffDuration = true }):find(LINE, 1, true), "with the skip on too")
 H.check(not help({ groupMode = "never" }):find(LINE, 1, true), "but not under single buffs only")

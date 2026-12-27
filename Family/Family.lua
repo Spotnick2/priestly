@@ -17,8 +17,9 @@
 -- they are added without breaking anything, so F.API doesn't change for them.
 --
 -- Besides the recipes, this file holds the rules every class with modes shares:
--- F.Mode, F.ShowRule (the engine's isVisible), F.AuraMayReopen (#96) and
--- F.AuraAction, what an aura change means for the window (#128), and
+-- F.Mode, F.ShowRule (the engine's isVisible), F.AuraMayReopen (#96),
+-- F.AuraAction, what an aura change means for the window (#128), F.CastAction,
+-- what the player's own cast means for a hidden one (#163), and
 -- F.PlanRestock, what a vendor visit buys (#130). F.ReagentFree says whether the player's
 -- group buffs spend nothing (#18).
 -- ============================================================================
@@ -53,8 +54,15 @@ end
 --   host.WantsOpen()             its visibility controller's WantsOpen
 --   host.UnknownInstance(name, mapID)   says, in the host's own words, that an
 --                                instance isn't in the list (optional)
--- Both functions below are pure rules over those: no state but the rule's own
--- set of instances already reported, and no saved write.
+--   host.BuffRem(unit, def)      its engine's BuffRem (optional, #163), read instead of
+--                                ReadAura: it knows the player's own cast while the
+--                                reads are closed, and what the rule reads reaches the
+--                                engine's memory of that member
+--   host.ScheduleRefresh()       its window's ScheduleRefresh (optional, with BuffRem):
+--                                asked for when a cast's estimate that alone shows a row ends
+-- The functions below are rules over those, with no saved write. A ShowRule keeps
+-- of its own the instances already reported, each detect-mode buff's last readable
+-- answer, and when a cast's estimate ends (#163).
 
 local MODES = { always = true, detect = true, instance = true }
 
@@ -72,23 +80,127 @@ local function Mode(host, C, def)
 end
 F.Mode = Mode
 
--- Does this unit carry the buff? A read the client refuses (combat aura
--- secrecy) counts as yes: it isn't evidence that nobody has it. Before the
--- engine has resolved the names (spells not refreshed yet), nothing matches.
-local function Detected(host, unit, names)
-    if not names then return false end
-    local state = host.ReadAura(unit, names)
-    return state == "HAS" or state == "BLOCKED"
+-- Does this unit carry the buff? "yes", "no", or, when the client refuses the
+-- read, which is evidence of neither (#163), "blocked", or "cast" and the seconds left
+-- where the host knows of the player's own cast on them since the reads closed. Before
+-- the engine has resolved the names (spells not refreshed yet), nothing matches.
+--
+-- Through BuffRem, an absence that hides the row is also the engine's: with a row hidden
+-- nothing else reads its members, and a longer buff remembered from before would win over
+-- a new cast (Codex on #165).
+local function Detected(host, unit, def)
+    if not def.names then return "no" end
+    if host.BuffRem then
+        local rem, _, state, _, basis = host.BuffRem(unit, def)
+        if basis == "live" then return state == "HAS" and "yes" or "no" end
+        if basis == "cast" then return "cast", rem end
+        return "blocked"
+    end
+    local state = host.ReadAura(unit, def.names)
+    if state == "HAS" then return "yes" end
+    return state == "BLOCKED" and "blocked" or "no"
+end
+
+-- A unit's GUID, or nil when it has none or the client hides it.
+local function Guid(unit)
+    local ok, guid = pcall(function()
+        local g = UnitGUID(unit)
+        if type(g) == "string" and g ~= "" then return g end
+    end)
+    return ok and guid or nil
+end
+
+-- The other people in these groups, as a set of GUIDs: who an answer was about.
+local function Others(groups, ord)
+    local out, me, pet = {}, Guid("player"), Guid("pet")
+    for _, group in ipairs(ord) do
+        for _, member in ipairs(groups[group] or {}) do
+            local guid = Guid(member.unit)
+            if guid and guid ~= me and guid ~= pet then out[guid] = true end
+        end
+    end
+    return out
+end
+
+-- Detect mode over the whole group (#163). A boss encounter closes the aura reads just
+-- before the lockdown, so a rebuild in between used to find everybody "detected" and
+-- showed rows nobody needed for the whole fight. A refused read says nothing new: with
+-- nobody seen carrying the buff and somebody unreadable, the last readable answer
+-- stands. It stands across a zone change (a ghost released outside a raid is still
+-- in that fight), but not for another group: with other people around and none of
+-- those it was about, there is no answer. With no answer, the row shows, as ever.
+--   last[def.id] = { shown = true or false, others = who it was about }
+-- Also returned: the seconds left on the player's longest cast on a member nobody can
+-- read, nil without one. It isn't a readable answer, so everybody is still looked at.
+local function DetectedInGroup(host, def, groups, ord, last)
+    groups, ord = groups or {}, ord or {}
+    local blocked, read, cast = false, false, nil
+    for _, group in ipairs(ord) do
+        for _, member in ipairs(groups[group] or {}) do
+            local seen, rem = Detected(host, member.unit, def)
+            if seen == "yes" then
+                last[def.id] = { shown = true, others = Others(groups, ord) }
+                return true
+            end
+            if seen == "cast" then cast = math.max(cast or 0, rem) end
+            blocked = blocked or seen == "blocked" or seen == "cast"
+            read = true
+        end
+    end
+    if not def.names or not read then return false end
+    if not blocked then
+        last[def.id] = { shown = false, others = Others(groups, ord) }
+        return false
+    end
+    local answer = last[def.id]
+    if not answer then return true end
+    local others = Others(groups, ord)
+    if next(others) == nil then return answer.shown, cast end
+    for guid in pairs(others) do
+        if answer.others[guid] then return answer.shown, cast end
+    end
+    last[def.id] = nil
+    return true
 end
 
 -- The engine's isVisible for class C: always, when detected on the group, or in
 -- the instances ticked for it; in a battleground too for a buff in C.bgKeys whose
 -- setting is on. Each call builds a rule with its own set of
--- reported instances, so two hosts (Buffy and a standalone) never share it.
+-- reported instances and its own last answers, so two hosts (Buffy and a
+-- standalone) never share them.
+--
+-- The second value returned, forget(key), is for the host's settings: the mode key that
+-- changed. A mode switched away and back in combat gets no rebuild in between, so the
+-- rule alone would never see it (Codex on #165). Any other key does nothing.
 function F.ShowRule(host, C)
-    local reported = {}
+    local reported, last, ending = {}, {}, {}
+
+    -- A cast's estimate ends with no event, and it was all that showed the row: ask for a
+    -- rebuild then (Codex on #165). One timer per buff; a longer cast since gets the next
+    -- one from that rebuild. In combat the refresh changes no row, and the fight's end
+    -- rebuilds.
+    local function RecheckIn(id, rem)
+        if not host.ScheduleRefresh then return end
+        local due = GetTime() + rem
+        if ending[id] and ending[id] <= due then return end
+        ending[id] = due
+        C_Timer.After(rem, function()
+            if ending[id] ~= due then return end
+            ending[id] = nil
+            host.ScheduleRefresh()
+        end)
+    end
+
+    local function forget(key)
+        for id, modeKey in pairs(C.modeKeys or {}) do
+            if modeKey == key then last[id] = nil end
+        end
+    end
+
     return function(def, groups, ord)
         local mode = Mode(host, C, def)
+        -- Another mode reads no aura: an answer from before it is too old to keep.
+        if mode ~= "detect" then last[def.id], ending[def.id] = nil, nil end
         if mode == nil or mode == "always" then return true end
         -- A buff the class may show in every battleground (C.bgKeys: the Priest's
         -- Shadow Protection), whatever its mode, when the host stores that setting
@@ -99,12 +211,10 @@ function F.ShowRule(host, C)
             if kind == "pvp" then return true end
         end
         if mode == "detect" then
-            for _, group in ipairs(ord or {}) do
-                for _, member in ipairs((groups and groups[group]) or {}) do
-                    if Detected(host, member.unit, def.names) then return true end
-                end
-            end
-            return false
+            local shown, cast = DetectedInGroup(host, def, groups, ord, last)
+            if shown or not cast then return shown end
+            RecheckIn(def.id, cast)
+            return true
         end
         -- Outdoors GetInstanceInfo names the continent, so the kind decides.
         local name, kind, _, _, _, _, _, mapID = GetInstanceInfo()
@@ -130,7 +240,13 @@ function F.ShowRule(host, C)
         end
         local saved = host.Get(def.id .. "Instances")
         return type(saved) == "table" and saved[entry.key] == true
-    end
+    end, forget
+end
+
+-- A learned, enabled buff in detect mode.
+local function Detecting(host, C, def)
+    return (def.hasSingle or def.hasGroup) and Mode(host, C, def) == "detect"
+        and host.IsBuffEnabled(def.id)
 end
 
 -- Could this aura change reopen a window that closed itself for want of rows
@@ -139,7 +255,8 @@ end
 -- give the window a row, and an updated or removed aura can't be named, so the
 -- engine passes every one as relevant: on a hidden window that still WantsOpen,
 -- each would be a full rebuild. A manual close or no group stops it before any
--- aura is read. In combat the host latches and asks again after the fight.
+-- aura is read. In combat the host latches and asks again after the fight. A read
+-- the client refuses gives no row either: the rule keeps its last answer (#163).
 -- A recipe without C.reopenForAura (Druid) has nothing to reopen for, and
 -- neither the host's visibility nor its aura read is called.
 --
@@ -149,10 +266,9 @@ end
 local function MayReopen(host, C, unit)
     if not C.reopenForAura or not host.WantsOpen() then return false end
     for _, def in ipairs(C.defs) do
-        if (def.hasSingle or def.hasGroup) and Mode(host, C, def) == "detect"
-            and host.IsBuffEnabled(def.id)
-            and (unit == nil or Detected(host, unit, def.names)) then
-            return true
+        if Detecting(host, C, def) then
+            local seen = unit ~= nil and Detected(host, unit, def)
+            if unit == nil or seen == "yes" or seen == "cast" then return true end
         end
     end
     return false
@@ -179,6 +295,26 @@ function F.AuraAction(host, C, unit, visible, inCombat)
         return MayReopen(host, C, nil) and "latch" or nil
     end
     return F.AuraMayReopen(host, C, unit) and "reopen" or nil
+end
+
+-- What a spell that succeeded (UNIT_SPELLCAST_SUCCEEDED's unit and spell ID) means for a
+-- hidden window (#163, Codex on #165). With the aura reads closed, the player's own cast of
+-- a detect-mode buff is the only sign of it: the aura's own event can come before the
+-- cast's, or never. The host gives the event to ui:RefusalEvent first, which is what the
+-- rebuild then finds. Same answers as F.AuraAction, without "refresh": the library
+-- refreshes a visible window itself. Reads no aura; a payload the client hides says nothing.
+function F.CastAction(host, C, unit, spellID, visible, inCombat)
+    if visible or not C.reopenForAura then return nil end
+    local ok, name = pcall(function()
+        return unit == "player" and host.API.SpellName(spellID) or nil
+    end)
+    if not ok or not name then return nil end
+    for _, def in ipairs(C.defs) do
+        if (def.sngl == name or def.grp == name) and Detecting(host, C, def) then
+            return host.WantsOpen() and (inCombat and "latch" or "reopen") or nil
+        end
+    end
+    return nil
 end
 
 -- ─── What a vendor visit buys (#130) ────────────────────────────────────────

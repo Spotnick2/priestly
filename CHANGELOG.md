@@ -20,21 +20,48 @@
   keeps the spell it held when the fight started. Priestly keeps the Prayer when it can't tell which
   candle your rank of Prayer of Fortitude uses, when you don't know the single buff, or if you have the
   Reagent Economy perk. (#178)
+- **Low-level players get a rank they can take.** Priestly used to cast your highest rank on everyone,
+  and the game refused it with "Target is too low level". The single buff is now cast at the highest
+  rank you know that lands on that player. When only low-level players are missing a buff, the left
+  click casts the single buff on one of them, without a candle; if that's so when a fight starts, it
+  stays on that player until the fight ends. A player too low for every rank you know shows `LOW` and
+  isn't counted as missing. The limit Priestly uses is the classic one, a rank up to 10 levels above
+  the player. (#180)
+- **Rebuff someone revived in combat with a right click.** When a player in a row's group dies and comes
+  back during the fight, the row's right click casts the single buff on them, up to two clicks per
+  revival in case the first doesn't land. With several players revived, each gets a first click before
+  anyone gets a second. The row's tooltip names who is next. After that, the right click goes back to the
+  player set before the fight. Hunters are left out, since Feign Death could look like a death, and so
+  are pets. *Not checked in game yet.* (#180)
 
 ### Changed
+- **See who is dead and who needs a buff.** The number beside a row's icon is now split by colour: red for
+  alive and missing the buff, muted red when Priestly only remembers it from before, grey for dead,
+  white for offline. A row where everybody is dead says `DEAD`. In combat, the row's tooltip says who
+  is dead and who was revived. (#180)
 - **A grey timer instead of `?` after your own cast.** While the game hides buffs, a buff you cast shows
   a grey time estimated from your cast, until the first real reading replaces it. A dispel can end it
   sooner. In Lower Blackrock Spire, Mor Grayhoof keeps buffs hidden out of combat too until the group
   leaves, which left Shadow Protection on `?` for the rest of the run. (#176)
 - Out of combat with buffs hidden, a single-buff click on a row picks someone still on `?` over someone
   whose time is only an estimate, so it moves on from the person you just buffed. A shorter timer from an
-  actual reading still goes first. In combat, a row keeps the target it had when the fight started. A
+  actual reading still goes first. In combat, a row keeps the target it had when the fight started, except
+  for the right click on someone revived (above). A
   member seen dead counts as missing the buff. A single buff cast on a pet gives it no grey timer. (#176)
 
+### Fixed
+- **Shadow Protection set to "When detected on a group member" no longer shows up at a boss pull** when
+  nobody has it. The game hides buffs as a boss fight begins, and Priestly took a hidden buff for a
+  detected one, so the row sat on `MISS` or `?` for the whole fight. It now keeps what it last saw:
+  hidden stays hidden, shown stays shown. If you cast Shadow Protection yourself while buffs are hidden,
+  its row still shows, with the grey timer. After a `/reload` in the middle of a fight Priestly has seen
+  nothing yet, so the row shows as before. (#180)
+
 ### Under the hood
-- Updated the embedded LibGroupBuffs library from r49 to r52. r50 keeps the test window from ever moving
+- Updated the embedded LibGroupBuffs library from r49 to r55. r50 keeps the test window from ever moving
   your real one (#173), r51 brings the grey timer, and r52 its click order (#176)
-  and the single buff when you're out of candles (#178).
+  and the single buff when you're out of candles (#178). r53 to r55 bring the dead and revived members
+  and the ranks for low-level players (#180).
 
 Checked in offline tests, not yet in game.
 

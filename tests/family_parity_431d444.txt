@@ -635,6 +635,7 @@
     frameScale = 1
     learnedDurations = {
       Power Word: Fortitude = 1800
+      Shadow Protection = 600
       interface = "16001"
     }
     lockFrame = false
@@ -954,6 +955,7 @@
     frameScale = 1
     learnedDurations = {
       Power Word: Fortitude = 1800
+      Shadow Protection = 600
       interface = "16001"
     }
     lockFrame = false

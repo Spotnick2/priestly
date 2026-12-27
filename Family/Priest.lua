@@ -106,6 +106,9 @@ F.recipes.PRIEST = function(host)
     local C = {}
     local function KnowsSpell(...) return API.KnowsSpell(...) end
     local function ItemIcon(...) return API.ItemIcon(...) end
+    -- snglRanks, grpRanks: each rank's { spell ID, level }, lowest first (SpellLevels, build
+    -- 71619). LibGroupBuffs r54 casts the highest known rank that lands on a low-level member
+    -- (LibGroupBuffs #169); an older one ignores them.
     local DEFS = {
         {
             id          = "fort",
@@ -115,6 +118,8 @@ F.recipes.PRIEST = function(host)
             sngl        = "Power Word: Fortitude",
             fallbackIcon= "Interface\\Icons\\Spell_Holy_WordFortitude",
             duration    = 3600,
+            snglRanks   = { { 1243, 1 }, { 1244, 12 }, { 1245, 24 }, { 2791, 36 }, { 10937, 48 }, { 10938, 60 } },
+            grpRanks    = { { 21562, 48 }, { 21564, 60 } },
         },
         {
             id          = "spirit",
@@ -124,6 +129,8 @@ F.recipes.PRIEST = function(host)
             sngl        = "Divine Spirit",
             fallbackIcon= "Interface\\Icons\\Spell_Holy_PrayerOfSpirit",
             duration    = 3600,
+            snglRanks   = { { 14752, 30 }, { 14818, 40 }, { 14819, 50 }, { 27841, 60 } },
+            grpRanks    = { { 27681, 60 } },
         },
         {
             id          = "shadow",
@@ -133,6 +140,8 @@ F.recipes.PRIEST = function(host)
             sngl        = "Shadow Protection",
             fallbackIcon= "Interface\\Icons\\Spell_Holy_PrayerOfShadowProtection",
             duration    = 600,
+            snglRanks   = { { 976, 30 }, { 10957, 42 }, { 10958, 56 } },
+            grpRanks    = { { 27683, 56 } },
             -- Prayer of Shadow Protection lasts 20 minutes, twice the single's 10
             -- (tooltips and SpellDuration at 71346): the only family buff whose
             -- group form outlasts its single, so the only one LibGroupBuffs
