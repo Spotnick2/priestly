@@ -46,14 +46,14 @@ to a number you set. That is off until you turn it on, and not checked in game y
 - **Out of candles? Left-click casts the single buff**, if you know it, instead of a Prayer the game
   refuses, and goes back to the Prayer once you have its candle again. It keeps the Prayer if you have the
   Reagent Economy perk, or if Priestly can't tell which candle your Prayer of Fortitude uses.
-- **Low-level players get a rank they can take**, instead of "Target is too low level". Someone too low for
-  every rank you know shows `LOW`.
+- **Low-level players get a rank of the single buff they can take**, when Priestly can read their level.
+  Someone too low for every rank you know shows `LOW`. Prayers are still cast at your highest rank.
 - **See who is dead.** The number on a row counts who is without the buff: the living in red, the dead in
   grey, the offline in white.
 - **Someone was revived in the middle of a fight? Right-click the row** to rebuff them. Hunters and pets are
   left out. Not checked in game yet.
-- **Shadow Protection no longer pops up at a boss pull** when nobody has it, in the "when detected" mode. Not
-  checked at a boss pull yet.
+- **Shadow Protection no longer pops up at a boss pull** in the "when detected" mode, if Priestly had read
+  before the pull that nobody has it. Not checked at a boss pull yet.
 - **A grey timer after your own cast** while the game hides buffs, where there used to be a `?`. It's an
   estimate, until the buff can be read again.
 - Shadow Protection can always show in battlegrounds, if you turn that on.

@@ -34,7 +34,7 @@ This is the **World of Warcraft: Forever** edition (client 1.60.1, Interface `16
   spell to cast instead. It can also skip a Prayer nobody needs. Out of candles, it casts the single buff
   if you know it (the exceptions are under "What a left click casts").
 * **Low-level members get a rank they can take** — the single buff is cast at the highest rank you know
-  that lands on them.
+  that should land on them. Prayers are still cast at your highest rank.
 * **See who is dead or revived** — a row counts the living, the dead and the offline apart, and in
   combat its right click goes to someone who died and was revived (not checked in game yet).
 * **Works before you have the Prayers** — while you only know the single-target spells, left-click
@@ -53,7 +53,8 @@ This is the **World of Warcraft: Forever** edition (client 1.60.1, Interface `16
   only inside instances you pick, under "Edit instances" in the options. Set to "when someone has
   it", a window that closed itself for lack of rows comes back when someone gets Shadow Protection,
   or when the fight ends if it happens in combat. A window you closed yourself stays closed. While
-  buffs can't be read, as at a boss pull, the row stays as it was, unless you cast it yourself.
+  buffs can't be read, as at a boss pull, the row stays as it was when Priestly could last read them. If
+  you cast it yourself meanwhile, the row appears: at once outside combat, or after the fight.
   You can also have it always show in battlegrounds.
 * **Window controls** — minimize without closing, lock its position, adjust size and opacity, choose
   which side the member popover opens on and whether the window grows down or up.
@@ -116,7 +117,8 @@ Priestly keeps the Prayer when it can't tell which candle your rank of Prayer of
 don't know the single buff, or if you have the Reagent Economy perk (not checked in game yet).
 
 **Low-level members.** A single buff is cast at the highest rank you know that the member can take: up to 10
-levels above theirs, the classic limit. When only members too low for the Prayer are missing the buff, the
+levels above theirs, the classic limit. If Priestly can't read their level, it casts your highest rank, as
+Prayers always do. When only members too low for the Prayer are missing the buff, the
 left click casts the single buff on one of them within range, without a candle. If that's so when a fight
 starts, it stays on that member until the fight ends. With all of them out of range, it can still cast the
 Prayer, for a candle, though everyone else has it; with *Skip unnecessary group recasts* on, it casts

@@ -3,8 +3,8 @@
 ## v2.4.0 - 2026-12-27
 
 ### Different after you update
-- **Out of candles, the left click casts the single buff** instead of a Prayer the game refuses. The row's
-  tooltip says why. That click casts even when nobody needs the buff, with "Skip unnecessary group
+- **Out of candles, the left click casts the single buff**, if you know it, instead of a Prayer the game
+  refuses. The row's tooltip says why. That click casts even when nobody needs the buff, with "Skip unnecessary group
   recasts" on too, and the Prayer is back as soon as you have its candle again. In combat, the button
   keeps the spell it held when the fight started. Priestly keeps the Prayer when it can't tell which
   candle your rank of Prayer of Fortitude uses, when you don't know the single buff, or if you have the
@@ -18,9 +18,10 @@
 - Your settings are kept.
 
 ### Added
-- **Low-level players get a rank they can take.** Priestly used to cast your highest rank on everyone,
-  and the game refused it with "Target is too low level". The single buff is now cast at the highest
-  rank you know that lands on that player. A player too low for every rank you know shows `LOW` and
+- **Low-level players get a rank of the single buff they can take.** Priestly used to cast your highest rank
+  on everyone, and the game refused it with "Target is too low level". The single buff is now cast at the
+  highest rank you know that should land on that player, when Priestly can read their level. Prayers are
+  still cast at your highest rank. A player too low for every rank you know shows `LOW` and
   isn't counted as missing. The limit Priestly uses is the classic one, a rank up to 10 levels above
   the player; the exact limit isn't checked in game yet. (#180)
 - **Rebuff someone revived in combat with a right click.** When a player in a row's group dies and comes
@@ -59,8 +60,9 @@
 - **Shadow Protection set to "When detected on a group member" no longer shows up at a boss pull** when
   nobody has it. The game hides buffs as a boss fight begins, and Priestly took a hidden buff for a
   detected one, so the row sat on `MISS` or `?` for the whole fight. It now keeps what it last saw:
-  hidden stays hidden, shown stays shown. If you cast Shadow Protection yourself while buffs are hidden,
-  its row still shows, with the grey timer. If somebody else casts it a moment before the pull, or while
+  if it had read that nobody has the buff, the row stays hidden; if somebody had it, the row stays. If you
+  cast Shadow Protection yourself while buffs are hidden, its row still appears, with the grey timer: at
+  once outside combat, or after the fight. If somebody else casts it a moment before the pull, or while
   you keep the window closed, the row may only appear once buffs can be read again. After a `/reload` in
   the middle of a fight Priestly has seen nothing yet, so the row shows as before. *Not checked at a
   boss pull yet.* (#180)
