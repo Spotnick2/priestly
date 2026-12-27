@@ -26,8 +26,9 @@ if not chunk then
 end
 chunk()
 
--- A priest, at the level cap of this beta.
-WoW.SetPlayerDefaults({ name = "Priestly Testcase", class = "PRIEST", level = 20 })
+-- A priest of 60. A unit set without a level gets this one, so every rank lands on it: a
+-- test about low-level members gives them theirs (LibGroupBuffs r54, #180).
+WoW.SetPlayerDefaults({ name = "Priestly Testcase", class = "PRIEST", level = 60 })
 
 ------------------------------------------------------------
 -- The Encounter Journal

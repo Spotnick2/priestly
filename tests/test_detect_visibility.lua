@@ -234,4 +234,162 @@ H.eq(reopens, 0, "and never asks it to open again")
 T.ui.ScheduleRefresh, T.ui.Open = realRefresh, realAsk
 settle()
 
+------------------------------------------------------------
+-- A read the client refuses isn't a detection (#180, Buffy #163)
+--
+-- A boss pull closes the aura reads just before the lockdown. The rebuild in
+-- between took a refused read for the buff and showed a Shadow Protection row
+-- nobody needed for the whole fight. Ported from Buffy's test (5319415).
+------------------------------------------------------------
+
+local function shadowRow()
+    for _, r in ipairs(T.rows()) do
+        if r._active and r._def.id == "shadow" then return true end
+    end
+    return false
+end
+local function readsClosed(closed) WoW.secret, WoW.auraReadsThrow = closed, closed end
+-- A party of two in detect mode, with nothing remembered from the case before.
+-- `only`: Shadow Protection is the one tracked buff, so without it there is no window.
+local function party(only, before)
+    WoW.reset()
+    WoW.inCombat = false
+    readsClosed(false)
+    T.CloseUI(false)
+    T.engine.cache, T.engine.castSeen = {}, nil
+    PriestlyAccountDB, PriestlyDB = nil, nil
+    Priestly_EnsureDefaults()
+    Priestly_SetConfig("trackFort", not only)
+    Priestly_SetConfig("trackSpirit", not only)
+    Priestly_SetConfig("shadowMode", "always")      -- away and back: the rule forgets
+    Priestly_SetConfig("shadowMode", "detect")
+    H.TeachSpells({ "FORT_SINGLE", "SPIRIT_SINGLE", "SHADOW_SINGLE" })
+    WoW.SetUnit("player", { name = "Karuzo Elegia", guid = "P0", class = "PRIEST" })
+    WoW.SetUnit("party1", { name = "Sten Thornbeard", guid = "P1", class = "WARRIOR" })
+    WoW.groupMembers = 2
+    if before then before() end
+    WoW.dispatch("PLAYER_LOGIN")
+    WoW.dispatch("GROUP_ROSTER_UPDATE")
+    WoW.flushTimers(1)
+end
+-- The priest's own cast, as the client reports it, with no aura event.
+local casts = 0
+local function cast(key)
+    casts = casts + 1
+    WoW.dispatch("UNIT_SPELLCAST_SENT", "player", "Sten Thornbeard", "Own-" .. casts, H.SPELL[key])
+    WoW.dispatch("UNIT_SPELLCAST_SUCCEEDED", "player", "Own-" .. casts, H.SPELL[key])
+end
+local function fightEnds()
+    WoW.inCombat = false
+    WoW.dispatch("PLAYER_REGEN_ENABLED")
+    WoW.flushTimers(1)
+end
+
+party()
+H.eq(shadowRow(), false, "nobody has Shadow Protection: no row")
+readsClosed(true)
+T.UpdateUI()
+H.eq(shadowRow(), false, "a boss pull closes the reads before the lockdown: still no row")
+WoW.inCombat = true
+WoW.dispatch("UNIT_AURA", "party1", { updatedAuraInstanceIDs = { 1 } })
+WoW.flushTimers(1)
+fightEnds()
+H.eq(shadowRow(), false, "after the fight, reads still closed: still no row")
+cast("SHADOW_SINGLE")
+WoW.flushTimers(1)
+H.eq(shadowRow(), true, "the priest's own cast meanwhile gives it a row")
+
+party(false, function() WoW.SetAura("party1", "Shadow Protection", 600, 600) end)
+H.eq(shadowRow(), true, "a member has it: a row")
+readsClosed(true)
+T.UpdateUI()
+H.eq(shadowRow(), true, "the reads close: the row stays")
+readsClosed(false)
+WoW.ClearAuras("party1")
+T.UpdateUI()
+H.eq(shadowRow(), false, "readable again, and gone: no row")
+
+party(false, function() readsClosed(true) end)
+H.eq(shadowRow(), true, "never read, as after a /reload in the fight: a row, as before")
+
+-- A dispelled Prayer doesn't outlive a shorter single cast after it, and the row goes
+-- when that cast's estimate ends, which no event announces.
+party(false, function() WoW.SetAura("party1", "Prayer of Shadow Protection", 1200, 1200) end)
+H.eq(shadowRow(), true, "the Prayer on a member: a row")
+WoW.ClearAuras("party1")
+T.UpdateUI()
+H.eq(shadowRow(), false, "dispelled: no row")
+readsClosed(true)
+cast("SHADOW_SINGLE")
+WoW.flushTimers(1)
+H.eq(shadowRow(), true, "a single cast after the dispel: a row")
+WoW.flushTimers(700)
+WoW.flushTimers(1)
+H.eq(shadowRow(), false, "its estimate over: no row, with no event")
+
+-- A window that closed itself for want of rows comes back for the priest's own cast.
+party(true)
+H.eq(T.ui:IsVisible(), false, "only Shadow Protection tracked and nobody has it: hidden")
+readsClosed(true)
+cast("FORT_SINGLE")
+WoW.flushTimers(1)
+H.eq(T.ui:IsVisible(), false, "another spell doesn't bring it back")
+cast("SHADOW_SINGLE")
+WoW.flushTimers(1)
+H.eq(T.ui:IsVisible(), true, "the priest's own Shadow Protection does")
+
+party(true)
+readsClosed(true)
+WoW.inCombat = true
+cast("SHADOW_SINGLE")
+WoW.flushTimers(1)
+H.eq(T.ui:IsVisible(), false, "cast in combat: still hidden")
+fightEnds()
+H.eq(T.ui:IsVisible(), true, "and back after the fight")
+H.eq(#WoW.combatWrites, 0, "with no secure write in combat")
+
+party(true)
+T.CloseUI(true)
+readsClosed(true)
+cast("SHADOW_SINGLE")
+WoW.flushTimers(1)
+H.eq(T.ui:IsVisible(), false, "a window the player closed stays closed")
+
+-- Somebody else's Shadow Protection, read as it lands on a hidden window's group, isn't
+-- lost when a pull closes the reads before the rebuild it asked for (our review of #180).
+party(true)
+H.eq(T.ui:IsVisible(), false, "hidden, nobody has it")
+WoW.SetAura("party1", "Shadow Protection", 600, 600)
+WoW.dispatch("UNIT_AURA", "party1", { updatedAuraInstanceIDs = { 3 } })
+readsClosed(true)
+WoW.flushTimers(1)
+H.eq(T.ui:IsVisible(), true, "gained just before the pull: the window opens")
+H.eq(shadowRow(), true, "with its row")
+
+-- During a test the cast asks nothing; the end rebuilds the real window.
+party(true)
+readsClosed(true)
+SlashCmdList["PRIESTLY"]("test")
+local asks, realOpening = 0, T.ui.Open
+T.ui.Open = function(...) asks = asks + 1; return realOpening(...) end
+cast("SHADOW_SINGLE")
+WoW.flushTimers(1)
+T.ui.Open = realOpening
+H.eq(asks, 0, "a cast during a test leaves the test window alone")
+SlashCmdList["PRIESTLY"]("test off")
+WoW.flushTimers(1)
+H.eq(shadowRow(), true, "and its row is there once the test ends")
+
+-- Detect, Always, Detect in combat: no rebuild in between, so the setting itself must
+-- drop the old answer.
+party()
+H.eq(shadowRow(), false, "nobody has it: no row")
+readsClosed(true)
+WoW.inCombat = true
+Priestly_SetConfig("shadowMode", "always")
+Priestly_SetConfig("shadowMode", "detect")
+fightEnds()
+H.eq(shadowRow(), true, "the mode changed and back: the old answer is gone")
+readsClosed(false)
+
 H.done("test_detect_visibility")

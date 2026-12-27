@@ -62,8 +62,10 @@ local MAX_MEMBERS = 8
 
 -- When Shadow Protection shows: always, when somebody has it, or in the
 -- instances ticked for it (Family/Family.lua). Built once, because it remembers
--- which unknown instances it has reported.
-local IsVisible = F.ShowRule(host, PRIEST)
+-- which unknown instances it has reported and, in detect mode, who last had the
+-- buff: a read the client refuses, as at a boss pull, keeps that answer (#180).
+-- ForgetDetected(key) drops it when that setting changes.
+local IsVisible, ForgetDetected = F.ShowRule(host, PRIEST)
 
 local engine = Priestly.GB.Engine({
     defs       = DEFS,
@@ -286,6 +288,8 @@ end
 -- for the rest of the session. Cheap, as that hook asks: the latch returns on
 -- the first line once anything has been said.
 function Priestly_OnConfigChanged(key)
+    -- Every key, before anything can return: the rule keeps to its own.
+    ForgetDetected(key)
     if key == "trackFort" or key == "trackSpirit" then WarnAboutSpells() end
 end
 
@@ -387,7 +391,29 @@ ns.vis = vis     -- the recipe's reopen gate asks it first (PriestlyFamily.lua)
 -- arguments. A world buff can't simply be listed as covering Fortitude: a high
 -- enough rank of Fortitude beats it, so only the client's refusal says.
 local refusalFrame = CreateFrame("Frame")
-refusalFrame:SetScript("OnEvent", function(_, event, ...) ui:RefusalEvent(event, ...) end)
+
+-- Something may have given a hidden window a row: ask the policy now, or, in combat,
+-- once after the fight. The latch is Priestly's own, and only PLAYER_REGEN_ENABLED
+-- clears it. `action` is F.AuraAction's or F.CastAction's; nil asks nothing.
+local auraVisibilityPending = false
+local function AskToReopen(action)
+    if action == "latch" then
+        auraVisibilityPending = true
+    elseif action == "reopen" then
+        vis:ContentChanged()
+    end
+end
+
+refusalFrame:SetScript("OnEvent", function(_, event, ...)
+    ui:RefusalEvent(event, ...)
+    -- While the client hides buffs, the priest's own cast is the only sign of Shadow
+    -- Protection (#180, Buffy #163). After the library, which has just learned of the
+    -- cast; it refreshes a visible window itself. A test's end rebuilds the real one.
+    if event == "UNIT_SPELLCAST_SUCCEEDED" and not preview then
+        local unit, _, spellID = ...
+        AskToReopen(F.CastAction(host, PRIEST, unit, spellID, ui:IsVisible(), InCombatLockdown()))
+    end
+end)
 
 -- ─── Global hooks for PriestlyConfig.lua and PriestlyOptions.lua ────────────────────────────────────
 
@@ -522,9 +548,7 @@ end
 -- What to do is Buffy's shared decision (F.AuraAction, Buffy #128): refresh a
 -- shown window, ask again for a hidden one when a learned, enabled, detect-mode
 -- buff is now on the unit whose aura changed, or, in combat, where nothing can
--- be read, remember to ask once after the fight. The latch is Priestly's own,
--- and only PLAYER_REGEN_ENABLED clears it.
-local auraVisibilityPending = false
+-- be read, remember to ask once after the fight (AskToReopen, above).
 
 evtFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
     if event == "PLAYER_LOGIN" then
@@ -589,10 +613,8 @@ evtFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
             local action = F.AuraAction(host, PRIEST, arg1, ui:IsVisible(), InCombatLockdown())
             if action == "refresh" then
                 ui:ScheduleRefresh()
-            elseif action == "latch" then
-                auraVisibilityPending = true
-            elseif action == "reopen" then
-                vis:ContentChanged()
+            else
+                AskToReopen(action)
             end
         end
 
@@ -732,8 +754,10 @@ SlashCmdList["PRIESTLY"] = function(msg)
             DEFAULT_CHAT_FRAME:AddMessage("  Right-click  single buff first missing person")
             if min ~= 0 then
                 DEFAULT_CHAT_FRAME:AddMessage("  No candle for a Prayer: left-click casts its single buff, "
-                    .. "even when nobody needs it")
+                    .. "if you know it, even when nobody needs it")
             end
+            DEFAULT_CHAT_FRAME:AddMessage("  Only low-level members missing it: left-click casts the single buff "
+                .. "on one of them within range")
             local prayerOnly = ns.PrayersWithoutSingle()
             if prayerOnly then
                 DEFAULT_CHAT_FRAME:AddMessage("  " .. prayerOnly .. ": both clicks cast the Prayer, for a candle, "
@@ -743,6 +767,9 @@ SlashCmdList["PRIESTLY"] = function(msg)
             DEFAULT_CHAT_FRAME:AddMessage("  Left-click   buff the first person missing it")
             DEFAULT_CHAT_FRAME:AddMessage("  Right-click  same (no group Prayer known yet)")
         end
+        DEFAULT_CHAT_FRAME:AddMessage("  Low level    single buffs are cast at the highest rank the person can take")
+        DEFAULT_CHAT_FRAME:AddMessage("  In combat    right-click goes first to someone who died and was revived, "
+            .. "not hunters or pets")
         DEFAULT_CHAT_FRAME:AddMessage("  Mouseover    open per-member popover")
         DEFAULT_CHAT_FRAME:AddMessage("  Header -/+   minimize/restore (this session; waits for combat to end)")
         local vendor = "candles are not bought for you (you can turn it on in the options)"
@@ -770,6 +797,9 @@ SlashCmdList["PRIESTLY"] = function(msg)
         DEFAULT_CHAT_FRAME:AddMessage("  ? instead of a timer = buff state unreadable, with nothing to count from")
         DEFAULT_CHAT_FRAME:AddMessage("  Muted MISS = while buffs can't be read: last seen without it, "
             .. "or its time ran out")
+        DEFAULT_CHAT_FRAME:AddMessage("  Number on a row = without the buff: red alive, muted red last seen without it, "
+            .. "grey dead, white offline")
+        DEFAULT_CHAT_FRAME:AddMessage("  LOW = too low level for every rank you know; DEAD = dead without the buff")
         -- LAST, and deliberately: the login warning sends people here to copy
         -- these lines, and a default chat frame shows about ten. Printed in
         -- the middle of the dump they scroll off behind the click legend.

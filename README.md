@@ -32,6 +32,10 @@ This is the **World of Warcraft: Forever** edition (client 1.60.1, Interface `16
 * **You decide when a candle is spent** — let left-click cast the Prayer whenever you click, only
   when enough members need it (you set how many), or never, as long as you know the single-target
   spell to cast instead. It can also skip a Prayer nobody needs. Out of candles, it casts the single buff.
+* **Low-level members get a rank they can take** — the single buff is cast at the highest rank you know
+  that lands on them.
+* **See who is dead or revived** — a row counts the living, the dead and the offline apart, and in
+  combat its right click goes to someone who died and was revived (not checked in game yet).
 * **Works before you have the Prayers** — while you only know the single-target spells, left-click
   simply buffs whoever needs it. Nothing is wired to a spell you do not have.
 * **Per-member popover** — mouse over a row for the full list with range indicators and per-person
@@ -47,7 +51,8 @@ This is the **World of Warcraft: Forever** edition (client 1.60.1, Interface `16
 * **Shadow Protection when it counts** — always, only when someone in the group already has it, or
   only inside instances you pick, under "Edit instances" in the options. Set to "when someone has
   it", a window that closed itself for lack of rows comes back when someone gets Shadow Protection,
-  or when the fight ends if it happens in combat. A window you closed yourself stays closed.
+  or when the fight ends if it happens in combat. A window you closed yourself stays closed. While
+  buffs can't be read, as at a boss pull, the row stays as it was, unless you cast it yourself.
   You can also have it always show in battlegrounds.
 * **Window controls** — minimize without closing, lock its position, adjust size and opacity, choose
   which side the member popover opens on and whether the window grows down or up.
@@ -73,6 +78,7 @@ spell's range is unknown, or, once you know the Prayer, that the member is farth
 single buff's 30 yards and the Prayer may still reach them; in place of a timer it means the buff
 cannot be read and there is nothing to count from: no earlier reading and no cast of yours. A muted
 `MISS` means that, while buffs can't be read, they were last seen without the buff or its time ran out.
+`LOW` means they are too low level for every rank you know, and `DEAD` that they are dead without the buff.
 The two `?` are independent, and neither proves a language problem. For a battleground report, include a
 screenshot showing the column, whether you are in combat, whether it recovers afterwards, and the
 spell-name report at the end of `/priestly help` (locale, game build, addon/library versions and
@@ -107,6 +113,14 @@ when nobody needs the buff, with *Skip unnecessary group recasts* on too, and th
 as you have its candle again. In combat, the button keeps the spell it held when the fight started.
 Priestly keeps the Prayer when it can't tell which candle your rank of Prayer of Fortitude uses, when you
 don't know the single buff, or if you have the Reagent Economy perk (not checked in game yet).
+
+**Low-level members.** A single buff is cast at the highest rank you know that the member can take: up to 10
+levels above theirs, the classic limit. When only members too low for the Prayer are missing the buff, the
+left click casts the single buff on one of them within range, without a candle. If that's so when a fight
+starts, it stays on that member until the fight ends. With all of them out of range, it can still cast the
+Prayer, for a candle, though everyone else has it; with *Skip unnecessary group recasts* on, it casts
+nothing then. A member too low for every rank you know shows `LOW` and isn't
+counted as missing.
 
 Right-click casts the single buff. If you know a Prayer but not its single buff, both clicks cast the
 Prayer, for a candle, whatever you choose under *Group Prayers*. In combat, a change reaches the
@@ -146,6 +160,15 @@ grey `?` = buff state cannot be read right now (the client hides aura data durin
 keeps counting down from the last reading instead of guessing). While buffs can't be read, a member last seen
 without a buff, or whose buff has run out since, is shown in a muted colour.
 
+**The number beside a row's icon** counts the members without the buff: red when they're alive, muted red when
+Priestly only remembers it from before, grey when they're dead, white when they're offline. A row where
+everybody is dead says `DEAD`.
+
+**Revived during a fight.** When a member of a row's group dies and is revived in combat, the row's right
+click casts the single buff on them, up to two clicks per revival. With several members revived, each gets
+a first click before anyone gets a second, and the row's tooltip names who is next. Hunters (Feign Death could
+look like a death) and pets are left out. Not checked in game yet.
+
 **A grey timer is an estimate.** When you cast a buff on someone while buffs can't be read, their timer
 counts from your cast, in grey, until the first real reading replaces it. It can be wrong: a dispel can
 end the buff sooner. A remembered timer that would outlast your cast keeps counting down instead. Some
@@ -155,7 +178,7 @@ Blackrock Spire); there, the grey timers are how Priestly follows what you cast.
 **Where a single-buff click on a row goes while buffs can't be read.** Out of combat it picks someone
 still on `?` over someone whose time is only an estimate, so it moves on from the person you just buffed.
 A shorter timer from an actual reading still goes first. In combat, the row keeps the target it had when
-the fight started. A single buff you cast on a pet gives it no grey timer, because pet names aren't unique, so
+the fight started, except for a right click on someone revived. A single buff you cast on a pet gives it no grey timer, because pet names aren't unique, so
 the row can keep picking that pet: click the others in the member list.
 
 ---
@@ -189,8 +212,8 @@ durations from live auras and relearns them when the game's interface version ch
 missing from the Shadow Protection list, please report its in-game name.
 
 Buying candles, the options pages, the left-click choices, *Always show in battlegrounds*, *Window
-growth* and `/priestly test` are checked in offline tests only, not
-yet in the game. Please report anything that looks wrong.
+growth*, `/priestly test`, the ranks for low-level members and the right click on someone revived are
+checked in Priestly's offline tests only, not yet in the game. Please report anything that looks wrong.
 
 Forever can hide aura data during combat. When it does, Priestly uses its last observation and
 shows `?` if no reliable reading is available. Window movement, closing and minimize/restore

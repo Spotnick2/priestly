@@ -32,9 +32,12 @@ Priestly = Priestly or {}
 -- candle restock buys on (Money, BagRoom, MerchantItemMaxStack: #122), with r50 the test
 -- window never moves the real one (#173), r51 draws the grey timer that
 -- /priestly help explains, and r52 lets a row's click reach a member never read
--- before one just buffed (#176) and cast the single with no candle left (#178). Keep this equal to the MINOR .pkgmeta pins;
+-- before one just buffed (#176) and cast the single with no candle left (#178). r53
+-- shows who is dead and who was revived, r54 casts a rank a low-level member can take,
+-- and r55 aims the right click at someone revived in combat (#180). Keep this equal to
+-- the MINOR .pkgmeta pins;
 -- tests/test_manifest.lua checks that.
-local NEEDS_MINOR = 52
+local NEEDS_MINOR = 55
 
 -- Priestly's own record of the events this client rejected, for
 -- `/dump Priestly.eventFailures`. The library also keeps it, as

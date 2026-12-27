@@ -85,6 +85,8 @@ local GROUP_TIP = "What a left click on a buff's row casts once you know its gro
     .. "casts the single buff, except Shadow Protection, whose longer Prayer it still casts when "
     .. "this setting allows it. A right click casts the single buff.\n"
     .. "With none of the Prayer's candles in your bags, the left click casts the single buff.\n"
+    .. "When only members too low level for the Prayer are missing the buff, it casts the single buff on "
+    .. "one of them within range, without a candle.\n"
     .. "If you know a Prayer but not its single buff, both clicks cast the Prayer, for a candle, "
     .. "whatever you choose here."
 local MIN_TIP = "With fewer than this, the left click casts the single buff instead, without a candle. "

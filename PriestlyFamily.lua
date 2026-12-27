@@ -39,7 +39,7 @@ local function MissingPart()
         return "recipe interface " .. FAMILY_API .. " (found " .. tostring(F.API) .. ")"
     end
     if type(F.Mode) ~= "function" or type(F.ShowRule) ~= "function"
-        or type(F.AuraAction) ~= "function" then
+        or type(F.AuraAction) ~= "function" or type(F.CastAction) ~= "function" then
         return "Family/Family.lua's visibility rules"
     end
     if type(F.PlanRestock) ~= "function" then return "Family/Family.lua's restock planner" end
@@ -90,6 +90,11 @@ local host = {
     API = Priestly.API,
     ReadAura = function(unit, names) return ns.engine:ReadAura(unit, names) end,
     WantsOpen = function() return ns.vis:WantsOpen() end,
+    -- What detect mode reads instead of ReadAura, so it knows of the player's own cast
+    -- while the client hides buffs, and the rebuild it asks for when that cast's
+    -- estimate ends (#180, Buffy #163).
+    BuffRem = function(unit, def) return ns.engine:BuffRem(unit, def) end,
+    ScheduleRefresh = function() Priestly_ScheduleRefresh() end,
     -- The shared rule says it once per name a session, and only in "by instance"
     -- mode inside a dungeon or raid. The id as well as the name, because the id
     -- is the half that can be trusted: it is the same in every language.

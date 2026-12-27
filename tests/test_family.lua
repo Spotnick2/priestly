@@ -228,7 +228,9 @@ end
 --   * the code writes back exactly what the old code wrote, so reverting #151
 --     (the rollback) reads the same data it would have written itself.
 -- A re-export that changes what a Priestly player sees fails here. Check the
--- difference, and only then record the new text, saying why in the PR.
+-- difference, and only then record the new text, saying why in the PR. Recorded again
+-- once, for #180: detect mode reads through the engine's BuffRem, which learns the real
+-- duration of a Shadow Protection it sees, so two sessions also save its 600 seconds.
 ------------------------------------------------------------
 
 local expected = H.readFile("tests/family_parity_431d444.txt") or ""
@@ -395,6 +397,10 @@ partial("an older Family.lua without the rules", nil, "visibility rules", functi
 end)
 partial("an older Family.lua without the aura routing", nil, "visibility rules", function(other, file)
     if file == "Family/Family.lua" then other.family.AuraAction = nil end
+end)
+
+partial("an older Family.lua without the cast routing", nil, "visibility rules", function(other, file)
+    if file == "Family/Family.lua" then other.family.CastAction = nil end
 end)
 
 H.done("test_family")
