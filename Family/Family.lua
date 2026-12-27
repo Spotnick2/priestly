@@ -88,11 +88,18 @@ F.Mode = Mode
 -- Through BuffRem, an absence that hides the row is also the engine's: with a row hidden
 -- nothing else reads its members, and a longer buff remembered from before would win over
 -- a new cast (Codex on #165).
+--
+-- That is also why a buff the engine only remembers, and that hasn't run out, is a "yes": it
+-- was read after the last "no", which every member's live absence had written over. MayReopen
+-- reads a buff just gained, and a pull can close the reads before the rebuild it asked for
+-- (priestly #180). A visible window reads nothing at the event, so there a buff somebody else
+-- gave in the 0.35 s before the reads close is only seen when they open again.
 local function Detected(host, unit, def)
     if not def.names then return "no" end
     if host.BuffRem then
         local rem, _, state, _, basis = host.BuffRem(unit, def)
-        if basis == "live" then return state == "HAS" and "yes" or "no" end
+        if state == "HAS" then return "yes" end
+        if basis == "live" then return "no" end
         if basis == "cast" then return "cast", rem end
         return "blocked"
     end
@@ -131,7 +138,8 @@ end
 -- those it was about, there is no answer. With no answer, the row shows, as ever.
 --   last[def.id] = { shown = true or false, others = who it was about }
 -- Also returned: the seconds left on the player's longest cast on a member nobody can
--- read, nil without one. It isn't a readable answer, so everybody is still looked at.
+-- read, nil without one (it isn't a readable answer, so everybody is still looked at), and
+-- whether the answer is that old one.
 local function DetectedInGroup(host, def, groups, ord, last)
     groups, ord = groups or {}, ord or {}
     local blocked, read, cast = false, false, nil
@@ -155,12 +163,23 @@ local function DetectedInGroup(host, def, groups, ord, last)
     local answer = last[def.id]
     if not answer then return true end
     local others = Others(groups, ord)
-    if next(others) == nil then return answer.shown, cast end
+    if next(others) == nil then return answer.shown, cast, true end
     for guid in pairs(others) do
-        if answer.others[guid] then return answer.shown, cast end
+        if answer.others[guid] then return answer.shown, cast, true end
     end
     last[def.id] = nil
     return true
+end
+
+-- Per host, the buffs hidden on an old answer, or whose aura event on a hidden window
+-- couldn't be read (Codex on #168), for F.AuraMayReopen: a window with no row left
+-- would otherwise wait for an aura event on the very member who gained the buff meanwhile
+-- (Magely #126). Weak, so a host's entry goes with it.
+local unsure = setmetatable({}, { __mode = "k" })
+local function Unsure(host)
+    local marks = unsure[host]
+    if not marks then marks = {}; unsure[host] = marks end
+    return marks
 end
 
 -- The engine's isVisible for class C: always, when detected on the group, or in
@@ -169,11 +188,13 @@ end
 -- reported instances and its own last answers, so two hosts (Buffy and a
 -- standalone) never share them.
 --
--- The second value returned, forget(key), is for the host's settings: the mode key that
--- changed. A mode switched away and back in combat gets no rebuild in between, so the
--- rule alone would never see it (Codex on #165). Any other key does nothing.
+-- The second value returned, forget(key), is for the host's settings: the key that changed.
+-- A mode switched away and back in combat gets no rebuild in between, so the rule alone
+-- would never see it (Codex on #165), and a buff turned off isn't asked about, so its
+-- answer grows old (Magely #126). A key that is neither does nothing.
 function F.ShowRule(host, C)
     local reported, last, ending = {}, {}, {}
+    local old = Unsure(host)
 
     -- A cast's estimate ends with no event, and it was all that showed the row: ask for a
     -- rebuild then (Codex on #165). One timer per buff; a longer cast since gets the next
@@ -192,8 +213,9 @@ function F.ShowRule(host, C)
     end
 
     local function forget(key)
+        if key == nil then return end
         for id, modeKey in pairs(C.modeKeys or {}) do
-            if modeKey == key then last[id] = nil end
+            if modeKey == key or (C.enabledKeys and C.enabledKeys[id] == key) then last[id] = nil end
         end
     end
 
@@ -211,7 +233,8 @@ function F.ShowRule(host, C)
             if kind == "pvp" then return true end
         end
         if mode == "detect" then
-            local shown, cast = DetectedInGroup(host, def, groups, ord, last)
+            local shown, cast, stale = DetectedInGroup(host, def, groups, ord, last)
+            old[def.id] = stale and not shown or nil
             if shown or not cast then return shown end
             RecheckIn(def.id, cast)
             return true
@@ -260,6 +283,12 @@ end
 -- A recipe without C.reopenForAura (Druid) has nothing to reopen for, and
 -- neither the host's visibility nor its aura read is called.
 --
+-- A buff hidden on an old answer, or one whose event came while nothing could be read (no
+-- combat, so no latch either), is the exception: the first member who reads again, with
+-- the buff or not, asks for one rebuild, which reads everybody. The reads close and open for
+-- the whole group at once (FOREVER-PROBE.md, two raid nights: no mixed sample in 1,152), so
+-- that rebuild settles it.
+--
 -- One buff has to meet every condition: a buff in detect mode that's absent
 -- doesn't count because another, disabled one is present (Codex on #128).
 -- unit nil: is there such a buff at all, without reading any aura (combat).
@@ -269,6 +298,8 @@ local function MayReopen(host, C, unit)
         if Detecting(host, C, def) then
             local seen = unit ~= nil and Detected(host, unit, def)
             if unit == nil or seen == "yes" or seen == "cast" then return true end
+            if seen == "blocked" then Unsure(host)[def.id] = true
+            elseif Unsure(host)[def.id] then return true end
         end
     end
     return false

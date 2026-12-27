@@ -355,6 +355,17 @@ cast("SHADOW_SINGLE")
 WoW.flushTimers(1)
 H.eq(T.ui:IsVisible(), false, "a window the player closed stays closed")
 
+-- Somebody else's Shadow Protection, read as it lands on a hidden window's group, isn't
+-- lost when a pull closes the reads before the rebuild it asked for (our review of #180).
+party(true)
+H.eq(T.ui:IsVisible(), false, "hidden, nobody has it")
+WoW.SetAura("party1", "Shadow Protection", 600, 600)
+WoW.dispatch("UNIT_AURA", "party1", { updatedAuraInstanceIDs = { 3 } })
+readsClosed(true)
+WoW.flushTimers(1)
+H.eq(T.ui:IsVisible(), true, "gained just before the pull: the window opens")
+H.eq(shadowRow(), true, "with its row")
+
 -- During a test the cast asks nothing; the end rebuilds the real window.
 party(true)
 readsClosed(true)

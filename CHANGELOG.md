@@ -56,7 +56,8 @@
   nobody has it. The game hides buffs as a boss fight begins, and Priestly took a hidden buff for a
   detected one, so the row sat on `MISS` or `?` for the whole fight. It now keeps what it last saw:
   hidden stays hidden, shown stays shown. If you cast Shadow Protection yourself while buffs are hidden,
-  its row still shows, with the grey timer. After a `/reload` in the middle of a fight Priestly has seen
+  its row still shows, with the grey timer. If somebody else casts it a moment before the pull, or while you
+  keep the window closed, the row may only appear once buffs can be read again. After a `/reload` in the middle of a fight Priestly has seen
   nothing yet, so the row shows as before. (#180)
 
 ### Under the hood
